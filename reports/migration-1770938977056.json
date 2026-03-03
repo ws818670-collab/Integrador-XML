@@ -1,0 +1,505 @@
+{
+  "timestamp": "2026-02-12T23:29:33.707Z",
+  "type": "MIGRATION",
+  "mode": "DRY_RUN",
+  "operations": [
+    {
+      "type": "MIGRATE_CREDENTIAL",
+      "from": "credentials/3eMHvDe3mGVgoidvJSBCKbZvgQo2",
+      "to": "tenants/cfe7e907-f5d5-4487-b00c-cc065a18aa8a/credentials/sandbox",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_CREDENTIAL",
+      "from": "credentials/5Ex7TXLLhTlvcBHIZL8z_sandbox",
+      "to": "tenants/5Ex7TXLLhTlvcBHIZL8z/credentials/sandbox",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_CREDENTIAL",
+      "from": "credentials/8hL1SuwXKH6c0a9KPEx7_production",
+      "to": "tenants/8hL1SuwXKH6c0a9KPEx7/credentials/production",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_CREDENTIAL",
+      "from": "credentials/8hL1SuwXKH6c0a9KPEx7_sandbox",
+      "to": "tenants/8hL1SuwXKH6c0a9KPEx7/credentials/sandbox",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_CREDENTIAL",
+      "from": "credentials/9E4cQcHMbkN3GT0m6tzQzCvlvs23",
+      "to": "tenants/cfe7e907-f5d5-4487-b00c-cc065a18aa8a/credentials/sandbox",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_CREDENTIAL",
+      "from": "credentials/P8M7vH63kLWEwzl3WMdoTH3dHSJ2",
+      "to": "tenants/cfe7e907-f5d5-4487-b00c-cc065a18aa8a/credentials/sandbox",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_CREDENTIAL",
+      "from": "credentials/TkXbotRs6ehugPf0I4VHWQIansQ2",
+      "to": "tenants/cfe7e907-f5d5-4487-b00c-cc065a18aa8a/credentials/sandbox",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_CREDENTIAL",
+      "from": "credentials/avalara",
+      "to": "tenants/cfe7e907-f5d5-4487-b00c-cc065a18aa8a/credentials/sandbox",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_CREDENTIAL",
+      "from": "credentials/bJnAulYKekf4Zb3axuMlyVgVscm2",
+      "to": "tenants/9f64cf1c-5511-4840-8aaa-00dbaf627b68/credentials/production",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_CREDENTIAL",
+      "from": "credentials/c3KUNg6Wr3aiq35LPGBwkTYUBbP2",
+      "to": "tenants/376af2ee-415f-4d59-989a-e24c160bb5a2/credentials/production",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_CREDENTIAL",
+      "from": "credentials/cbiFzNuCfdKhnfm6t5Vi_sandbox",
+      "to": "tenants/cbiFzNuCfdKhnfm6t5Vi/credentials/sandbox",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_CREDENTIAL",
+      "from": "credentials/jgV1aZZGKVY8Wd3Y9bWe",
+      "to": "tenants/jgV1aZZGKVY8Wd3Y9bWe/credentials/sandbox",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_CREDENTIAL",
+      "from": "credentials/jgV1aZZGKVY8Wd3Y9bWe_production",
+      "to": "tenants/jgV1aZZGKVY8Wd3Y9bWe/credentials/production",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_CREDENTIAL",
+      "from": "credentials/jgV1aZZGKVY8Wd3Y9bWe_sandbox",
+      "to": "tenants/jgV1aZZGKVY8Wd3Y9bWe/credentials/sandbox",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_CREDENTIAL",
+      "from": "credentials/owpx1GQdJphT4YFXEXnAV02hiPf1",
+      "to": "tenants/cfe7e907-f5d5-4487-b00c-cc065a18aa8a/credentials/sandbox",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/0TRS9rsi0571FZVBq6xE",
+      "to": "tenants/default/integration_logs/0TRS9rsi0571FZVBq6xE",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/1Tjl2NB5vZfY4nZEz876",
+      "to": "tenants/default/integration_logs/1Tjl2NB5vZfY4nZEz876",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/2blW4fHdHHRaH6WREjmM",
+      "to": "tenants/default/integration_logs/2blW4fHdHHRaH6WREjmM",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/3gq37w8Pc4D4zChrEH3z",
+      "to": "tenants/default/integration_logs/3gq37w8Pc4D4zChrEH3z",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/53qiYWnkSr9hZZMZvg2r",
+      "to": "tenants/default/integration_logs/53qiYWnkSr9hZZMZvg2r",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/5tunwVxlcvkZcBVMCrLV",
+      "to": "tenants/default/integration_logs/5tunwVxlcvkZcBVMCrLV",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/6IHwogWYx2y9JNYaSnRL",
+      "to": "tenants/default/integration_logs/6IHwogWYx2y9JNYaSnRL",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/BADEmewZxnQKFAXIMvwx",
+      "to": "tenants/default/integration_logs/BADEmewZxnQKFAXIMvwx",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/BljkXuUsn4kXzUY1jdJB",
+      "to": "tenants/default/integration_logs/BljkXuUsn4kXzUY1jdJB",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/BonoV8aXE8oVDJ5Ac1f6",
+      "to": "tenants/default/integration_logs/BonoV8aXE8oVDJ5Ac1f6",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/BwyeX40JuTgo7HuCGtoA",
+      "to": "tenants/default/integration_logs/BwyeX40JuTgo7HuCGtoA",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/DTmROIjbaGcpVTMxjEj0",
+      "to": "tenants/default/integration_logs/DTmROIjbaGcpVTMxjEj0",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/DcxWGqO7quGL3PThltq4",
+      "to": "tenants/default/integration_logs/DcxWGqO7quGL3PThltq4",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/E6r8my5SQSWXo3ucbtu9",
+      "to": "tenants/default/integration_logs/E6r8my5SQSWXo3ucbtu9",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/EwDmx0U9l87Ar9abFW7u",
+      "to": "tenants/default/integration_logs/EwDmx0U9l87Ar9abFW7u",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/FFCmsCqdS3JbdXQgJNfR",
+      "to": "tenants/default/integration_logs/FFCmsCqdS3JbdXQgJNfR",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/HqFihKOeQL3osuVUHyj1",
+      "to": "tenants/default/integration_logs/HqFihKOeQL3osuVUHyj1",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/HqdXdenpfF5lvPh0CFKt",
+      "to": "tenants/default/integration_logs/HqdXdenpfF5lvPh0CFKt",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/IZXZPUjL11bAaUuxMNwP",
+      "to": "tenants/default/integration_logs/IZXZPUjL11bAaUuxMNwP",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/M2kU8YLAGNThM4yVaywA",
+      "to": "tenants/default/integration_logs/M2kU8YLAGNThM4yVaywA",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/PxpRq8jGNyyEmG82j7jA",
+      "to": "tenants/default/integration_logs/PxpRq8jGNyyEmG82j7jA",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/RTAWCJdWF7swtv74L49G",
+      "to": "tenants/default/integration_logs/RTAWCJdWF7swtv74L49G",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/Ro4tj3CbXwLDMYXj0u3p",
+      "to": "tenants/default/integration_logs/Ro4tj3CbXwLDMYXj0u3p",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/S4if6ceDhvCLpW3bCrQE",
+      "to": "tenants/default/integration_logs/S4if6ceDhvCLpW3bCrQE",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/SLULAojATQ6pao8MVNOh",
+      "to": "tenants/default/integration_logs/SLULAojATQ6pao8MVNOh",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/TRansb0HQSP2RUhBrFzq",
+      "to": "tenants/default/integration_logs/TRansb0HQSP2RUhBrFzq",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/V9Q9aC53dWPFEWowNJAM",
+      "to": "tenants/default/integration_logs/V9Q9aC53dWPFEWowNJAM",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/VXVv5UMpxilahbY9cyw7",
+      "to": "tenants/default/integration_logs/VXVv5UMpxilahbY9cyw7",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/VmFjcyve2vTLRc1EoIFa",
+      "to": "tenants/default/integration_logs/VmFjcyve2vTLRc1EoIFa",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/VmP3vcr15ayfD7D8yWWx",
+      "to": "tenants/default/integration_logs/VmP3vcr15ayfD7D8yWWx",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/Vya66PsQcwlDsWK6MUTW",
+      "to": "tenants/default/integration_logs/Vya66PsQcwlDsWK6MUTW",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/XDnGPZxyyFVfykgyWkz2",
+      "to": "tenants/default/integration_logs/XDnGPZxyyFVfykgyWkz2",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/XziDlFiweFFkxSj701SW",
+      "to": "tenants/default/integration_logs/XziDlFiweFFkxSj701SW",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/ZxbaOvWd7FQfrDWj02NX",
+      "to": "tenants/default/integration_logs/ZxbaOvWd7FQfrDWj02NX",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/a6NG9eBMrqyCD3fprwi0",
+      "to": "tenants/default/integration_logs/a6NG9eBMrqyCD3fprwi0",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/atZusn55f1cyVhFimG8i",
+      "to": "tenants/default/integration_logs/atZusn55f1cyVhFimG8i",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/b5WfwXW8uNlr6PffU9fQ",
+      "to": "tenants/default/integration_logs/b5WfwXW8uNlr6PffU9fQ",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/bKUeh5UQ5Un5g0g8V6bc",
+      "to": "tenants/default/integration_logs/bKUeh5UQ5Un5g0g8V6bc",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/bPHPhyORNsylCrHWb8dz",
+      "to": "tenants/default/integration_logs/bPHPhyORNsylCrHWb8dz",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/cCE7smDM7eVD40Np97vk",
+      "to": "tenants/default/integration_logs/cCE7smDM7eVD40Np97vk",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/cG5DGsOVnG5RZsLBsOQF",
+      "to": "tenants/default/integration_logs/cG5DGsOVnG5RZsLBsOQF",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/cL4b9orY9zrEiyuE3Rdw",
+      "to": "tenants/default/integration_logs/cL4b9orY9zrEiyuE3Rdw",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/dHKK3fsC39rkoNu0Omik",
+      "to": "tenants/default/integration_logs/dHKK3fsC39rkoNu0Omik",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/dWVxOEGmeFMKgLFIiq5Z",
+      "to": "tenants/default/integration_logs/dWVxOEGmeFMKgLFIiq5Z",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/fWsfVwbHe5XT1fa2ffBC",
+      "to": "tenants/default/integration_logs/fWsfVwbHe5XT1fa2ffBC",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/giCcTvHUGMlnsoI1tmrv",
+      "to": "tenants/default/integration_logs/giCcTvHUGMlnsoI1tmrv",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/izgRhNwkKXGRFomfIEKP",
+      "to": "tenants/default/integration_logs/izgRhNwkKXGRFomfIEKP",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/jMwlIX4Yi41qhBodZcz3",
+      "to": "tenants/default/integration_logs/jMwlIX4Yi41qhBodZcz3",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/jijRhMhjfWMDPl096qJz",
+      "to": "tenants/default/integration_logs/jijRhMhjfWMDPl096qJz",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/k4ArgOg4EprCZOOKkqeW",
+      "to": "tenants/default/integration_logs/k4ArgOg4EprCZOOKkqeW",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/ktGrzviHP3oik1LNggCy",
+      "to": "tenants/default/integration_logs/ktGrzviHP3oik1LNggCy",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/llHSNT9QlZHj1yBNFOaH",
+      "to": "tenants/default/integration_logs/llHSNT9QlZHj1yBNFOaH",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/mUxE3xHpKircK2X5TB9L",
+      "to": "tenants/default/integration_logs/mUxE3xHpKircK2X5TB9L",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/n0fUxP8OlLL46GJjkMRB",
+      "to": "tenants/default/integration_logs/n0fUxP8OlLL46GJjkMRB",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/nhSLQ4xIgGTIRba72dZ4",
+      "to": "tenants/default/integration_logs/nhSLQ4xIgGTIRba72dZ4",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/o8TNUE0i2LRQ6ZUjR7oK",
+      "to": "tenants/default/integration_logs/o8TNUE0i2LRQ6ZUjR7oK",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/phaffXRvhZN4RFtj6XN2",
+      "to": "tenants/default/integration_logs/phaffXRvhZN4RFtj6XN2",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/qephGt4V7e8MZlImLE4i",
+      "to": "tenants/default/integration_logs/qephGt4V7e8MZlImLE4i",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/rsUDgxGYyQNmjTatuEe6",
+      "to": "tenants/default/integration_logs/rsUDgxGYyQNmjTatuEe6",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/s9y1sLsvYrc7AhmeX276",
+      "to": "tenants/default/integration_logs/s9y1sLsvYrc7AhmeX276",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/te0kWo0OUZo4EHxQUcZD",
+      "to": "tenants/default/integration_logs/te0kWo0OUZo4EHxQUcZD",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/vPiw5nwYwZqwjfq7ZG8n",
+      "to": "tenants/default/integration_logs/vPiw5nwYwZqwjfq7ZG8n",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/vp9SbodhVUFaORBhynoK",
+      "to": "tenants/default/integration_logs/vp9SbodhVUFaORBhynoK",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/vyLgzfn5nPGUFY1kuBfn",
+      "to": "tenants/default/integration_logs/vyLgzfn5nPGUFY1kuBfn",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/x5EnD5lkvnL0P8TgxCm4",
+      "to": "tenants/default/integration_logs/x5EnD5lkvnL0P8TgxCm4",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/zHRQcnyktcdL9QMM6ciX",
+      "to": "tenants/default/integration_logs/zHRQcnyktcdL9QMM6ciX",
+      "status": "pending"
+    },
+    {
+      "type": "MIGRATE_LOG",
+      "from": "integration_logs/zpHzCif1WgKPm6M4g2WH",
+      "to": "tenants/default/integration_logs/zpHzCif1WgKPm6M4g2WH",
+      "status": "pending"
+    }
+  ],
+  "stats": {
+    "documentsProcessed": 82,
+    "documentsMigrated": 0,
+    "documentsFailed": 0,
+    "storageFilesMoved": 0
+  }
+}

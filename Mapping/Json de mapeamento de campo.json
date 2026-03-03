@@ -1,0 +1,177 @@
+{
+  "codigoEmpresa": "{{CNPJ}}",
+  "codigoContribuinte": "{{CNPJ}}",
+  "modelo": "{{mod}}",
+  "serie": "{{serie}}",
+  "numeroDocumento": "{{nNF}}",
+  "tipoPagamento": "{{indPag}}",
+
+  "parceiro": {
+    "codigo": "{{CNPJ}}",
+    "nome": "{{xNome}}",
+    "cnpj": "{{CNPJ}}",
+    "cpf": null,
+    "inscricaoEstadual": "{{IE}}",
+    "inscricaoSuframa": "",
+
+    "endereco": "{{xLgr}}",
+    "numero": "{{nro}}",
+    "complemento": "",
+    "bairro": "{{xBairro}}",
+    "cep": "{{CEP}}",
+    "paisCodigoIBGE": "{{cPais}}",
+    "municipioCodigoIBGE": "{{cMun}}",
+
+    "obras": null,
+    "tipoParceiro": 1,
+    "email": "nogueira.filho@venezanet.com"
+  },
+
+  "dataEmissao": "{{dhEmi}}",
+  "dataEntradaSaida": "{{dhSaiEnt}}",
+  "periodoEscrituracao": "{{periodoEscrituracao}}",
+
+  "operacao": 1,
+  "finalidadeNotaFiscal": "{{finNFe}}",
+  "subserie": "{{subserie}}",
+  "situacao": 0,
+  "chaveNFe": "{{chNFe}}",
+
+  "totais": {
+    "valorMercadorias": "{{vProd}}",
+    "valorServicos": 0,
+    "valorDocumento": "{{vProd}}",
+
+    "icms": {
+      "valorBaseICMS": "{{vBC}}",
+      "valorICMS": "{{vICMS}}"
+    },
+    "icmsst": {
+      "valorBaseICMSST": "{{vBCST}}",
+      "valorICMSST": "{{vST}}"
+    },
+    "ipi": {
+      "valorIPI": "{{vIPI}}",
+      "valorIPIDevolvido": "{{vIPIDevol}}"
+    },
+    "pis": {
+      "valorPIS": "{{vPIS}}"
+    },
+    "cofins": {
+      "valorCOFINS": "{{vCOFINS}}"
+    }
+  },
+
+  "transporte": {
+    "tipoFrete": 0,
+    "chaveCTe": "",
+    "tipoCTe": null
+  },
+
+  "itens": [
+    {
+      "item": {
+        "codigo": "{{cProd}}",
+        "descricao": "{{xProd}}",
+        "unidadeMedida": {
+          "codigo": "{{uTrib}}",
+          "descricao": "{{uTrib}}"
+        },
+        "tipoItem": 99,
+        "classificacaoFiscal": {
+          "codigo": "{{NCM}}"
+        },
+        "cest": "0000000"
+      },
+
+      "numeroSequencia": "{{nItem}}",
+      "quantidade": "{{qTrib}}",
+      "valorUnidade": "{{vUnTrib}}",
+      "cfop": "{{CFOP}}",
+
+      "valorFrete": 0,
+      "valorSeguro": 0,
+      "valorDescontoComercial": 0,
+      "valorOutrasDespesas": 0,
+
+      "movimentacaoFisica": 0,
+      "origemCredito": 0,
+      "controleMovimentacaoFiscal": 1,
+
+      "codigoContaContabilAnalitica": "",
+
+      "valorTotal": "{{vProd}}",
+      "valorContabil": "{{vProd}}",
+
+      "imposto": {
+        "pis": {
+          "situacaoTributariaPIS": "{{CST}}",
+          "aliquotaPIS": "{{vAliqProd}}",
+          "baseCalculoPIS": "{{qBCProd}}",
+          "valorPIS": "{{vPIS}}",
+          "quantidadeBaseCalculoPIS": 0,
+          "valorPautadoPIS": 0,
+          "valorImportacaoPIS": 0
+        },
+        "cofins": {
+          "situacaoTributariaCOFINS": "{{CST}}",
+          "aliquotaCOFINS": "{{vAliqProd}}",
+          "baseCalculoCOFINS": "{{qBCProd}}",
+          "valorCOFINS": "{{vCOFINS}}",
+          "quantidadeBaseCalculoCOFINS": 0,
+          "valorPautadoCOFINS": 0,
+          "valorImportacaoCOFINS": 0
+        },
+        "ipi": {
+          "situacaoTributariaIPI": "03",
+          "aliquotaIPI": 0,
+          "baseCalculoIPI": 0,
+          "valorIPI": 0,
+          "valorNaoTributadoIPI": 0,
+          "valorIPIDevolvido": 0
+        },
+        "icms": {
+          "situacaoTributariaTabA": "{{orig}}",
+          "situacaoTributariaTabB": "{{CST}}",
+          "aliquotaICMS": "{{pICMS}}",
+          "valorICMS": "{{vICMS}}",
+          "baseCalculoICMS": "{{vBC}}",
+          "aliquotaReducaoICMS": 0,
+          "valorBaseTributadoICMS": "{{vBC}}",
+          "valorReduzidoICMS": 0,
+          "valorBaseIsentoICMS": 0,
+          "valorBaseOutrosICMS": 0,
+
+          "difal": {
+            "valorBase": 0,
+            "aliquotaDestino": 0,
+            "aliquotaDIFAL": 0,
+            "valorDIFAL": 0,
+            "percentualPartilha": 0,
+            "valorDestino": 0,
+            "valorOrigem": 0,
+            "percentualFCP": 0,
+            "valorFCP": 0
+          },
+          "ativoPermanente": {
+            "itemAtivo": 0,
+            "valorAtivoICMS": 0,
+            "valorAtivoICMSST": 0,
+            "valorAtivoICMSDIFAL": 0,
+            "valorAtivoICMSFrete": 0
+          }
+        },
+        "icmsst": {
+          "aliquotaICMSST": 0,
+          "valorICMSST": "{{vST}}",
+          "baseCalculoICMSST": "{{vBCST}}"
+        },
+        "inss": {
+          "baseCalculoINSS": 0,
+          "aliquotaINSS": 0,
+          "valorINSS": 0
+        }
+      }
+    }
+  ]
+}

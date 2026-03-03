@@ -1,0 +1,55 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Helper: Verifica se usuário está autenticado
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Helper: Verifica se usuário é admin
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.role == 'admin';
+    }
+
+    // Helper: Verifica se usuário tem acesso ao tenant
+    function isTenantMember(tenantId) {
+      return isAuthenticated() && (
+        isAdmin() ||
+        tenantId in request.auth.token.allowedClientIds ||
+        // Fallback: consultar Firestore (mais lento)
+        exists(/databases/(default)/documents/users/$(request.auth.uid)) &&
+        (
+          tenantId in get(/databases/(default)/documents/users/$(request.auth.uid)).data.allowedClientIds ||
+          tenantId in get(/databases/(default)/documents/users/$(request.auth.uid)).data.clientIds
+        )
+      );
+    }
+
+    // Tenant-scoped paths: /{tenantId}/nfe-55/...
+    match /{tenantId}/nfe-55/{fileName=**} {
+      allow read: if isTenantMember(tenantId);
+      allow write: if isTenantMember(tenantId);
+      allow delete: if isAdmin();
+    }
+
+    // Tenant-scoped paths: /{tenantId}/nfe-57/...
+    match /{tenantId}/nfe-57/{fileName=**} {
+      allow read: if isTenantMember(tenantId);
+      allow write: if isTenantMember(tenantId);
+      allow delete: if isAdmin();
+    }
+
+    // DEPRECATED: Legacy paths /nfe-55 e /nfe-57 (sem tenantId) - BLOCKED
+    match /nfe-55/{fileName=**} {
+      allow read, write, delete: if false;
+    }
+    match /nfe-57/{fileName=**} {
+      allow read, write, delete: if false;
+    }
+
+    // Negar tudo por padrão
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

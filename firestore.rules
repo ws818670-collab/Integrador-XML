@@ -1,0 +1,175 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ========================================
+    // AUTHENTICATION HELPERS
+    // ========================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function getRole() {
+      return isAuthenticated() && request.auth.token.role != null 
+        ? request.auth.token.role 
+        : 'none';
+    }
+
+    // ========================================
+    // ROLE-BASED AUTHORIZATION
+    // ========================================
+    
+    // Admin: Acesso total ao sistema
+    function isAdmin() {
+      return getRole() == 'admin';
+    }
+
+    // Tenant Admin: Admin de um tenant específico (futuro)
+    function isTenantAdmin(tenantId) {
+      return isAdmin(); // Por enquanto, só admin global
+      // Futuro: || (getRole() == 'tenantAdmin' && tenantId in getTenantAdminList())
+    }
+
+    // User: Acesso limitado aos recursos do seu tenant
+    function isUser() {
+      return getRole() == 'user';
+    }
+
+    // ========================================
+    // USER PROFILE HELPERS
+    // ========================================
+    
+    function userProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userProfileExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function allowedClientIds() {
+      return userProfileExists() && userProfile().data.allowedClientIds != null
+        ? userProfile().data.allowedClientIds
+        : (userProfileExists() && userProfile().data.clientIds != null ? userProfile().data.clientIds : []);
+    }
+
+    // ========================================
+    // TENANT ACCESS CONTROL
+    // ========================================
+    
+    // Verifica se usuário tem acesso ao tenant (admin OU membro)
+    function isTenantMember(tenantId) {
+      return isAuthenticated() && (
+        isAdmin() || 
+        (userProfileExists() && tenantId in allowedClientIds())
+      );
+    }
+
+    // Verifica se usuário é dono do recurso
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // ========================================
+    // COLLECTIONS RULES
+    // ========================================
+
+    // USERS: Cada um lê o próprio perfil, apenas admin modifica
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin());
+      allow create: if isAdmin(); // Apenas createUserSecurely (admin)
+      allow update: if isAdmin(); // Apenas admin pode atualizar (ex: allowedClientIds)
+      allow delete: if isAdmin();
+    }
+
+    // CLIENTS: Todos autenticados leem (para dropdown), apenas admin escreve
+    match /clients/{clientId} {
+      allow read: if isAuthenticated(); // Necessário para UI (dropdown de clientes)
+      allow create, update, delete: if isAdmin();
+    }
+
+    // GROUPS: Apenas admin lê/escreve, ou membros do grupo leem
+    match /groups/{groupId} {
+      allow read: if isAdmin() || (isAuthenticated() && userProfileExists() && request.auth.uid in resource.data.userIds);
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ========================================
+    // TENANT-SCOPED DATA
+    // ========================================
+
+    match /tenants/{tenantId} {
+      // Documento raiz do tenant: apenas admin pode modificar estrutura
+      allow read: if isTenantMember(tenantId);
+      allow write: if isAdmin();
+
+      // CREDENTIALS: Membros do tenant podem ler/escrever suas credenciais
+      match /credentials/{environment} {
+        allow read: if isTenantMember(tenantId);
+        allow create, update: if isTenantMember(tenantId); // Usuários podem salvar credenciais
+        allow delete: if isAdmin(); // Apenas admin deleta
+      }
+
+      // INTEGRATION_LOGS: Membros leem seus logs, escrevem novos, admin deleta
+      match /integration_logs/{logId} {
+        allow read: if isTenantMember(tenantId) && (
+          isAdmin() || 
+          !exists(/databases/$(database)/documents/tenants/$(tenantId)/integration_logs/$(logId)) ||
+          resource.data.userId == request.auth.uid
+        );
+        allow create: if isTenantMember(tenantId); // Cloud Functions criam logs
+        allow update: if isTenantMember(tenantId) && (
+          isAdmin() || 
+          resource.data.userId == request.auth.uid
+        );
+        allow delete: if isAdmin();
+      }
+
+      // MAPPING_VERSIONS: Apenas admin escreve, membros leem
+      match /mapping_versions/{versionId} {
+        allow read: if isTenantMember(tenantId);
+        allow create, update, delete: if isAdmin();
+      }
+
+      // INTEGRATION_RESPONSES: Membros do tenant podem ler/escrever (Cloud Functions)
+      match /integration_responses/{responseId} {
+        allow read: if isTenantMember(tenantId);
+        allow create, update: if isTenantMember(tenantId);
+        allow delete: if isAdmin();
+      }
+    }
+
+    // ========================================
+    // DEPRECATED GLOBAL COLLECTIONS (BLOCKED)
+    // ========================================
+    
+    // OBSOLETE: /credentials (all credentials now stored under /tenants/{tenantId}/credentials)
+    match /credentials/{document=**} {
+      allow read, write: if false;
+    }
+
+    // OBSOLETE: /integration_logs (migrate to /tenants/{tenantId}/integration_logs)
+    match /integration_logs/{document=**} {
+      allow read, write: if false;
+    }
+
+    // OBSOLETE: /mapping_versions (migrate to /tenants/{tenantId}/mapping_versions)
+    match /mapping_versions/{document=**} {
+      allow read, write: if false;
+    }
+
+    // OBSOLETE: /audit_logs (migrate to /tenants/{tenantId}/audit_logs)
+    match /audit_logs/{document=**} {
+      allow read, write: if false;
+    }
+
+    // ========================================
+    // DEFAULT DENY
+    // ========================================
+    
+    // Negar acesso a qualquer outro path não especificado
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "clients": [
+    {
+      "id": "5Ex7TXLLhTlvcBHIZL8z",
+      "name": "Cummins do Brasil",
+      "cnpj": null,
+      "description": null,
+      "enabledModels": [
+        "55"
+      ],
+      "createdBy": "9E4cQcHMbkN3GT0m6tzQzCvlvs23",
+      "createdAt": {
+        "_seconds": 1770246748,
+        "_nanoseconds": 710000000
+      },
+      "updatedAt": {
+        "_seconds": 1770246748,
+        "_nanoseconds": 710000000
+      }
+    },
+    {
+      "id": "8hL1SuwXKH6c0a9KPEx7",
+      "name": "Elera",
+      "cnpj": null,
+      "description": null,
+      "createdBy": "9E4cQcHMbkN3GT0m6tzQzCvlvs23",
+      "createdAt": {
+        "_seconds": 1770671985,
+        "_nanoseconds": 435000000
+      },
+      "enabledModels": [
+        "55",
+        "57"
+      ],
+      "updatedAt": {
+        "_seconds": 1770994770,
+        "_nanoseconds": 811000000
+      }
+    }
+  ]
+}

@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Preview - Sistema de Upload XML</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px rgba(30, 58, 138, 0.1);
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            color: #1a202c;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #64748b;
+            font-size: 16px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 10px 15px rgba(30, 58, 138, 0.1);
+        }
+
+        .card h2 {
+            font-size: 20px;
+            color: #1a202c;
+            margin-bottom: 12px;
+        }
+
+        .card p {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .upload-zone {
+            border: 2px dashed #cbd5e1;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8fafc;
+        }
+
+        .upload-zone:hover {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .upload-zone.active {
+            border-color: #3b82f6;
+            background: #eff6ff;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 40px;
+            margin-bottom: 16px;
+        }
+
+        .upload-text-main {
+            font-size: 16px;
+            font-weight: 500;
+            color: #1a202c;
+            margin-bottom: 4px;
+        }
+
+        .upload-text-sub {
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .btn {
+            background: #1e3a8a;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            margin-top: 16px;
+            transition: background 0.3s;
+        }
+
+        .btn:hover {
+            background: #1e40af;
+        }
+
+        .files-list {
+            margin-top: 20px;
+            border: 1px solid #bbf7d0;
+            border-radius: 6px;
+            overflow: hidden;
+            background: #f0fdf4;
+        }
+
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #bbf7d0;
+        }
+
+        .file-item:last-child {
+            border-bottom: none;
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .file-icon {
+            font-size: 20px;
+        }
+
+        .file-name {
+            font-size: 13px;
+            font-weight: 500;
+            color: #1a202c;
+            word-break: break-word;
+        }
+
+        .file-size {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .btn-remove {
+            background: #fecaca;
+            color: #991b1b;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .btn-remove:hover {
+            background: #fca5a5;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .tip-box {
+            margin-top: 16px;
+            padding: 12px;
+            background: #fef3c7;
+            border: 1px solid #fcd34d;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #92400e;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-processing {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .uploaded-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            background: #bbf7d0;
+            color: #166534;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            max-width: 500px;
+            box-shadow: 0 20px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1a202c;
+            margin-bottom: 12px;
+        }
+
+        .modal-message {
+            color: #64748b;
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #1a202c;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e1;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .full-width {
+                grid-column: 1;
+            }
+
+            .header {
+                padding: 24px;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .card {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🔌 Integrador Fiscal - Upload de XMLs</h1>
+            <p>Sistema de integração de documentos fiscais (NF-e e CT-e) com Avalara Tax Compliance</p>
+        </div>
+
+        <!-- Cards Grid -->
+        <div class="grid">
+            <!-- Card 1: Upload Panel -->
+            <div class="card">
+                <h2>📁 Upload de Arquivos XML</h2>
+                <p>Selecione ou arraste seus arquivos XML (NF-e ou CT-e) para processar</p>
+
+                <div class="upload-zone" id="dropZone" onmouseover="this.classList.add('active')" onmouseout="this.classList.remove('active')">
+                    <div class="upload-icon">📤</div>
+                    <div class="upload-text-main">Arraste arquivos XML aqui ou clique para selecionar</div>
+                    <div class="upload-text-sub">Formatos suportados: .xml | Tamanho máximo: 10MB por arquivo</div>
+                    <button class="btn" onclick="alert('Em desenvolvimento: implementar file picker')">🔍 Selecionar Arquivos</button>
+                </div>
+
+                <div class="files-list" id="filesList" style="display: none;">
+                    <div class="file-item">
+                        <div class="file-info">
+                            <div class="file-icon">📄</div>
+                            <div>
+                                <div class="file-name">nota_fiscal_001.xml</div>
+                                <div class="file-size">125 KB</div>
+                            </div>
+                        </div>
+                        <button class="btn-remove">✕ Remover</button>
+                    </div>
+                    <div class="file-item">
+                        <div class="file-info">
+                            <div class="file-icon">📄</div>
+                            <div>
+                                <div class="file-name">nota_fiscal_002.xml</div>
+                                <div class="file-size">98 KB</div>
+                            </div>
+                        </div>
+                        <button class="btn-remove">✕ Remover</button>
+                    </div>
+                </div>
+
+                <div class="tip-box">
+                    💡 <strong>Dica:</strong> Você pode selecionar múltiplos arquivos XML de uma vez. Eles serão processados sequencialmente.
+                </div>
+            </div>
+
+            <!-- Card 2: Execution Panel -->
+            <div class="card">
+                <h2>🚀 Executar Integração</h2>
+                <p>Configure e execute o processamento dos seus documentos fiscais</p>
+
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; font-weight: 500; margin-bottom: 8px; color: #1a202c;">Modelo de Documento</label>
+                    <select style="width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 6px; color: #1a202c;">
+                        <option>📄 NF-e Modelo 55 - Nota Fiscal de Produto</option>
+                        <option>🚚 CT-e Modelo 57 - Conhecimento de Transporte</option>
+                    </select>
+                    <small style="color: #64748b; font-size: 12px; margin-top: 6px; display: block;">
+                        Notas Fiscais Eletrônicas de vendas de produtos
+                    </small>
+                </div>
+
+                <button class="btn" style="width: 100%; background: #10b981;">
+                    ▶️ Iniciar Processamento
+                </button>
+
+                <div style="margin-top: 20px; padding: 12px; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 6px; font-size: 13px; color: #92400e;">
+                    ℹ️ Configure as credenciais Avalara antes de continuar
+                </div>
+            </div>
+
+            <!-- Card 3: Uploaded Files -->
+            <div class="card full-width" style="display: none;" id="uploadedFilesCard">
+                <h2>📦 Arquivos no Sistema</h2>
+                
+                <div class="files-list">
+                    <div class="file-item" style="background: #f0f9ff; border-bottom-color: #bae6fd;">
+                        <div class="file-info">
+                            <div class="file-icon">📄</div>
+                            <div>
+                                <div class="file-name">nota_001.xml</div>
+                                <div class="file-size">Modelo 55 • 125 KB • Enviado há 2 min</div>
+                            </div>
+                        </div>
+                        <span class="uploaded-badge">✓ ENVIADO</span>
+                    </div>
+                    <div class="file-item" style="background: #f0f9ff; border-bottom-color: #bae6fd;">
+                        <div class="file-info">
+                            <div class="file-icon">🚚</div>
+                            <div>
+                                <div class="file-name">cte_001.xml</div>
+                                <div class="file-size">Modelo 57 • 98 KB • Processando...</div>
+                            </div>
+                        </div>
+                        <span class="status-badge status-processing">⏳ PROCESSANDO</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features List -->
+        <div class="card full-width">
+            <h2>✨ Funcionalidades Implementadas</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 16px;">
+                <div>
+                    <strong style="color: #1a202c;">✅ Drag & Drop</strong>
+                    <p style="color: #64748b; font-size: 13px; margin-top: 4px;">Arraste arquivos XML diretamente</p>
+                </div>
+                <div>
+                    <strong style="color: #1a202c;">✅ File Picker</strong>
+                    <p style="color: #64748b; font-size: 13px; margin-top: 4px;">Seleção de múltiplos arquivos</p>
+                </div>
+                <div>
+                    <strong style="color: #1a202c;">✅ Validação</strong>
+                    <p style="color: #64748b; font-size: 13px; margin-top: 4px;">Tipo, tamanho e estrutura XML</p>
+                </div>
+                <div>
+                    <strong style="color: #1a202c;">✅ Modelo Detect</strong>
+                    <p style="color: #64748b; font-size: 13px; margin-top: 4px;">Detecta NFe (55) ou CTe (57)</p>
+                </div>
+                <div>
+                    <strong style="color: #1a202c;">✅ Gerenciamento</strong>
+                    <p style="color: #64748b; font-size: 13px; margin-top: 4px;">Adiciona/remove arquivos</p>
+                </div>
+                <div>
+                    <strong style="color: #1a202c;">✅ Feedback Visual</strong>
+                    <p style="color: #64748b; font-size: 13px; margin-top: 4px;">Cores, ícones e animações</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Demonstração interativa
+        const dropZone = document.getElementById('dropZone');
+        
+        dropZone.addEventListener('dragenter', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('active');
+        });
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('active');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('active');
+            
+            const filesList = document.getElementById('filesList');
+            filesList.style.display = 'block';
+            
+            alert('✅ Arquivos adicionados! (Demonstração)');
+        });
+
+        // Mostrar card de arquivos quando houver
+        setTimeout(() => {
+            document.getElementById('uploadedFilesCard').style.display = 'block';
+        }, 500);
+    </script>
+</body>
+</html>

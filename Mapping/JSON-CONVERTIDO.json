@@ -1,0 +1,161 @@
+{
+  "codigoEmpresa": "61838884000142",
+  "codigoContribuinte": "61838884000142",
+  "modelo": "55",
+  "serie": "4",
+  "numeroDocumento": "9001",
+  "tipoPagamento": "0",
+  "parceiro": {
+    "codigo": "61838884000304",
+    "nome": "NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL",
+    "cnpj": "61838884000304",
+    "cpf": null,
+    "inscricaoEstadual": "283294027",
+    "inscricaoSuframa": "",
+    "endereco": "AV GURY MARQUES",
+    "numero": "5185",
+    "complemento": "",
+    "bairro": "VL OLINDA",
+    "cep": "79060000",
+    "paisCodigoIBGE": "1058",
+    "municipioCodigoIBGE": "5002704",
+    "obras": null,
+    "tipoParceiro": 1,
+    "email": ""
+  },
+  "dataEmissao": "2025-09-15T12:33:00-03:00",
+  "dataEntradaSaida": "2025-09-15T12:33:00-03:00",
+  "periodoEscrituracao": "2025-09",
+  "operacao": 1,
+  "finalidadeNotaFiscal": "1",
+  "subserie": "",
+  "situacao": 0,
+  "chaveNFe": "35250961838884000142550040000090011005490610",
+  "totais": {
+    "valorMercadorias": "0.00",
+    "valorServicos": 0,
+    "valorDocumento": "12.00",
+    "icms": {
+      "valorBaseICMS": "0.00",
+      "valorICMS": "0.00"
+    },
+    "icmsst": {
+      "valorBaseICMSST": "100.00",
+      "valorICMSST": "12.00"
+    },
+    "ipi": {
+      "valorIPI": "0.00",
+      "valorIPIDevolvido": "0.00"
+    },
+    "pis": {
+      "valorPIS": "0.00"
+    },
+    "cofins": {
+      "valorCOFINS": "0"
+    }
+  },
+  "transporte": {
+    "tipoFrete": 0,
+    "chaveCTe": "",
+    "tipoCTe": null
+  },
+  "itens": [
+    {
+      "item": {
+        "codigo": "5714751",
+        "descricao": "VALVULA CONTROLADORA DOS GASES DE ESCAPE",
+        "unidadeMedida": {
+          "codigo": "UN",
+          "descricao": "UN"
+        },
+        "tipoItem": 99,
+        "classificacaoFiscal": {
+          "codigo": "84099914"
+        },
+        "cest": ""
+      },
+      "numeroSequencia": "1",
+      "quantidade": "0.0000",
+      "valorUnidade": "1.0000000000",
+      "cfop": "5409",
+      "valorFrete": 0,
+      "valorSeguro": 0,
+      "valorDescontoComercial": 0,
+      "valorOutrasDespesas": 0,
+      "movimentacaoFisica": 0,
+      "origemCredito": 0,
+      "controleMovimentacaoFiscal": 1,
+      "codigoContaContabilAnalitica": "",
+      "valorTotal": "0.00",
+      "valorContabil": "0.00",
+      "imposto": {
+        "pis": {
+          "situacaoTributariaPIS": "99",
+          "aliquotaPIS": "0",
+          "baseCalculoPIS": "0",
+          "valorPIS": "0.00",
+          "quantidadeBaseCalculoPIS": 0,
+          "valorPautadoPIS": 0,
+          "valorImportacaoPIS": 0
+        },
+        "cofins": {
+          "situacaoTributariaCOFINS": "99",
+          "aliquotaCOFINS": "0",
+          "baseCalculoCOFINS": "0",
+          "valorCOFINS": "0.00",
+          "quantidadeBaseCalculoCOFINS": 0,
+          "valorPautadoCOFINS": 0,
+          "valorImportacaoCOFINS": 0
+        },
+        "ipi": {
+          "situacaoTributariaIPI": "03",
+          "aliquotaIPI": 0,
+          "baseCalculoIPI": 0,
+          "valorIPI": 0,
+          "valorNaoTributadoIPI": 0,
+          "valorIPIDevolvido": 0
+        },
+        "icms": {
+          "situacaoTributariaTabA": "0",
+          "situacaoTributariaTabB": "10",
+          "aliquotaICMS": "0.0000",
+          "valorICMS": "0.00",
+          "baseCalculoICMS": "0.00",
+          "aliquotaReducaoICMS": 0,
+          "valorBaseTributadoICMS": "0.00",
+          "valorReduzidoICMS": 0,
+          "valorBaseIsentoICMS": 0,
+          "valorBaseOutrosICMS": 0,
+          "difal": {
+            "valorBase": 0,
+            "aliquotaDestino": 0,
+            "aliquotaDIFAL": 0,
+            "valorDIFAL": 0,
+            "percentualPartilha": 0,
+            "valorDestino": 0,
+            "valorOrigem": 0,
+            "percentualFCP": 0,
+            "valorFCP": 0
+          },
+          "ativoPermanente": {
+            "itemAtivo": 0,
+            "valorAtivoICMS": 0,
+            "valorAtivoICMSST": 0,
+            "valorAtivoICMSDIFAL": 0,
+            "valorAtivoICMSFrete": 0
+          }
+        },
+        "icmsst": {
+          "aliquotaICMSST": 0,
+          "valorICMSST": "12.00",
+          "baseCalculoICMSST": "100.00"
+        },
+        "inss": {
+          "baseCalculoINSS": 0,
+          "aliquotaINSS": 0,
+          "valorINSS": 0
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,237 @@
+/* Step Flow Styles */
+
+.step-flow-container {
+  background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+  border: 1px solid #e0e7ff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.steps-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 2px solid #e0e7ff;
+  flex: 1;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  min-height: 80px;
+}
+
+.step:hover {
+  border-color: #a5b4fc;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.1);
+  transform: translateY(-2px);
+}
+
+.step.active {
+  border-color: #6366f1;
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  color: white;
+  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.3);
+}
+
+.step.active .step-icon {
+  background: rgba(255, 255, 255, 0.3);
+  color: white;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.step.completed {
+  border-color: #10b981;
+  background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%);
+  border-color: #6ee7b7;
+}
+
+.step.completed .step-icon {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+}
+
+.step.error {
+  border-color: #ef4444;
+  background: linear-gradient(135deg, #fef2f2 0%, #fde2e2 100%);
+}
+
+.step.error .step-icon {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: white;
+  animation: shake 0.5s cubic-bezier(0.36, 0, 0.66, -0.56);
+}
+
+.step-icon {
+  min-width: 48px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 600;
+  color: #4b5563;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+}
+
+.step.active .step-icon,
+.step.completed .step-icon,
+.step.error .step-icon {
+  min-width: 48px;
+  width: 48px;
+  height: 48px;
+}
+
+.step-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.step-label {
+  font-weight: 600;
+  font-size: 14px;
+  color: inherit;
+}
+
+.step.active .step-label {
+  color: white;
+  font-weight: 700;
+}
+
+.step.completed .step-label {
+  color: #059669;
+}
+
+.step.error .step-label {
+  color: #dc2626;
+}
+
+.step-description {
+  font-size: 12px;
+  opacity: 0.7;
+  color: inherit;
+}
+
+.step.active .step-description {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.step.completed .step-description {
+  color: #047857;
+}
+
+.step.error .step-description {
+  color: #b91c1c;
+}
+
+.step-connector {
+  flex-grow: 0;
+  width: 16px;
+  height: 2px;
+  background: linear-gradient(90deg, #e5e7eb, #f3f4f6);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  margin: 0 -4px;
+}
+
+.step-connector.completed {
+  background: linear-gradient(90deg, #10b981, #6ee7b7);
+  height: 3px;
+  width: 24px;
+  margin: 0 -8px;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+}
+
+.step-progress-indicator {
+  text-align: center;
+  font-size: 13px;
+  color: #64748b;
+  font-weight: 500;
+  padding-top: 12px;
+  border-top: 1px solid #e9ecef;
+  padding-top: 16px;
+}
+
+/* Animations */
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+@keyframes shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+  .steps-wrapper {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .step {
+    min-height: 70px;
+    padding: 12px;
+  }
+
+  .step-connector {
+    width: 2px;
+    height: 16px;
+    background: linear-gradient(180deg, #e5e7eb, #f3f4f6);
+    margin: -4px 0;
+  }
+
+  .step-connector.completed {
+    background: linear-gradient(180deg, #10b981, #6ee7b7);
+    height: 24px;
+    width: 3px;
+    margin: -8px 0;
+  }
+
+  .step-icon {
+    min-width: 40px;
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+  }
+
+  .step-label {
+    font-size: 13px;
+  }
+
+  .step-description {
+    font-size: 11px;
+  }
+}

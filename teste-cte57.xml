@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cteProc versao="4.00">
+  <CTe>
+    <infCte Id="ID12345678901234567890123456789012345678901234" versao="4.00">
+      <ide>
+        <cUF>35</cUF>
+        <cCT>12345678</cCT>
+        <CTF>01</CTF>
+        <mod>57</mod>
+        <serie>1</serie>
+        <nCT>100001</nCT>
+        <dhEmi>2024-01-15T10:30:00-03:00</dhEmi>
+        <tpAmb>2</tpAmb>
+        <tpEmis>1</tpEmis>
+        <cDV>00</cDV>
+        <tpImp>1</tpImp>
+        <tpCTe>1</tpCTe>
+        <procEmi>0</procEmi>
+        <verProc>1.0.0</verProc>
+        <cMunEnv>3550308</cMunEnv>
+        <xMunEnv>São Paulo</xMunEnv>
+        <UFEnv>SP</UFEnv>
+        <tpCTeTerceiros/>
+        <modal>01</modal>
+        <indGlobalizado>0</indGlobalizado>
+        <indSitCTe>0</indSitCTe>
+        <indEventoCTe/>
+      </ide>
+      <emit>
+        <CNPJ>12345678901234</CNPJ>
+        <IE>123456789012</IE>
+        <xNome>Transportadora Teste LTDA</xNome>
+        <enderEmit>
+          <xLgr>Rua Transporte</xLgr>
+          <nro>100</nro>
+          <xBairro>Centro</xBairro>
+          <CEP>01311100</CEP>
+          <cMun>3550308</cMun>
+          <xMun>São Paulo</xMun>
+          <UF>SP</UF>
+          <cPais>1058</cPais>
+          <xPais>Brasil</xPais>
+        </enderEmit>
+      </emit>
+      <exped>
+        <CNPJ>98765432109876</CNPJ>
+        <xNome>Expedidor Teste</xNome>
+        <enderExped>
+          <xLgr>Avenida Expedição</xLgr>
+          <nro>200</nro>
+          <xBairro>Zona Industrial</xBairro>
+          <CEP>13087513</CEP>
+          <cMun>3509007</cMun>
+          <xMun>Campinas</xMun>
+          <UF>SP</UF>
+          <cPais>1058</cPais>
+          <xPais>Brasil</xPais>
+        </enderExped>
+      </exped>
+      <toma>
+        <toma>3</toma>
+        <CNPJ>55555555555555</CNPJ>
+        <xNome>Tomador Teste</xNome>
+      </toma>
+      <vPrest>
+        <vTPrest>500.00</vTPrest>
+        <vRec>500.00</vRec>
+        <Comp/>
+      </vPrest>
+      <infQ/>
+      <infM/>
+      <infDoc>
+        <infNFe>
+          <chNFe>35240115123456789012345678901234567890123456</chNFe>
+          <PIN/>
+          <RNTRC/>
+          <infUnidCarga/>
+        </infNFe>
+      </infDoc>
+      <infServViaçoFretagem/>
+      <infCTeAnu/>
+      <infGlobalizado/>
+      <infCTeSub/>
+      <leiaute/>
+      <infRespTec/>
+    </infCte>
+  </CTe>
+  <protCte versao="4.00">
+    <infProt Id="ID000000000000001">
+      <tpAmb>2</tpAmb>
+      <verAplic>1.0.0</verAplic>
+      <chCTe>35240115123456789012345678901234567890123456</chCTe>
+      <dhRecbto>2024-01-15T10:30:00-03:00</dhRecbto>
+      <digVal>U7wYDz7hZ2w3xZ2n0Z3z4Y5a1B2c3D4e5F6g7H8i9J0k=</digVal>
+      <cStat>100</cStat>
+      <xMotivo>Autorizado o uso da CT-e</xMotivo>
+      <nProt>123456789012346</nProt>
+    </infProt>
+  </protCte>
+</cteProc>

@@ -1,0 +1,18 @@
+{
+  "timestamp": "2026-02-12T23:31:41.519Z",
+  "checks": {
+    "tenantsExist": false,
+    "noGlobalData": true,
+    "allTenantsComplete": false,
+    "dataIntegrity": true
+  },
+  "issues": [
+    "Nenhum tenant exists em /tenants"
+  ],
+  "stats": {
+    "totalTenants": 0,
+    "totalDocuments": 0,
+    "orphanedTenants": 0,
+    "missingCollections": 0
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "users": [
+    {
+      "uid": "15PvRuTFEjNslOfKoOo12oL9u7y2",
+      "email": "suporten1@jdmsconsulting.com.br",
+      "name": "Suporte Jdms",
+      "role": "user",
+      "createdAt": {
+        "_seconds": 1770334510,
+        "_nanoseconds": 594000000
+      },
+      "groupIds": [
+        "1XgnAqOC8vEIcwQROGJp"
+      ],
+      "clientIds": [],
+      "allowedClientIds": [
+        "5Ex7TXLLhTlvcBHIZL8z"
+      ],
+      "updatedAt": {
+        "_seconds": 1770892568,
+        "_nanoseconds": 262000000
+      }
+    },
+    {
+      "uid": "9E4cQcHMbkN3GT0m6tzQzCvlvs23",
+      "createdAt": {
+        "_seconds": 1769959983,
+        "_nanoseconds": 537000000
+      },
+      "role": "admin",
+      "email": "william.wfs.santos@hotmail.com",
+      "clientIds": [
+        "jgV1aZZGKVY8Wd3Y9bWe"
+      ],
+      "allowedClientIds": [
+        "jgV1aZZGKVY8Wd3Y9bWe"
+      ],
+      "updatedAt": {
+        "_seconds": 1770892568,
+        "_nanoseconds": 325000000
+      },
+      "name": "Administrator"
+    },
+    {
+      "uid": "SAQKypJxZIarQG87NeLJgC4pvDz2",
+      "email": "douglas.souza@jdmsconsulting.com.br",
+      "name": "Douglas Souza",
+      "role": "user",
+      "createdAt": {
+        "_seconds": 1770015915,
+        "_nanoseconds": 570000000
+      },
+      "clientIds": [],
+      "groupIds": [
+        "1XgnAqOC8vEIcwQROGJp"
+      ],
+      "allowedClientIds": [
+        "5Ex7TXLLhTlvcBHIZL8z"
+      ],
+      "updatedAt": {
+        "_seconds": 1770892568,
+        "_nanoseconds": 380000000
+      }
+    },
+    {
+      "uid": "aiOmY2GzepeHR0aKEKDBmVsJV3X2",
+      "email": "william.santos@avalara.com",
+      "name": "William Santos",
+      "role": "user",
+      "clientIds": [],
+      "createdAt": {
+        "_seconds": 1770896014,
+        "_nanoseconds": 9000000
+      },
+      "groupIds": [
+        "iumcmZorHfTvnLNgO37H"
+      ],
+      "allowedClientIds": [
+        "8hL1SuwXKH6c0a9KPEx7"
+      ],
+      "updatedAt": {
+        "_seconds": 1770897838,
+        "_nanoseconds": 49000000
+      }
+    },
+    {
+      "uid": "owpx1GQdJphT4YFXEXnAV02hiPf1",
+      "email": "cintya.melo@jdmsconsulting.com.br",
+      "name": "Cintya Melo",
+      "role": "user",
+      "clientIds": [],
+      "createdAt": {
+        "_seconds": 1770246134,
+        "_nanoseconds": 15000000
+      },
+      "groupIds": [
+        "1XgnAqOC8vEIcwQROGJp"
+      ],
+      "allowedClientIds": [
+        "5Ex7TXLLhTlvcBHIZL8z"
+      ],
+      "updatedAt": {
+        "_seconds": 1770892568,
+        "_nanoseconds": 491000000
+      }
+    }
+  ]
+}

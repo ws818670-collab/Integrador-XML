@@ -1,0 +1,53 @@
+{
+  "timestamp": "2026-02-12T23:28:25.676Z",
+  "queries": [
+    {
+      "name": "Get credential: tenants/{tenantId}/credentials/{env}",
+      "duration": 2234,
+      "documentCount": 0,
+      "status": "success"
+    },
+    {
+      "name": "List credentials: tenants/{tenantId}/credentials",
+      "duration": 362,
+      "documentCount": 0,
+      "status": "success"
+    },
+    {
+      "name": "Get logs: tenants/{tenantId}/integration_logs (limit 100)",
+      "duration": 654,
+      "documentCount": 0,
+      "status": "success"
+    },
+    {
+      "name": "Get logs by status: tenants/{tenantId}/integration_logs + status filter",
+      "duration": 408,
+      "documentCount": 0,
+      "status": "success"
+    },
+    {
+      "name": "Get logs by modelo: tenants/{tenantId}/integration_logs + modelo filter",
+      "duration": 612,
+      "documentCount": 0,
+      "status": "success"
+    },
+    {
+      "name": "Get logs by date range: 7 días atrás",
+      "duration": 412,
+      "documentCount": 0,
+      "status": "success"
+    },
+    {
+      "name": "Get state: tenants/{tenantId}/integration_states/{integrationId}",
+      "duration": 607,
+      "documentCount": 0,
+      "status": "success"
+    },
+    {
+      "name": "OLD: Get logs (global): /integration_logs (limit 100)",
+      "duration": 1041,
+      "documentCount": 67,
+      "status": "success"
+    }
+  ]
+}

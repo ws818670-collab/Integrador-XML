@@ -1,0 +1,233 @@
+/**
+ * EXEMPLO: Como integrar o upload de XMLs com o backend
+ * 
+ * Este arquivo é um EXEMPLO de como você pode estruturar a Cloud Function
+ * para processar os XMLs recebidos do frontend.
+ * 
+ * Arquivo: functions/src/callables/processXMLManual.ts
+ */
+
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { logger } from 'firebase-functions';
+import { XMLToJsonConverter } from '../services/xmlToJsonConverter';
+import { AvalaraFiscalService } from '../services/avalaraFiscalService';
+import { IntegrationLogManager } from '../services/integrationLogManager';
+
+interface ProcessXMLManualRequest {
+  fileContent: string;
+  fileName: string;
+  modelo: '55' | '57';
+}
+
+interface ProcessXMLManualResponse {
+  success: boolean;
+  integrationId: string;
+  message: string;
+  details?: {
+    chaveAcesso?: string;
+    status?: string;
+    timestamp?: string;
+  };
+}
+
+/**
+ * Cloud Function para processar XML enviado manualmente
+ * 
+ * Fluxo:
+ * 1. Validar autenticação (deve estar logado)
+ * 2. Validar XML
+ * 3. Converter XML → JSON
+ * 4. Enviar para Avalara
+ * 5. Registrar log
+ * 6. Retornar status
+ */
+export const processXMLManual = onCall<
+  ProcessXMLManualRequest,
+  ProcessXMLManualResponse
+>(async (request) => {
+  try {
+    // 1️⃣ Validar autenticação
+    if (!request.auth) {
+      throw new HttpsError(
+        'unauthenticated',
+        'Você precisa estar autenticado para processar XMLs'
+      );
+    }
+
+    const uid = request.auth.uid;
+    const { fileContent, fileName, modelo } = request.data;
+
+    // 2️⃣ Validar entrada
+    if (!fileContent || !fileName || !modelo) {
+      throw new HttpsError(
+        'invalid-argument',
+        'Faltam dados obrigatórios: fileContent, fileName, modelo'
+      );
+    }
+
+    if (!['55', '57'].includes(modelo)) {
+      throw new HttpsError(
+        'invalid-argument',
+        'Modelo deve ser "55" ou "57"'
+      );
+    }
+
+    logger.info(`Processando XML: ${fileName} (Modelo ${modelo})`, {
+      uid,
+      fileName,
+      modelo,
+      fileSize: fileContent.length
+    });
+
+    // 3️⃣ Validar XML
+    const xmlDoc = parseXML(fileContent);
+    if (!xmlDoc) {
+      throw new HttpsError(
+        'invalid-argument',
+        'Arquivo XML inválido ou mal formatado'
+      );
+    }
+
+    // 4️⃣ Converter XML → JSON
+    const converter = new XMLToJsonConverter();
+    const jsonData = converter.convert(fileContent, modelo);
+
+    logger.info('XML convertido com sucesso', {
+      uid,
+      keys: Object.keys(jsonData)
+    });
+
+    // 5️⃣ Enviar para Avalara (ou processar conforme sua lógica)
+    const logManager = new IntegrationLogManager();
+    const integrationId = `xml-${uid}-${Date.now()}`;
+
+    try {
+      // Registrar início do processamento
+      await logManager.createLog(uid, {
+        integrationId,
+        fileName,
+        modelo,
+        status: 'processing',
+        fileSize: fileContent.length
+      });
+
+      // Aqui você pode adicionar:
+      // - Envio para Avalara
+      // - Parsing mais detalhado
+      // - Validação adicional
+      // - Armazenamento em Storage
+
+      // Simular delay de processamento (remover em produção)
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      // Registrar sucesso
+      await logManager.updateLogStatus(uid, integrationId, 'success', {
+        processedAt: new Date().toISOString(),
+        recordsProcessed: 1
+      });
+
+      logger.info('XML processado com sucesso', {
+        uid,
+        integrationId,
+        fileName
+      });
+
+      return {
+        success: true,
+        integrationId,
+        message: `✅ Arquivo "${fileName}" processado com sucesso`,
+        details: {
+          chaveAcesso: jsonData.chaveAcesso || 'N/A',
+          status: 'success',
+          timestamp: new Date().toISOString()
+        }
+      };
+    } catch (error) {
+      logger.error('Erro ao processar XML no Avalara', {
+        uid,
+        fileName,
+        error: error instanceof Error ? error.message : String(error)
+      });
+
+      // Registrar falha
+      await logManager.updateLogStatus(
+        uid,
+        integrationId,
+        'failed',
+        {
+          error: error instanceof Error ? error.message : 'Erro desconhecido',
+          failedAt: new Date().toISOString()
+        }
+      );
+
+      throw new HttpsError(
+        'internal',
+        `Erro ao processar arquivo: ${error instanceof Error ? error.message : 'Erro desconhecido'}`
+      );
+    }
+  } catch (error) {
+    logger.error('Erro em processXMLManual', {
+      error: error instanceof Error ? error.message : String(error)
+    });
+
+    if (error instanceof HttpsError) {
+      throw error;
+    }
+
+    throw new HttpsError(
+      'internal',
+      'Erro ao processar o arquivo XML'
+    );
+  }
+});
+
+/**
+ * Utilitário: Parse XML
+ */
+function parseXML(content: string): Document | null {
+  try {
+    const parser = new DOMParser();
+    const xmlDoc = parser.parseFromString(content, 'text/xml');
+
+    // Verificar erros de parsing
+    if (xmlDoc.getElementsByTagName('parsererror').length > 0) {
+      return null;
+    }
+
+    return xmlDoc;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * EXEMPLO DE USO NO FRONTEND:
+ * 
+ * ```typescript
+ * import { httpsCallable } from 'firebase/functions';
+ * import { functions } from './firebase-config';
+ * 
+ * const handleProcessXML = async (file: File) => {
+ *   try {
+ *     const reader = new FileReader();
+ *     reader.onload = async (e) => {
+ *       const content = e.target?.result as string;
+ *       
+ *       const processXML = httpsCallable(functions, 'processXMLManual');
+ *       const response = await processXML({
+ *         fileContent: content,
+ *         fileName: file.name,
+ *         modelo: '55' // ou '57'
+ *       });
+ *       
+ *       console.log('✅ Sucesso:', response.data);
+ *     };
+ *     reader.readAsText(file);
+ *   } catch (error) {
+ *     console.error('❌ Erro:', error);
+ *   }
+ * };
+ * ```
+ */
+
+export default processXMLManual;

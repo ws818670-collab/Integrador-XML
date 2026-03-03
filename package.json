@@ -1,0 +1,28 @@
+{
+  "name": "integrador-nfe-cte",
+  "version": "1.0.0",
+  "description": "Sistema de Integração de Notas Fiscais (NFe) e CTe com Tax Compliance",
+  "scripts": {
+    "install-all": "npm install && cd functions && npm install && cd ../hosting && npm install",
+    "build": "npm run build --workspace=functions --workspace=hosting",
+    "dev": "concurrently --kill-others --max-processes 2 \"npm run dev --workspace=functions\" \"npm run dev --workspace=hosting\"",
+    "dev:safe": "npm run dev --workspace=functions & npm run dev --workspace=hosting",
+    "firebase:emulate": "firebase emulators:start",
+    "clean": "taskkill /F /IM node.exe /T 2>nul || exit 0",
+    "lint": "eslint . --ext .ts,.tsx",
+    "format": "prettier --write \"**/*.{ts,tsx,json,md}\""
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.23",
+    "concurrently": "^8.2.0",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^4.1.18"
+  },
+  "workspaces": [
+    "functions",
+    "hosting"
+  ],
+  "dependencies": {
+    "firebase-admin": "^13.6.0"
+  }
+}
