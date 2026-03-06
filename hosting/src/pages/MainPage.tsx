@@ -15,7 +15,7 @@ export function MainPage() {
   const { isProcessing, startProcessing, stopProcessing, setProgressStage, setProgress } = useProcessing();
   const { uploaded, addFiles, selectedModelo, cteOperacao, clearFiles, updateFileProgress, setCteOperacao, setSelectedModelo } = useFiles();
   const { selectedClientId, clients } = useClients();
-  const { validated: credentialsValid } = useCredentials();
+  const { validated: credentialsValid, environment } = useCredentials();
   const { refreshLogs } = useLogs();
 
   // Obter modelos habilitados do cliente selecionado
@@ -104,6 +104,7 @@ export function MainPage() {
             tenantId: selectedClientId,
             modelo: selectedModelo,
             filePath: uploadData.filePath,
+            environment,
             operacao: cteOperacao,
           });
 

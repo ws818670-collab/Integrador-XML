@@ -19,7 +19,7 @@ export const linkUserToClients = functions.https.onCall(async (request) => {
     }
 
     // Verificar se o usuário é admin
-    const isAdmin = request.auth.token?.role === 'admin';
+    const isAdmin = request.auth.token?.role === 'admin' || request.auth.token?.admin === true;
     if (!isAdmin) {
       throw new functions.https.HttpsError(
         'permission-denied',
@@ -59,34 +59,38 @@ export const linkUserToClients = functions.https.onCall(async (request) => {
       );
     }
 
-    // Verificar se todos os clientes existem
-    for (const clientId of clientIds) {
-      const clientRef = db.collection('clients').doc(clientId);
-      const clientDoc = await clientRef.get();
+    const uniqueClientIds = [...new Set(clientIds)];
 
-      if (!clientDoc.exists) {
+    // Verificar se todos os IDs existem em clients (legado) OU tenants (novo)
+    for (const clientId of uniqueClientIds) {
+      const [clientDoc, tenantDoc] = await Promise.all([
+        db.collection('clients').doc(clientId).get(),
+        db.collection('tenants').doc(clientId).get(),
+      ]);
+
+      if (!clientDoc.exists && !tenantDoc.exists) {
         throw new functions.https.HttpsError(
           'not-found',
-          `Cliente '${clientId}' não encontrado`
+          `Cliente/Tenant '${clientId}' não encontrado`
         );
       }
     }
 
     // Atualizar usuário com os novos clientIds
     await userRef.update({
-      clientIds: clientIds,
-      allowedClientIds: clientIds,
+      clientIds: uniqueClientIds,
+      allowedClientIds: uniqueClientIds,
       updatedAt: admin.firestore.Timestamp.now(),
     });
 
     // Log de sucesso
-    console.log(`[linkUserToClients] Usuário ${userId} vinculado a ${clientIds.length} cliente(s)`);
+    console.log(`[linkUserToClients] Usuário ${userId} vinculado a ${uniqueClientIds.length} cliente(s)`);
 
     return {
       success: true,
-      message: `Usuário vinculado a ${clientIds.length} cliente(s) com sucesso`,
+      message: `Usuário vinculado a ${uniqueClientIds.length} cliente(s) com sucesso`,
       userId,
-      clientIds,
+      clientIds: uniqueClientIds,
     };
   } catch (error: any) {
     console.error('[linkUserToClients] Erro:', error.message);

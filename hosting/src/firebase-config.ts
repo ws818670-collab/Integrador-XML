@@ -35,7 +35,7 @@ export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const firestore = getFirestore(app);
 export const storage = getStorage(app);
-export const functions = getFunctions(app);
+export const functions = getFunctions(app, 'us-central1');
 
 // Conectar aos emuladores em desenvolvimento (opcional)
 // Descomente se estiver rodando: firebase emulators:start

@@ -259,6 +259,9 @@ export class XMLToJsonConverter {
     
     // CNPJ ou CPF do destinatário (parceiro/tomador)
     const cnpjParceiro = this.extractValue(dest, 'CNPJ') || this.extractValue(dest, 'CPF');
+
+    // Código do parceiro: prioriza CNPJ/CPF; se não houver, usa idEstrangeiro do destinatário
+    const codigoParceiro = cnpjParceiro || this.extractValue(dest, 'idEstrangeiro') || '';
     
     // Período de escrituração (AAAA-MM da data de emissão)
     const dhEmi = this.extractValue(ide, 'dhEmi') || this.extractValue(ide, 'dEmi');
@@ -275,7 +278,7 @@ export class XMLToJsonConverter {
       
       // Parceiro = Destinatário (bloco dest) - Estrutura FLAT
       parceiro: {
-        codigo: cnpjParceiro,
+        codigo: codigoParceiro,
         nome: this.extractValue(dest, 'xNome'),
         cnpj: cnpjParceiro,
         cpf: this.extractValue(dest, 'CPF') || null,

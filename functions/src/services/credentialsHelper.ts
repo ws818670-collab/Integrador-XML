@@ -48,9 +48,56 @@ export async function getCompleteCredentials(
     const metadata = credDoc.data() as CredentialsMetadata;
 
     // 2. Buscar clientSecret no Secret Manager
-    const clientSecret = await secretManager.getSecret(tenantId, environment);
+    let clientSecret = await secretManager.getSecret(tenantId, environment);
+
+    // Fallback: segredo legado salvo com naming incorreto
+    if (!clientSecret) {
+      const legacyTenantId = `tenant-${tenantId}-avalara-${environment}`;
+      const legacySecret = await secretManager.getSecret(legacyTenantId, environment);
+
+      if (legacySecret) {
+        console.warn(`⚠️ Secret legado detectado para ${tenantId}/${environment}. Migrando para naming correto...`);
+        await secretManager.saveSecret(tenantId, environment, legacySecret);
+        clientSecret = legacySecret;
+
+        await getDb()
+          .collection('tenants')
+          .doc(tenantId)
+          .collection('credentials')
+          .doc(environment)
+          .set(
+            {
+              hasSecret: true,
+              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            },
+            { merge: true }
+          );
+      }
+    }
 
     if (!clientSecret) {
+      // Se metadata indica secret, mas não existe no Secret Manager,
+      // sincronizar estado para evitar falso positivo no frontend.
+      if (metadata.hasSecret) {
+        try {
+          await getDb()
+            .collection('tenants')
+            .doc(tenantId)
+            .collection('credentials')
+            .doc(environment)
+            .set(
+              {
+                hasSecret: false,
+                updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              },
+              { merge: true }
+            );
+          console.warn(`⚠️ Metadata corrigida: hasSecret=false para ${tenantId}/${environment}`);
+        } catch (syncError) {
+          console.error(`❌ Erro ao sincronizar metadata de credenciais:`, syncError);
+        }
+      }
+
       // Fallback: tentar buscar secret do Firestore (migração gradual)
       const legacyData = credDoc.data() as any;
       if (legacyData.clientSecret) {

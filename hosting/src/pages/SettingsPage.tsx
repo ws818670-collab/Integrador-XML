@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth, useCredentials, useClients } from '../context';
 import { httpsCallable } from 'firebase/functions';
 import { functions, firestore } from '../firebase-config';
@@ -58,6 +58,34 @@ export function SettingsPage() {
   const [isLoadingTenants, setIsLoadingTenants] = useState(true);
   const [editingTenantId, setEditingTenantId] = useState<string | null>(null);
   const [editingModels, setEditingModels] = useState<string[]>([]);
+
+  // Combinar clients e tenants para exibir na lista de vinculação
+  const allClientsAndTenants = useMemo(() => {
+    const itemsById = new Map<string, any>();
+
+    // Clients legados têm prioridade em caso de ID duplicado
+    clients.forEach((client) => {
+      itemsById.set(client.id, {
+        ...client,
+        source: 'client' as const,
+      });
+    });
+
+    // Tenants novos (somente se ainda não existir o mesmo ID)
+    tenants.forEach((tenant) => {
+      if (!itemsById.has(tenant.id)) {
+        itemsById.set(tenant.id, {
+          id: tenant.id,
+          name: tenant.name,
+          email: tenant.cnpj || '',
+          tenantId: tenant.id,
+          source: 'tenant' as const,
+        });
+      }
+    });
+
+    return Array.from(itemsById.values());
+  }, [clients, tenants]);
 
   // Carregar credenciais salvas
   useEffect(() => {
@@ -289,6 +317,15 @@ export function SettingsPage() {
         description: '',
         enabledModels: ['55', '57'],
       });
+
+      // Recarregar lista de tenants
+      const tenantsRef = collection(firestore, 'tenants');
+      const snapshot = await getDocs(tenantsRef);
+      const tenantsList = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data(),
+      }));
+      setTenants(tenantsList);
 
       setTimeout(() => {
         setTenantMessage(null);
@@ -1041,9 +1078,9 @@ export function SettingsPage() {
                     🏢 Selecione os Tenants/Clientes
                   </label>
 
-                  {isLoadingClients ? (
+                  {isLoadingClients || isLoadingTenants ? (
                     <SkeletonLoader type="list" count={3} />
-                  ) : clients.length > 0 ? (
+                  ) : allClientsAndTenants.length > 0 ? (
                     <div
                       style={{
                         display: 'grid',
@@ -1051,9 +1088,9 @@ export function SettingsPage() {
                         gap: '12px',
                       }}
                     >
-                      {clients.map((client) => (
+                      {allClientsAndTenants.map((client) => (
                         <label
-                          key={client.id}
+                          key={`${client.source}-${client.id}`}
                           style={{
                             display: 'flex',
                             alignItems: 'flex-start',

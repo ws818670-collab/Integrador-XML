@@ -261,6 +261,8 @@ export const processXMLManual = functions.https.onCall(
     let jsonFileName: string | null = null;
     let responseFileName: string | null = null;
     let correlationId: string | null = null;
+    let currentTenantId: string | null = null;
+    let currentLogId: string | null = null;
     
     try {
       if (!request.auth) {
@@ -277,12 +279,19 @@ export const processXMLManual = functions.https.onCall(
         clientId?: string;
       };
       const { tenantId, modelo, filePath, environment = 'sandbox', operacao, clientName, clientId } = data;
+      currentTenantId = tenantId;
 
       if (!tenantId) {
         throw new Error('tenantId é obrigatório');
       }
 
       await requireTenantAccess(tenantId, request.auth);
+
+      // Criar log no início para registrar qualquer falha (incluindo credenciais ausentes)
+      currentLogId = await logManager.createLog(tenantId, filePath, modelo, 'processing', request.auth.uid);
+      correlationId = currentLogId;
+      await logManager.updateLog(tenantId, currentLogId, { correlationId });
+      logs.push(`🧩 CorrelationId: ${correlationId}`);
 
       // ⏱️ Verificar rate limit: máximo 50 processamentos/hora
       await RateLimiter.checkAndIncrement(request.auth.uid, tenantId, 'process');
@@ -297,11 +306,10 @@ export const processXMLManual = functions.https.onCall(
       
       logs.push(`✅ Credenciais carregadas`);
 
-      // Criar log
-      const logId = await logManager.createLog(tenantId, filePath, modelo, 'processing', request.auth.uid);
-      correlationId = logId;
-      await logManager.updateLog(tenantId, logId, { correlationId });
-      logs.push(`🧩 CorrelationId: ${correlationId}`);
+      const logId = currentLogId;
+      if (!logId) {
+        throw new Error('Falha ao criar log inicial da integração');
+      }
 
       // ✅ MÁQUINA DE ESTADOS: Criar estado PENDING
       await StateManager.createIntegrationState(tenantId, logId, modelo, filePath);
@@ -613,6 +621,21 @@ export const processXMLManual = functions.https.onCall(
       console.error('Erro ao processar XML:', error);
       const errorMsg = error instanceof Error ? error.message : String(error);
       logs.push(`❌ ERRO FATAL: ${errorMsg}`);
+
+      if (currentTenantId && currentLogId) {
+        try {
+          await logManager.updateLog(currentTenantId, currentLogId, {
+            status: 'failed',
+            error: errorMsg,
+            processLogs: logs,
+            jsonFileName: jsonFileName || undefined,
+            responseFileName: responseFileName || undefined,
+          });
+        } catch (logError) {
+          console.error('Erro ao salvar log de falha final:', logError);
+        }
+      }
+
       throw new functions.https.HttpsError(
         'internal',
         `Falha ao processar: ${errorMsg}`,
@@ -942,16 +965,48 @@ export const avalaraAuthTest = functions.https.onCall(async (request) => {
  */
 export const createTenant = functions.https.onCall(async (request) => {
   try {
+    console.log('[createTenant] Iniciando criação de tenant...');
+    
     if (!request.auth) {
-      throw new Error('Usuário não autenticado');
+      console.error('[createTenant] ❌ Usuário não autenticado');
+      throw new functions.https.HttpsError(
+        'unauthenticated',
+        'Usuário não autenticado'
+      );
     }
 
-    // Verificar se é admin
-    const userDoc = await db.collection('users').doc(request.auth.uid).get();
-    const userData = userDoc.data();
+    console.log('[createTenant] Usuário autenticado:', request.auth.uid);
+
+    // Verificar se é admin (1º tenta custom claims, 2º tenta collection users)
+    let isAdmin = false;
     
-    if (!userData || userData.role !== 'admin') {
-      throw new Error('Apenas administradores podem criar tenants');
+    // Tentar verificar via custom claims
+    if (request.auth.token?.role === 'admin' || request.auth.token?.admin === true) {
+      console.log('[createTenant] ✅ Usuário é admin (via custom claims)');
+      isAdmin = true;
+    } else {
+      // Tentar verificar via collection users
+      console.log('[createTenant] Verificando role na collection users...');
+      try {
+        const userDoc = await db.collection('users').doc(request.auth.uid).get();
+        const userData = userDoc.data();
+        
+        if (userData && userData.role === 'admin') {
+          console.log('[createTenant] ✅ Usuário é admin (via collection users)');
+          isAdmin = true;
+        } else {
+          console.log('[createTenant] ❌ Usuário não é admin. UserData:', userData);
+        }
+      } catch (userError) {
+        console.error('[createTenant] ⚠️ Erro ao buscar usuário na collection users:', userError);
+      }
+    }
+    
+    if (!isAdmin) {
+      throw new functions.https.HttpsError(
+        'permission-denied',
+        'Apenas administradores podem criar tenants'
+      );
     }
 
     const data = request.data as {
@@ -961,8 +1016,13 @@ export const createTenant = functions.https.onCall(async (request) => {
       enabledModels?: string[];
     };
 
+    console.log('[createTenant] Dados recebidos:', { name: data?.name, cnpj: data?.cnpj });
+
     if (!data?.name) {
-      throw new Error('name é obrigatório');
+      throw new functions.https.HttpsError(
+        'invalid-argument',
+        'name é obrigatório'
+      );
     }
 
     // Gerar tenantId a partir do nome (slug)
@@ -973,21 +1033,27 @@ export const createTenant = functions.https.onCall(async (request) => {
       .replace(/[^a-z0-9_-]/g, '')
       .slice(0, 50);
 
+    console.log('[createTenant] TenantId base gerado:', tenantId);
+
     // Verificar se tenant já existe e adicionar sufixo se necessário
-    let suffix = '';
     let counter = 1;
     let baseId = tenantId;
     
     while (true) {
       const existingTenant = await db.collection('tenants').doc(tenantId).get();
       if (!existingTenant.exists) {
+        console.log('[createTenant] TenantId disponível:', tenantId);
         break;
       }
       counter++;
       tenantId = `${baseId}-${counter}`;
+      console.log('[createTenant] TenantId já existe, tentando:', tenantId);
       
       if (counter > 100) {
-        throw new Error('Não foi possível gerar um ID único para o tenant');
+        throw new functions.https.HttpsError(
+          'internal',
+          'Não foi possível gerar um ID único para o tenant'
+        );
       }
     }
 
@@ -998,23 +1064,35 @@ export const createTenant = functions.https.onCall(async (request) => {
       description: data.description || '',
       enabledModels: data.enabledModels || ['55', '57'],
       createdBy: request.auth.uid,
-      createdAt: new Date(),
-      updatedAt: new Date(),
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     };
 
+    console.log('[createTenant] Salvando tenant:', tenantId);
     await db.collection('tenants').doc(tenantId).set(tenantData);
 
-    console.log(`✅ Tenant criado: ${tenantId}`);
+    console.log(`[createTenant] ✅ Tenant criado com sucesso: ${tenantId}`);
 
     return {
       success: true,
       message: `✅ Tenant '${data.name}' criado com sucesso`,
       tenantId: tenantId,
-      data: tenantData,
+      data: {
+        ...tenantData,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
     };
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
-    console.error('❌ Erro ao criar tenant:', errorMessage);
+    console.error('[createTenant] ❌ Erro ao criar tenant:', errorMessage, error);
+    
+    // Se já é um HttpsError, re-lançar
+    if (error instanceof functions.https.HttpsError) {
+      throw error;
+    }
+    
+    // Caso contrário, criar novo HttpsError
     throw new functions.https.HttpsError(
       'internal',
       `Falha ao criar tenant: ${errorMessage}`

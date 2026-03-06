@@ -55,7 +55,7 @@ export const saveCredentialsSecurely = functions.https.onCall(async (request) =>
     console.log(`💾 Salvando credenciais Avalara para tenant ${tenantId} (${environment})`);
 
     // 1. Salvar clientSecret no Secret Manager (seguro, sem acesso frontend)
-    await secretManager.saveSecret(`tenant-${tenantId}-avalara-${environment}`, environment, clientSecret);
+    await secretManager.saveSecret(tenantId, environment, clientSecret);
 
     // 2. Salvar metadata no Firestore (credenciais do cliente)
     await db

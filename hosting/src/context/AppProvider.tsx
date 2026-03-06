@@ -551,7 +551,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         for (const clientId of tenantIds) {
           try {
             console.log(`[AppProvider] Logs: carregando para cliente ${clientId}`);
-            const logs = await fetchIntegrationLogs(clientId);
+            const logs = await fetchIntegrationLogs(clientId, undefined, true);
             console.log(`[AppProvider] Logs: recebidos ${logs.length} logs do cliente ${clientId}`);
             allLogs = allLogs.concat(logs);
           } catch (error) {
