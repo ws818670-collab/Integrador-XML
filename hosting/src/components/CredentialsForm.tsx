@@ -6,6 +6,10 @@ interface CredentialsFormProps {
     clientSecret: string;
     environment: 'sandbox' | 'production';
   }) => void;
+  onDeleteCredentials?: (payload: {
+    clientId: string;
+    environment: 'sandbox' | 'production';
+  }) => Promise<void> | void;
   onEnvironmentChange?: (environment: 'sandbox' | 'production') => void;
   initialCredentials?: {
     clientId: string;
@@ -17,9 +21,10 @@ interface CredentialsFormProps {
   isSaved?: boolean;
   savedAt?: Date;
   isValidating?: boolean;
+  isDeleting?: boolean;
 }
 
-export function CredentialsForm({ onValidate, onEnvironmentChange, initialCredentials, isSavedSuccessfully, isSaved, savedAt, isValidating = false }: CredentialsFormProps) {
+export function CredentialsForm({ onValidate, onDeleteCredentials, onEnvironmentChange, initialCredentials, isSavedSuccessfully, currentEnv, isSaved, savedAt, isValidating = false, isDeleting = false }: CredentialsFormProps) {
   const [clientId, setClientId] = useState(initialCredentials?.clientId || '');
   const [clientSecret, setClientSecret] = useState(''); // Sempre vazio - nunca vem do backend
   const [environment, setEnvironment] = useState<'sandbox' | 'production'>(initialCredentials?.environment || 'sandbox');
@@ -27,7 +32,11 @@ export function CredentialsForm({ onValidate, onEnvironmentChange, initialCreden
   const [saveFeedback, setSaveFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   React.useEffect(() => {
-    if (!initialCredentials) return;
+    if (!initialCredentials) {
+      setClientId('');
+      setClientSecret('');
+      return;
+    }
     setClientId(initialCredentials.clientId);
     // clientSecret NUNCA vem do backend - sempre vazio
     setEnvironment(initialCredentials.environment);
@@ -44,6 +53,11 @@ export function CredentialsForm({ onValidate, onEnvironmentChange, initialCreden
     }
   }, [isValidating, isSavedSuccessfully]);
 
+  React.useEffect(() => {
+    if (!currentEnv) return;
+    setEnvironment(currentEnv);
+  }, [currentEnv]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -55,6 +69,22 @@ export function CredentialsForm({ onValidate, onEnvironmentChange, initialCreden
     // Salvar credenciais (um só passo)
     setSaveFeedback(null);
     onValidate({ clientId, clientSecret, environment });
+  };
+
+  const handleDelete = async () => {
+    if (!onDeleteCredentials) return;
+    if (!clientId) {
+      alert('Informe/seleciona um Client ID para excluir as credenciais.');
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Tem certeza que deseja excluir as credenciais do ambiente ${environment.toUpperCase()}?\n\nEssa acao remove o Secret Manager e o registro no Firestore.`
+    );
+
+    if (!confirmed) return;
+
+    await onDeleteCredentials({ clientId, environment });
   };
 
   return (
@@ -108,15 +138,17 @@ export function CredentialsForm({ onValidate, onEnvironmentChange, initialCreden
         </div>
       )}
       
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} autoComplete="off">
         <div className="form-group">
           <label htmlFor="clientId">Client ID</label>
           <input
             id="clientId"
+            name="avalara-client-id"
             type="text"
             value={clientId}
             onChange={(e) => setClientId(e.target.value)}
             placeholder="Sua chave de cliente"
+            autoComplete="off"
             required
           />
         </div>
@@ -126,10 +158,12 @@ export function CredentialsForm({ onValidate, onEnvironmentChange, initialCreden
           <div className="password-input">
             <input
               id="clientSecret"
+              name="avalara-client-secret"
               type={showSecret ? 'text' : 'password'}
               value={clientSecret}
               onChange={(e) => setClientSecret(e.target.value)}
               placeholder="Sua chave secreta"
+              autoComplete="new-password"
               required
             />
             <button
@@ -181,7 +215,7 @@ export function CredentialsForm({ onValidate, onEnvironmentChange, initialCreden
             justifyContent: 'center',
             gap: '6px'
           }}
-          disabled={isValidating || !clientId || !clientSecret}
+          disabled={isValidating || isDeleting || !clientId || !clientSecret}
         >
           {isValidating ? (
             <>
@@ -199,6 +233,26 @@ export function CredentialsForm({ onValidate, onEnvironmentChange, initialCreden
           ) : (
             <>✅ Validar e Salvar</>
           )}
+        </button>
+
+        <button
+          type="button"
+          onClick={handleDelete}
+          style={{
+            width: '100%',
+            marginTop: '10px',
+            padding: '10px 12px',
+            borderRadius: '8px',
+            border: '1px solid #fca5a5',
+            backgroundColor: isDeleting ? '#fecaca' : '#fee2e2',
+            color: '#991b1b',
+            fontWeight: 600,
+            cursor: isDeleting ? 'not-allowed' : 'pointer',
+            opacity: isDeleting ? 0.75 : 1,
+          }}
+          disabled={isValidating || isDeleting || !clientId || !onDeleteCredentials}
+        >
+          {isDeleting ? '🗑️ Excluindo credenciais...' : '🗑️ Excluir credenciais deste ambiente'}
         </button>
       </form>
     </div>

@@ -32,14 +32,8 @@ export function useClients(authState: { isAuthenticated: boolean; userProfile: U
 
         setClients(fetchedClients);
 
-        if (fetchedClients.length > 0) {
-          setSelectedClientId((prev) => {
-            if (prev && fetchedClients.some((c) => c.id === prev)) return prev;
-            return fetchedClients[0].id;
-          });
-        } else {
-          setSelectedClientId(null);
-        }
+        // Sem auto-selecao: exige escolha explicita do usuario.
+        setSelectedClientId(null);
       } catch (error) {
         console.warn('Não foi possível carregar clientes:', error);
       }

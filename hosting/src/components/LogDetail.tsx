@@ -1,5 +1,5 @@
 import { useLogs } from '../context';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 type DetailTab = 'info' | 'json' | 'logs' | 'arquivos';
 
@@ -10,8 +10,47 @@ type DetailTab = 'info' | 'json' | 'logs' | 'arquivos';
 export function LogDetail() {
   const { integrationLogs, selectedLogId } = useLogs();
   const [activeTab, setActiveTab] = useState<DetailTab>('info');
+  const [copyJsonStatus, setCopyJsonStatus] = useState<'idle' | 'success' | 'error'>('idle');
 
   const selectedLog = integrationLogs?.find(log => log.id === selectedLogId);
+
+  useEffect(() => {
+    setCopyJsonStatus('idle');
+  }, [selectedLogId, activeTab]);
+
+  const handleCopyJson = async () => {
+    if (!selectedLog?.jsonData) return;
+
+    const jsonText = JSON.stringify(selectedLog.jsonData, null, 2);
+
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(jsonText);
+      } else {
+        // Fallback para contextos sem Clipboard API
+        const textArea = document.createElement('textarea');
+        textArea.value = jsonText;
+        textArea.style.position = 'fixed';
+        textArea.style.opacity = '0';
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(textArea);
+
+        if (!ok) {
+          throw new Error('copy-failed');
+        }
+      }
+
+      setCopyJsonStatus('success');
+    } catch (error) {
+      console.error('[LogDetail] Erro ao copiar JSON:', error);
+      setCopyJsonStatus('error');
+    }
+
+    setTimeout(() => setCopyJsonStatus('idle'), 2000);
+  };
 
   if (!selectedLogId || !selectedLog) {
     return (
@@ -176,9 +215,38 @@ export function LogDetail() {
             padding: '16px',
             borderRadius: '8px',
           }}>
-            <h4 style={{ margin: '0 0 12px 0', fontSize: '13px', fontWeight: '600', color: '#0f172a' }}>
-              JSON Processado
-            </h4>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h4 style={{ margin: 0, fontSize: '13px', fontWeight: '600', color: '#0f172a' }}>
+                JSON Processado
+              </h4>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                {copyJsonStatus === 'success' && (
+                  <span style={{ fontSize: '12px', color: '#16a34a', fontWeight: 600 }}>Copiado!</span>
+                )}
+                {copyJsonStatus === 'error' && (
+                  <span style={{ fontSize: '12px', color: '#dc2626', fontWeight: 600 }}>Erro ao copiar</span>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleCopyJson}
+                  disabled={!selectedLog.jsonData}
+                  style={{
+                    border: '1px solid #dbe3f0',
+                    backgroundColor: selectedLog.jsonData ? '#f8fbff' : '#f3f4f6',
+                    color: selectedLog.jsonData ? '#1d4ed8' : '#9ca3af',
+                    borderRadius: '6px',
+                    padding: '6px 10px',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: selectedLog.jsonData ? 'pointer' : 'not-allowed',
+                  }}
+                >
+                  📋 Copiar JSON
+                </button>
+              </div>
+            </div>
 
             {selectedLog.jsonData ? (
               <pre style={{

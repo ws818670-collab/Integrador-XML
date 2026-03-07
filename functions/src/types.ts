@@ -25,6 +25,7 @@ export interface IntegrationLog {
   fileName: string;
   modelo: string;
   status: 'pending' | 'processing' | 'success' | 'failed';
+  environment?: 'sandbox' | 'production';
   userId: string;
   integrationId?: string;
   correlationId?: string;

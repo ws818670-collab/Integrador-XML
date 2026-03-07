@@ -45,6 +45,9 @@ export { linkUserToClients } from './callables/linkUserToClientsCallable';
 // Salvar credenciais Avalara de forma segura (clientSecret no Secret Manager)
 export { saveCredentialsSecurely } from './callables/saveCredentialsSecurely';
 
+// Excluir credenciais Avalara de forma segura (Firestore + Secret Manager)
+export { deleteCredentialsSecurely } from './callables/deleteCredentialsSecurely';
+
 // Gerenciar políticas de retenção e cleanup de dados
 export { manageRetention } from './callables/manageRetention';
 
@@ -290,7 +293,7 @@ export const processXMLManual = functions.https.onCall(
       // Criar log no início para registrar qualquer falha (incluindo credenciais ausentes)
       currentLogId = await logManager.createLog(tenantId, filePath, modelo, 'processing', request.auth.uid);
       correlationId = currentLogId;
-      await logManager.updateLog(tenantId, currentLogId, { correlationId });
+      await logManager.updateLog(tenantId, currentLogId, { correlationId, environment });
       logs.push(`🧩 CorrelationId: ${correlationId}`);
 
       // ⏱️ Verificar rate limit: máximo 50 processamentos/hora
@@ -703,7 +706,12 @@ export const getLogs = functions.https.onCall(async (request) => {
       throw new Error('Usuário não autenticado');
     }
 
-    const data = request.data as { tenantId?: string; modelo?: string; status?: string };
+    const data = request.data as {
+      tenantId?: string;
+      modelo?: string;
+      status?: string;
+      environment?: 'sandbox' | 'production';
+    };
     if (!data?.tenantId) {
       throw new Error('tenantId é obrigatório');
     }
@@ -713,6 +721,7 @@ export const getLogs = functions.https.onCall(async (request) => {
     const logs = await logManager.getLogs(data.tenantId, {
       modelo: data.modelo,
       status: data.status,
+      environment: data.environment,
       userId: isAdmin ? undefined : request.auth.uid // Admin vê tudo, user vê apenas seus logs
     });
 

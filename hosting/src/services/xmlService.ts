@@ -28,6 +28,7 @@ export interface IntegrationLog {
   fileName: string;
   modelo: string;
   status: 'pending' | 'processing' | 'success' | 'failed';
+  environment?: 'sandbox' | 'production';
   correlationId?: string;
   error?: string;
   processLogs?: string[];
@@ -283,6 +284,7 @@ export async function fetchIntegrationLogs(
   filters?: {
     status?: string;
     modelo?: string;
+    environment?: 'sandbox' | 'production';
   },
   forceRefresh?: boolean  // Novo parâmetro para ignorar cache
 ): Promise<IntegrationLog[]> {
@@ -290,7 +292,7 @@ export async function fetchIntegrationLogs(
     await ensureSignedIn();
     
     // Gerar chave de cache única baseada nos filtros
-    const cacheKey = `logs_${tenantId}_${filters?.status || 'all'}_${filters?.modelo || 'all'}`;
+    const cacheKey = `logs_${tenantId}_${filters?.status || 'all'}_${filters?.modelo || 'all'}_${filters?.environment || 'all'}`;
     
     // Se forceRefresh = true, ignora o cache
     if (!forceRefresh) {
@@ -305,14 +307,15 @@ export async function fetchIntegrationLogs(
     }
 
     const getLogs = httpsCallable<
-      { tenantId: string; status?: string; modelo?: string },
+      { tenantId: string; status?: string; modelo?: string; environment?: 'sandbox' | 'production' },
       { success: boolean; logs: IntegrationLog[] }
     >(functions, 'getLogs');
 
     const result = await getLogs({
       tenantId,
       status: filters?.status,
-      modelo: filters?.modelo
+      modelo: filters?.modelo,
+      environment: filters?.environment
     });
 
     const normalizeDate = (value: unknown): string => {

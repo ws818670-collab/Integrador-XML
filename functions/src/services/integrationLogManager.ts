@@ -52,7 +52,12 @@ export class IntegrationLogManager {
 
   async getLogs(
     tenantId: string,
-    filters?: { status?: string; modelo?: string; userId?: string }
+    filters?: {
+      status?: string;
+      modelo?: string;
+      userId?: string;
+      environment?: 'sandbox' | 'production';
+    }
   ): Promise<IntegrationLog[]> {
     let query: FirebaseFirestore.Query = this.getLogsCollection(tenantId);
 
@@ -74,6 +79,9 @@ export class IntegrationLogManager {
       if (filters?.modelo) {
         docs = docs.filter(log => log.modelo === filters.modelo);
       }
+      if (filters?.environment) {
+        docs = docs.filter(log => log.environment === filters.environment);
+      }
       
       return docs;
     }
@@ -89,9 +97,15 @@ export class IntegrationLogManager {
 
     const snapshot = await query.orderBy('createdAt', 'desc').limit(100).get();
 
-    return snapshot.docs.map((doc) => ({
+    let docs = snapshot.docs.map((doc) => ({
       id: doc.id,
       ...doc.data()
     } as IntegrationLog));
+
+    if (filters?.environment) {
+      docs = docs.filter(log => log.environment === filters.environment);
+    }
+
+    return docs;
   }
 }

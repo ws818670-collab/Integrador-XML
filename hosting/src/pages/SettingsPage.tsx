@@ -15,7 +15,13 @@ import { linkUserToClients } from '../services/userManagementService';
  */
 export function SettingsPage() {
   const { userProfile } = useAuth();
-  const { setCredentials } = useCredentials();
+  const {
+    setCredentials,
+    clientId: contextClientId,
+    environment: contextEnvironment,
+    hasSecret: contextHasSecret,
+    savedAt: contextSavedAt,
+  } = useCredentials();
   const { selectedClientId } = useClients();
   const [isValidating, setIsValidating] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
@@ -26,6 +32,8 @@ export function SettingsPage() {
     hasSecret?: boolean;
   } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [isDeletingCredentials, setIsDeletingCredentials] = useState(false);
 
   // Tab ativa
   const [activeTab, setActiveTab] = useState<'credentials' | 'new-client' | 'users' | 'link-users'>('credentials');
@@ -87,54 +95,32 @@ export function SettingsPage() {
     return Array.from(itemsById.values());
   }, [clients, tenants]);
 
-  // Carregar credenciais salvas
+  // Sincronizar estado visual de credenciais com o cliente selecionado no contexto global.
   useEffect(() => {
-    const loadCredentials = async () => {
-      try {
-        // 1. Tentar carregar do sessionStorage primeiro
-        const saved = sessionStorage.getItem('avalara_credentials');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          setInitialCredentials({
-            clientId: parsed.clientId,
-            environment: parsed.environment,
-            hasSecret: !!parsed.clientSecret,
-          });
-          setIsSavedSuccessfully(true);
-          return;
-        }
+    if (!selectedClientId) {
+      setInitialCredentials(null);
+      setIsSavedSuccessfully(false);
+      setIsSaved(false);
+      setSavedAt(undefined);
+      return;
+    }
 
-        // 2. Se não tem em sessionStorage, tente carregar do Firestore (credenciais persistidas)
-        const defaultEnv = 'sandbox';
-        const credentialsRef = doc(firestore, 'credentials', defaultEnv);
-        const credentialsSnap = await getDoc(credentialsRef);
+    if (contextClientId && contextHasSecret) {
+      setInitialCredentials({
+        clientId: contextClientId,
+        environment: contextEnvironment,
+        hasSecret: contextHasSecret,
+      });
+      setIsSavedSuccessfully(true);
+      setSavedAt(contextSavedAt || undefined);
+      return;
+    }
 
-        if (credentialsSnap.exists()) {
-          const data = credentialsSnap.data();
-          setInitialCredentials({
-            clientId: data.clientId,
-            environment: data.environment,
-            hasSecret: data.hasSecret || false,
-          });
-          setIsSavedSuccessfully(true);
-
-          // Salvar em sessionStorage também
-          sessionStorage.setItem('avalara_credentials', JSON.stringify({
-            clientId: data.clientId,
-            environment: data.environment,
-            savedAt: new Date().toISOString(),
-          }));
-        } else {
-          // Nenhuma credencial salva
-          setIsSavedSuccessfully(false);
-        }
-      } catch (err) {
-        console.log('No saved credentials found:', err);
-        setIsSavedSuccessfully(false);
-      }
-    };
-    loadCredentials();
-  }, []);
+    setInitialCredentials(null);
+    setIsSavedSuccessfully(false);
+    setIsSaved(false);
+    setSavedAt(undefined);
+  }, [selectedClientId, contextClientId, contextEnvironment, contextHasSecret, contextSavedAt]);
 
   // Carregar usuários do Firestore
   useEffect(() => {
@@ -218,6 +204,7 @@ export function SettingsPage() {
   }) => {
     setIsValidating(true);
     setErrorMessage(null);
+    setSuccessMessage(null);
 
     // Debug: Verificar o valor de selectedClientId
     console.log('[SettingsPage] handleValidate - selectedClientId:', selectedClientId);
@@ -230,7 +217,7 @@ export function SettingsPage() {
     }
 
     try {
-      const saveCredentialsSecurely = httpsCallable(functions, 'saveCredentialsSecurely');
+      const avalaraAuth = httpsCallable(functions, 'avalaraAuth');
 
       const payload = {
         clientId: credentials.clientId,
@@ -245,7 +232,7 @@ export function SettingsPage() {
         clientSecret: '***HIDDEN***',
       });
 
-      const response = await saveCredentialsSecurely(payload);
+      const response = await avalaraAuth(payload);
 
       if ((response.data as any).success) {
         // Manter isSavedSuccessfully como true permanentemente
@@ -263,17 +250,13 @@ export function SettingsPage() {
           savedAt: new Date(),
         });
 
-        sessionStorage.setItem('avalara_credentials', JSON.stringify({
-          clientId: credentials.clientId,
-          environment: credentials.environment,
-          savedAt: new Date().toISOString(),
-        }));
-
         setInitialCredentials({
           clientId: credentials.clientId,
           environment: credentials.environment,
           hasSecret: true,
         });
+
+        setSuccessMessage(`✅ Credenciais ${credentials.environment} validadas e salvas com sucesso.`);
 
         // Apenas resetar o isSaved (a mensagem "Salvo no banco de dados") após 5s
         setTimeout(() => {
@@ -281,14 +264,59 @@ export function SettingsPage() {
         }, 5000);
       } else {
         setIsSavedSuccessfully(false);
-        setErrorMessage((response.data as any).message || 'Erro ao salvar credenciais');
+        setErrorMessage((response.data as any).message || 'Erro ao validar credenciais');
       }
     } catch (error: any) {
       setIsSavedSuccessfully(false);
-      setErrorMessage(error.message || 'Erro ao salvar credenciais');
+      setErrorMessage(error.message || 'Erro ao validar credenciais na Avalara');
       console.error('Erro:', error);
     } finally {
       setIsValidating(false);
+    }
+  };
+
+  const handleDeleteCredentials = async (payload: {
+    clientId: string;
+    environment: 'sandbox' | 'production';
+  }) => {
+    if (!selectedClientId) {
+      setErrorMessage('❌ Selecione um cliente na barra superior antes de excluir credenciais');
+      return;
+    }
+
+    setIsDeletingCredentials(true);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+
+    try {
+      const deleteCredentialsSecurely = httpsCallable(functions, 'deleteCredentialsSecurely');
+      const response = await deleteCredentialsSecurely({
+        tenantId: selectedClientId,
+        environment: payload.environment,
+      });
+
+      if ((response.data as any)?.success) {
+        setIsSavedSuccessfully(false);
+        setIsSaved(false);
+        setSavedAt(undefined);
+        setInitialCredentials(null);
+        setCredentials({
+          clientId: null,
+          environment: payload.environment,
+          validated: false,
+          hasSecret: false,
+          savedAt: null,
+        });
+
+        setSuccessMessage(`✅ Credenciais ${payload.environment} excluidas com sucesso para o cliente selecionado.`);
+      } else {
+        setErrorMessage((response.data as any)?.message || 'Erro ao excluir credenciais');
+      }
+    } catch (error: any) {
+      setErrorMessage(error.message || 'Erro ao excluir credenciais');
+      console.error('Erro ao excluir credenciais:', error);
+    } finally {
+      setIsDeletingCredentials(false);
     }
   };
 
@@ -398,11 +426,11 @@ export function SettingsPage() {
       {/* HEADER COM GRADIENTE */}
       <div style={{
         marginBottom: '32px',
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        background: 'linear-gradient(135deg, #4169e1 0%, #3557c1 100%)',
         borderRadius: '16px',
         padding: '40px 32px',
         color: 'white',
-        boxShadow: '0 8px 32px rgba(102, 126, 234, 0.3)',
+        boxShadow: '0 8px 32px rgba(65, 105, 225, 0.3)',
       }}>
         <h1 style={{ 
           marginBottom: '8px', 
@@ -436,7 +464,7 @@ export function SettingsPage() {
           style={{
             padding: '11px 24px',
             background: activeTab === 'credentials' 
-              ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' 
+              ? 'linear-gradient(135deg, #4169e1 0%, #3557c1 100%)' 
               : '#f3f4f6',
             color: activeTab === 'credentials' ? 'white' : '#374151',
             border: activeTab === 'credentials' ? '1px solid rgba(255, 255, 255, 0.3)' : '1px solid #e5e7eb',
@@ -446,7 +474,7 @@ export function SettingsPage() {
             fontWeight: activeTab === 'credentials' ? '600' : '500',
             transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
             whiteSpace: 'nowrap',
-            boxShadow: activeTab === 'credentials' ? '0 4px 16px rgba(102, 126, 234, 0.3)' : '0 1px 3px rgba(0, 0, 0, 0.08)',
+            boxShadow: activeTab === 'credentials' ? '0 4px 16px rgba(65, 105, 225, 0.3)' : '0 1px 3px rgba(0, 0, 0, 0.08)',
           }}
           onMouseOver={(e) => {
             if (activeTab !== 'credentials') {
@@ -471,7 +499,7 @@ export function SettingsPage() {
               style={{
                 padding: '11px 24px',
                 background: activeTab === 'new-client' 
-                  ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' 
+                  ? 'linear-gradient(135deg, #4169e1 0%, #3557c1 100%)' 
                   : '#f3f4f6',
                 color: activeTab === 'new-client' ? 'white' : '#374151',
                 border: activeTab === 'new-client' ? '1px solid rgba(255, 255, 255, 0.3)' : '1px solid #e5e7eb',
@@ -481,7 +509,7 @@ export function SettingsPage() {
                 fontWeight: activeTab === 'new-client' ? '600' : '500',
                 transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                 whiteSpace: 'nowrap',
-                boxShadow: activeTab === 'new-client' ? '0 4px 16px rgba(102, 126, 234, 0.3)' : '0 1px 3px rgba(0, 0, 0, 0.08)',
+                boxShadow: activeTab === 'new-client' ? '0 4px 16px rgba(65, 105, 225, 0.3)' : '0 1px 3px rgba(0, 0, 0, 0.08)',
               }}
               onMouseOver={(e) => {
                 if (activeTab !== 'new-client') {
@@ -504,7 +532,7 @@ export function SettingsPage() {
               style={{
                 padding: '11px 24px',
                 background: activeTab === 'users' 
-                  ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' 
+                  ? 'linear-gradient(135deg, #4169e1 0%, #3557c1 100%)' 
                   : '#f3f4f6',
                 color: activeTab === 'users' ? 'white' : '#374151',
                 border: activeTab === 'users' ? '1px solid rgba(255, 255, 255, 0.3)' : '1px solid #e5e7eb',
@@ -514,7 +542,7 @@ export function SettingsPage() {
                 fontWeight: activeTab === 'users' ? '600' : '500',
                 transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                 whiteSpace: 'nowrap',
-                boxShadow: activeTab === 'users' ? '0 4px 16px rgba(102, 126, 234, 0.3)' : '0 1px 3px rgba(0, 0, 0, 0.08)',
+                boxShadow: activeTab === 'users' ? '0 4px 16px rgba(65, 105, 225, 0.3)' : '0 1px 3px rgba(0, 0, 0, 0.08)',
               }}
               onMouseOver={(e) => {
                 if (activeTab !== 'users') {
@@ -537,7 +565,7 @@ export function SettingsPage() {
               style={{
                 padding: '11px 24px',
                 background: activeTab === 'link-users' 
-                  ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' 
+                  ? 'linear-gradient(135deg, #4169e1 0%, #3557c1 100%)' 
                   : '#f3f4f6',
                 color: activeTab === 'link-users' ? 'white' : '#374151',
                 border: activeTab === 'link-users' ? '1px solid rgba(255, 255, 255, 0.3)' : '1px solid #e5e7eb',
@@ -547,7 +575,7 @@ export function SettingsPage() {
                 fontWeight: activeTab === 'link-users' ? '600' : '500',
                 transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                 whiteSpace: 'nowrap',
-                boxShadow: activeTab === 'link-users' ? '0 4px 16px rgba(102, 126, 234, 0.3)' : '0 1px 3px rgba(0, 0, 0, 0.08)',
+                boxShadow: activeTab === 'link-users' ? '0 4px 16px rgba(65, 105, 225, 0.3)' : '0 1px 3px rgba(0, 0, 0, 0.08)',
               }}
               onMouseOver={(e) => {
                 if (activeTab !== 'link-users') {
@@ -618,13 +646,36 @@ export function SettingsPage() {
               </div>
             )}
 
+            {successMessage && (
+              <div
+                style={{
+                  marginBottom: '16px',
+                  padding: '12px 16px',
+                  backgroundColor: '#ecfdf5',
+                  border: '1px solid #86efac',
+                  borderRadius: '8px',
+                  color: '#166534',
+                  fontSize: '13px',
+                }}
+              >
+                {successMessage}
+              </div>
+            )}
+
             <CredentialsForm
               onValidate={handleValidate}
+              onDeleteCredentials={handleDeleteCredentials}
+              onEnvironmentChange={(nextEnv) => {
+                setCredentials({ environment: nextEnv });
+                localStorage.setItem('selectedEnvironment', nextEnv);
+              }}
               initialCredentials={initialCredentials}
               isSavedSuccessfully={isSavedSuccessfully}
+              currentEnv={contextEnvironment}
               isSaved={isSaved}
               savedAt={savedAt}
               isValidating={isValidating}
+              isDeleting={isDeletingCredentials}
             />
 
             <div

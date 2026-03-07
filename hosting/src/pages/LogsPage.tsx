@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { LogsList } from '../components/LogsList';
 import { LogDetail } from '../components/LogDetail';
-import { useLogs } from '../context';
+import { useLogs, useClients } from '../context';
 import { useState } from 'react';
 
 /**
@@ -13,7 +13,9 @@ import { useState } from 'react';
 export function LogsPage() {
   const navigate = useNavigate();
   const { refreshLogs } = useLogs();
+  const { clients, selectedClientId } = useClients();
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const selectedClientName = clients.find((client) => client.id === selectedClientId)?.name;
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -47,7 +49,9 @@ export function LogsPage() {
             📋 Histórico de Logs
           </h1>
           <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#64748b' }}>
-            Acompanhe o histórico completo de todas as integrações realizadas
+            {selectedClientName
+              ? `Exibindo apenas integrações do cliente selecionado: ${selectedClientName}`
+              : 'Selecione um cliente no topo para filtrar os logs'}
           </p>
         </div>
         

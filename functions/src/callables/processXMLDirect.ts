@@ -128,7 +128,7 @@ export const processXMLDirect = functions.https.onCall(async (request) => {
       request.auth.uid
     );
     correlationId = logId;
-    await logManager.updateLog(tenantId, logId, { correlationId });
+    await logManager.updateLog(tenantId, logId, { correlationId, environment });
     logs.push(`🧩 CorrelationId: ${correlationId}`);
     logs.push(`📥 Iniciando processamento (Modelo ${modelo})`);
 

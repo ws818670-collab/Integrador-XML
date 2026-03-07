@@ -254,29 +254,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []); // Only run once on mount
 
-  // Load credentials from sessionStorage as initial cache, then from Firestore
-  useEffect(() => {
-    // Try sessionStorage first (fast, from previous session)
-    const cachedCredentials = sessionStorage.getItem('avalara_credentials');
-    if (cachedCredentials) {
-      try {
-        const cached = JSON.parse(cachedCredentials);
-        setState((prev) => ({
-          ...prev,
-          credentials: {
-            ...prev.credentials,
-            clientId: cached.clientId || null,
-            validated: cached.validated || false,
-            hasSecret: cached.hasSecret || false,
-            savedAt: cached.savedAt ? new Date(cached.savedAt) : null,
-          },
-        }));
-      } catch (e) {
-        console.log('Cache credentials parse error, will load from Firestore');
-      }
-    }
-  }, []);
-
   // Load saved credentials from Firestore whenever environment or selectedClientId changes
   useEffect(() => {
     const loadCredentialsFromFirestore = async () => {
@@ -294,7 +271,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
               savedAt: null,
             },
           }));
-          sessionStorage.removeItem('avalara_credentials');
           return;
         }
 
@@ -334,13 +310,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
             credentials: newCredentials,
           }));
 
-          // Update sessionStorage cache for faster reload next time
-          sessionStorage.setItem('avalara_credentials', JSON.stringify({
-            clientId: newCredentials.clientId,
-            validated: newCredentials.validated,
-            hasSecret: newCredentials.hasSecret,
-            savedAt: newCredentials.savedAt?.toISOString(),
-          }));
         } else {
           // No credentials found for this client/environment - clear state
           console.log(`[AppProvider] ⚠️  Nenhuma credencial salva encontrada para ${tenantId} (${currentEnv})`);
@@ -354,8 +323,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
               savedAt: null,
             },
           }));
-          // Clear sessionStorage cache if Firestore has no data
-          sessionStorage.removeItem('avalara_credentials');
         }
       } catch (err) {
         console.log(`[AppProvider] ⚠️  Erro ao carregar credenciais para ${state.clients.selectedId}/${state.credentials.environment}:`, err);
@@ -484,7 +451,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ...prev,
           clients: {
             list: clients,
-            selectedId: clients.length > 0 ? clients[0].id : null,
+            // Nao selecionar automaticamente: usuario deve escolher no dropdown.
+            selectedId: null,
           },
         }));
       } catch (error) {
@@ -526,16 +494,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
         let allLogs: any[] = [];
 
-        // Determinar quais tenants (clientes) o usuário tem acesso
+        // Carregar logs somente do cliente atualmente selecionado no navbar.
+        const selectedTenantId = state.clients.selectedId;
         let tenantIds: string[] = [];
-        if (userProfile.role === 'admin') {
-          // Admin vê logs de TODOS os clientes
-          tenantIds = state.clients.list.map(c => c.id);
-          console.log('[AppProvider] Logs: carregando para ADMIN de', tenantIds.length, 'clientes');
+        if (selectedTenantId) {
+          tenantIds = [selectedTenantId];
+          console.log('[AppProvider] Logs: filtro ativo pelo cliente selecionado:', selectedTenantId);
         } else {
-          // User vê logs apenas dos clientes com acesso
-          tenantIds = userProfile.clientIds || [];
-          console.log('[AppProvider] Logs: carregando para USER de', tenantIds.length, 'clientes');
+          console.log('[AppProvider] Logs: nenhum cliente selecionado para filtrar');
         }
 
         if (tenantIds.length === 0) {
@@ -551,7 +517,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         for (const clientId of tenantIds) {
           try {
             console.log(`[AppProvider] Logs: carregando para cliente ${clientId}`);
-            const logs = await fetchIntegrationLogs(clientId, undefined, true);
+            const logs = await fetchIntegrationLogs(
+              clientId,
+              { environment: state.credentials.environment },
+              true
+            );
             console.log(`[AppProvider] Logs: recebidos ${logs.length} logs do cliente ${clientId}`);
             allLogs = allLogs.concat(logs);
           } catch (error) {
@@ -583,7 +553,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
 
     loadLogs();
-  }, [state.auth.isAuthenticated, state.auth.userProfile, state.clients.list]);
+  }, [state.auth.isAuthenticated, state.auth.userProfile, state.clients.list, state.clients.selectedId, state.credentials.environment]);
 
   // Actions
   const actions: AppContextType['actions'] = {
@@ -802,14 +772,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         console.log('[AppProvider] RefreshLogs: iniciando atualização manual');
 
         let allLogs: any[] = [];
+        const selectedTenantId = state.clients.selectedId;
         let tenantIds: string[] = [];
 
-        if (userProfile.role === 'admin') {
-          tenantIds = state.clients.list.map(c => c.id);
-          console.log('[AppProvider] RefreshLogs: atualizando para ADMIN de', tenantIds.length, 'clientes');
+        if (selectedTenantId) {
+          tenantIds = [selectedTenantId];
+          console.log('[AppProvider] RefreshLogs: atualizando apenas cliente selecionado:', selectedTenantId);
         } else {
-          tenantIds = userProfile.clientIds || [];
-          console.log('[AppProvider] RefreshLogs: atualizando para USER de', tenantIds.length, 'clientes');
+          console.log('[AppProvider] RefreshLogs: nenhum cliente selecionado para atualizar');
         }
 
         if (tenantIds.length === 0) {
@@ -825,7 +795,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
           try {
             console.log(`[AppProvider] RefreshLogs: carregando para cliente ${clientId}`);
             // Forçar atualização: ignore cache e busque dados frescos
-            const logs = await fetchIntegrationLogs(clientId, undefined, true);
+            const logs = await fetchIntegrationLogs(
+              clientId,
+              { environment: state.credentials.environment },
+              true
+            );
             console.log(`[AppProvider] RefreshLogs: recebidos ${logs.length} logs do cliente ${clientId}`);
             allLogs = allLogs.concat(logs);
           } catch (error) {
@@ -849,7 +823,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       } catch (error) {
         console.error('[AppProvider] RefreshLogs: erro ao atualizar logs:', error);
       }
-    }, [state.auth.userProfile, state.clients.list]),
+    }, [state.auth.userProfile, state.clients.list, state.clients.selectedId, state.credentials.environment]),
 
     // UI
     toggleEnvironmentSelector: useCallback(() => {
