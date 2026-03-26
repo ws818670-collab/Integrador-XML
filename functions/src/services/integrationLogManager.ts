@@ -3,6 +3,32 @@
 import * as admin from 'firebase-admin';
 import { IntegrationLog } from '../types';
 
+/**
+ * Remove recursivamente todos os campos undefined de um objeto
+ * (não apenas ao nível superior)
+ */
+function removeUndefinedRecursive(obj: any): any {
+  if (obj === null || obj === undefined) {
+    return obj;
+  }
+
+  if (Array.isArray(obj)) {
+    return obj.map(removeUndefinedRecursive).filter(item => item !== undefined);
+  }
+
+  if (typeof obj === 'object') {
+    const cleaned: Record<string, any> = {};
+    for (const [key, value] of Object.entries(obj)) {
+      if (value !== undefined) {
+        cleaned[key] = removeUndefinedRecursive(value);
+      }
+    }
+    return cleaned;
+  }
+
+  return obj;
+}
+
 export class IntegrationLogManager {
   private db: FirebaseFirestore.Firestore;
 
@@ -39,10 +65,8 @@ export class IntegrationLogManager {
     logId: string,
     updates: Partial<IntegrationLog>
   ): Promise<void> {
-    // Filtrar valores undefined para evitar erro do Firestore
-    const cleanUpdates = Object.fromEntries(
-      Object.entries(updates).filter(([, value]) => value !== undefined)
-    );
+    // Remover recursivamente todos os valores undefined (inclusive em objetos aninhados)
+    const cleanUpdates = removeUndefinedRecursive(updates);
     
     await this.getLogsCollection(tenantId).doc(logId).update({
       ...cleanUpdates,

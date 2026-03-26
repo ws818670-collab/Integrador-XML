@@ -8,9 +8,18 @@ import { useExecutionDetails } from '../context';
 export function ExecutionDetailsDrawer() {
   const { executionDetailsDrawerId, closeExecutionDetails, integrationLogs } = useExecutionDetails();
 
+  const shouldHideLogLine = (line: string) => {
+    const text = (line || '').trim();
+    const hiddenStarts: string[] = [];
+
+    return hiddenStarts.some((prefix) => text.startsWith(prefix));
+  };
+
   const selectedLog = executionDetailsDrawerId 
     ? integrationLogs?.find(log => log.id === executionDetailsDrawerId)
     : null;
+
+  const visibleProcessLogs = (selectedLog?.processLogs || []).filter((line) => !shouldHideLogLine(line));
 
   if (!selectedLog) return null;
 
@@ -116,37 +125,6 @@ export function ExecutionDetailsDrawer() {
             </span>
           </div>
 
-          {/* Correlation ID */}
-          {selectedLog.correlationId && (
-            <section style={{ marginBottom: '24px' }}>
-              <h3 style={{
-                margin: '0 0 8px 0',
-                fontSize: '13px',
-                fontWeight: '600',
-                color: '#0f172a',
-                textTransform: 'uppercase',
-                letterSpacing: '0.5px',
-              }}>
-                ID de Correlação
-              </h3>
-              <code
-                style={{
-                  display: 'block',
-                  padding: '12px',
-                  backgroundColor: '#f3f4f6',
-                  borderRadius: '6px',
-                  fontSize: '12px',
-                  fontFamily: 'monospace',
-                  color: '#475569',
-                  wordBreak: 'break-all',
-                  lineHeight: '1.5',
-                }}
-              >
-                {selectedLog.correlationId}
-              </code>
-            </section>
-          )}
-
           {/* Metadata Grid */}
           <section style={{ marginBottom: '24px' }}>
             <h3 style={{
@@ -221,7 +199,7 @@ export function ExecutionDetailsDrawer() {
           )}
 
           {/* Process Logs */}
-          {selectedLog.processLogs && selectedLog.processLogs.length > 0 && (
+          {visibleProcessLogs.length > 0 && (
             <section style={{ marginBottom: '24px' }}>
               <h3 style={{
                 margin: '0 0 8px 0',
@@ -231,7 +209,7 @@ export function ExecutionDetailsDrawer() {
                 textTransform: 'uppercase',
                 letterSpacing: '0.5px',
               }}>
-                Logs Técnicos ({selectedLog.processLogs.length})
+                Logs Técnicos ({visibleProcessLogs.length})
               </h3>
               <div
                 style={{
@@ -247,10 +225,10 @@ export function ExecutionDetailsDrawer() {
                   lineHeight: '1.6',
                 }}
               >
-                {selectedLog.processLogs.map((log, idx) => (
+                {visibleProcessLogs.map((log, idx) => (
                   <div key={idx} style={{
                     padding: '4px 0',
-                    borderBottom: idx < selectedLog.processLogs!.length - 1 ? '1px solid #e5e7eb' : 'none',
+                    borderBottom: idx < visibleProcessLogs.length - 1 ? '1px solid #e5e7eb' : 'none',
                   }}>
                     {log}
                   </div>

@@ -517,11 +517,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         for (const clientId of tenantIds) {
           try {
             console.log(`[AppProvider] Logs: carregando para cliente ${clientId}`);
-            const logs = await fetchIntegrationLogs(
+            let logs = await fetchIntegrationLogs(
               clientId,
               { environment: state.credentials.environment },
               true
             );
+            if (logs.length === 0) {
+              console.log(`[AppProvider] Logs: nenhum log encontrado em ${state.credentials.environment} para ${clientId}; tentando sem filtro de ambiente`);
+              logs = await fetchIntegrationLogs(clientId, undefined, true);
+            }
             console.log(`[AppProvider] Logs: recebidos ${logs.length} logs do cliente ${clientId}`);
             allLogs = allLogs.concat(logs);
           } catch (error) {
@@ -795,11 +799,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
           try {
             console.log(`[AppProvider] RefreshLogs: carregando para cliente ${clientId}`);
             // Forçar atualização: ignore cache e busque dados frescos
-            const logs = await fetchIntegrationLogs(
+            let logs = await fetchIntegrationLogs(
               clientId,
               { environment: state.credentials.environment },
               true
             );
+            if (logs.length === 0) {
+              console.log(`[AppProvider] RefreshLogs: nenhum log encontrado em ${state.credentials.environment} para ${clientId}; tentando sem filtro de ambiente`);
+              logs = await fetchIntegrationLogs(clientId, undefined, true);
+            }
             console.log(`[AppProvider] RefreshLogs: recebidos ${logs.length} logs do cliente ${clientId}`);
             allLogs = allLogs.concat(logs);
           } catch (error) {

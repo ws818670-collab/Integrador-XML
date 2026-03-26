@@ -5,6 +5,10 @@
   "scripts": {
     "install-all": "npm install && cd functions && npm install && cd ../hosting && npm install",
     "build": "npm run build --workspace=functions --workspace=hosting",
+    "build:qa": "npm run build --workspace=functions && npm run build:qa --workspace=hosting",
+    "build:prod": "npm run build --workspace=functions && npm run build:prod --workspace=hosting",
+    "deploy:qa": "npm run build:qa && firebase deploy --project integrador-xml-qa",
+    "deploy:prod": "npm run build:prod && firebase deploy --project integrador-xml",
     "dev": "concurrently --kill-others --max-processes 2 \"npm run dev --workspace=functions\" \"npm run dev --workspace=hosting\"",
     "dev:safe": "npm run dev --workspace=functions & npm run dev --workspace=hosting",
     "firebase:emulate": "firebase emulators:start",

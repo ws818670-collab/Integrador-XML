@@ -5,6 +5,7 @@ import { XMLUploadPanel } from '../components/XMLUploadPanel';
 import { useProcessing, useFiles, useClients, useCredentials, useLogs } from '../context';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../firebase-config';
+import { useState } from 'react';
 
 /**
  * MainPage: Página principal com upload e processamento de arquivos
@@ -12,6 +13,7 @@ import { functions } from '../firebase-config';
  * Inclui: checklist, upload queue, timeline de processamento
  */
 export function MainPage() {
+  const [uploadPanelResetKey, setUploadPanelResetKey] = useState(0);
   const { isProcessing, startProcessing, stopProcessing, setProgressStage, setProgress } = useProcessing();
   const { uploaded, addFiles, selectedModelo, cteOperacao, clearFiles, updateFileProgress, setCteOperacao, setSelectedModelo } = useFiles();
   const { selectedClientId, clients } = useClients();
@@ -63,6 +65,8 @@ export function MainPage() {
     try {
       startProcessing();
       console.log('[MainPage] Iniciando processamento de', uploaded.length, 'arquivos');
+      let successCount = 0;
+      const failedFiles: Array<{ name: string; error: string }> = [];
 
       // Para cada arquivo: upload + processamento
       for (const fileData of uploaded) {
@@ -132,18 +136,32 @@ export function MainPage() {
           
           console.log('[MainPage] ✅ Arquivo marcado como SUCCESS:', { id: fileData.id, name: fileData.name });
           setProgress('confirmation', 100);
+          successCount += 1;
         } catch (fileError: any) {
           console.error('[MainPage] Erro ao processar arquivo:', fileData.name, fileError);
+          const errorMessage = fileError.message || 'Erro desconhecido ao processar arquivo';
           
           // Marcar arquivo como falha
           updateFileProgress(fileData.id, {
             status: 'failed',
-            error: fileError.message || 'Erro desconhecido ao processar arquivo',
+            error: errorMessage,
+          });
+
+          failedFiles.push({
+            name: fileData.name,
+            error: errorMessage,
           });
         }
       }
 
-      alert(`✅ ${uploaded.length} arquivo(s) processado(s) com sucesso! Veja a aba "Logs" para acompanhar o progresso.`);
+      const failedCount = failedFiles.length;
+      if (failedCount === 0) {
+        alert(`✅ ${successCount} arquivo(s) processado(s) com sucesso! Veja a aba "Logs" para acompanhar o progresso.`);
+      } else if (successCount === 0) {
+        alert(`❌ Nenhum arquivo foi processado. Primeiro erro: ${failedFiles[0].name} - ${failedFiles[0].error}`);
+      } else {
+        alert(`⚠️ ${successCount} arquivo(s) processado(s) com sucesso e ${failedCount} falharam. Primeiro erro: ${failedFiles[0].name} - ${failedFiles[0].error}`);
+      }
       
       // Atualizar logs após processamento (instantâneo, sem delay)
       console.log('[MainPage] ⏱️ Iniciando refresh dos logs...');
@@ -152,7 +170,9 @@ export function MainPage() {
       const elapsed = performance.now() - startTime;
       console.log(`[MainPage] ✅ Logs atualizados em ${elapsed.toFixed(0)}ms`);
       
-      // NÃO limpar arquivos - deixar visíveis com status atualizado
+      // Limpa a sessão de upload para que o próximo envio comece do zero.
+      clearFiles();
+      setUploadPanelResetKey((prev) => prev + 1);
       setProgressStage(null);
     } catch (error: any) {
       console.error('[MainPage] Erro ao processar:', error);
@@ -176,6 +196,7 @@ export function MainPage() {
 
       {/* XML Upload Panel */}
       <XMLUploadPanel 
+        key={uploadPanelResetKey}
         onFilesSelected={handleFilesSelected}
         isProcessing={isProcessing}
         isEnabled={true}

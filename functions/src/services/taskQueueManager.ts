@@ -24,9 +24,9 @@ export class TaskQueueManager {
   private projectId: string = process.env.GCLOUD_PROJECT || 'integrador-xml';
   private queueName: string = 'polling-queue';
   private location: string = 'us-central1';
-  private maxAttempts: number = 30;
-  private initialDelaySeconds: number = 2;
-  private maxDelaySeconds: number = 300; // 5 minutos máximo
+  // Agenda fixa solicitada: 10s, 1m, 3m, 5m e 10m
+  private pollingScheduleSeconds: number[] = [10, 60, 180, 300, 600];
+  private maxAttempts: number = this.pollingScheduleSeconds.length;
 
   private constructor() {}
 
@@ -59,7 +59,8 @@ export class TaskQueueManager {
     tenantId: string,
     integrationId: string,
     modelo: '55' | '57',
-    delaySeconds: number = this.initialDelaySeconds
+    delaySeconds?: number,
+    attempt: number = 1
   ): Promise<string> {
     try {
       const tasksClient = this.getTasksClient();
@@ -71,9 +72,12 @@ export class TaskQueueManager {
         this.queueName
       );
 
+      const safeAttempt = Math.min(Math.max(attempt, 1), this.maxAttempts);
+      const scheduledDelaySeconds = delaySeconds ?? this.getDelayForAttempt(safeAttempt);
+
       // Calcular próxima execução
       const scheduleTime = new Date();
-      scheduleTime.setSeconds(scheduleTime.getSeconds() + delaySeconds);
+      scheduleTime.setSeconds(scheduleTime.getSeconds() + scheduledDelaySeconds);
 
       // Construir payload da task
       const task = {
@@ -86,7 +90,7 @@ export class TaskQueueManager {
               tenantId,
               integrationId,
               modelo,
-              attempt: 1
+              attempt: safeAttempt
             })
           ).toString('base64')
         },
@@ -105,7 +109,7 @@ export class TaskQueueManager {
         integrationId,
         tenantId,
         modelo,
-        attempt: 1,
+        attempt: safeAttempt,
         timestamp: admin.firestore.FieldValue.serverTimestamp(),
         status: 'queued',
         nextRetryAt: admin.firestore.Timestamp.fromDate(scheduleTime)
@@ -150,16 +154,11 @@ export class TaskQueueManager {
         return false;
       }
 
-      // Calcular delay exponencial com jitter: 2s * 1.5^attempt, máximo 5 min
-      const baseDelay = this.initialDelaySeconds * Math.pow(1.5, currentAttempt - 1);
-      const jitter = Math.random() * 0.2 * baseDelay; // jitter de até 20%
-      const delaySeconds = Math.min(
-        Math.ceil(baseDelay + jitter),
-        this.maxDelaySeconds
-      );
+      const nextAttempt = currentAttempt + 1;
+      const delaySeconds = this.getDelayForAttempt(nextAttempt);
 
-      // Reenfileirar com delay aumentado
-      await this.enqueuePollingTask(tenantId, integrationId, modelo, delaySeconds);
+      // Reenfileirar com tentativa correta e agenda fixa
+      await this.enqueuePollingTask(tenantId, integrationId, modelo, delaySeconds, nextAttempt);
 
       // Atualizar record da task no Firestore
       const db = admin.firestore();
@@ -169,7 +168,7 @@ export class TaskQueueManager {
         .collection('queued_tasks')
         .doc(integrationId)
         .update({
-          attempt: currentAttempt + 1,
+          attempt: nextAttempt,
           status: 'queued',
           error: errorMessage,
           lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
@@ -179,7 +178,7 @@ export class TaskQueueManager {
         });
 
       console.log(
-        `♻️  Retry enfileirado para ${integrationId}: tentativa ${currentAttempt + 1}/${this.maxAttempts} em ${delaySeconds}s`
+        `♻️  Retry enfileirado para ${integrationId}: tentativa ${nextAttempt}/${this.maxAttempts} em ${delaySeconds}s`
       );
       return true;
     } catch (error: any) {
@@ -347,9 +346,12 @@ export class TaskQueueManager {
    * @returns Delay em segundos
    */
   calculateBackoffDelay(attempt: number): number {
-    const baseDelay = this.initialDelaySeconds * Math.pow(1.5, attempt - 1);
-    const jitter = Math.random() * 0.2 * baseDelay;
-    return Math.min(Math.ceil(baseDelay + jitter), this.maxDelaySeconds);
+    return this.getDelayForAttempt(attempt);
+  }
+
+  private getDelayForAttempt(attempt: number): number {
+    const index = Math.min(Math.max(attempt, 1), this.maxAttempts) - 1;
+    return this.pollingScheduleSeconds[index];
   }
 
   /**
@@ -361,8 +363,8 @@ export class TaskQueueManager {
       queueName: this.queueName,
       location: this.location,
       maxAttempts: this.maxAttempts,
-      initialDelaySeconds: this.initialDelaySeconds,
-      maxDelaySeconds: this.maxDelaySeconds
+        initialDelaySeconds: this.pollingScheduleSeconds[0],
+        maxDelaySeconds: this.pollingScheduleSeconds[this.pollingScheduleSeconds.length - 1]
     };
   }
 }

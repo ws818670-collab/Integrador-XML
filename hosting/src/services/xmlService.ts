@@ -23,6 +23,15 @@ export interface ProcessXMLResponse {
   logs?: string[];
 }
 
+export interface ManualStatusCheckResponse {
+  success: boolean;
+  logId: string;
+  httpStatus: number;
+  integrationStatus: string;
+  message: string;
+  details?: string;
+}
+
 export interface IntegrationLog {
   id: string;
   fileName: string;
@@ -381,6 +390,34 @@ export async function fetchIntegrationLogs(
       error instanceof Error ? error.message : 'Erro ao buscar logs'
     );
   }
+}
+
+export async function deleteIntegrationLogs(
+  tenantId: string,
+  logIds: string[]
+): Promise<{ success: boolean; deleted: number }> {
+  await ensureSignedIn();
+  const callable = httpsCallable<
+    { tenantId: string; logIds: string[] },
+    { success: boolean; deleted: number }
+  >(functions, 'deleteIntegrationLogs');
+  const result = await callable({ tenantId, logIds });
+  return result.data;
+}
+
+export async function checkIntegrationStatusManual(
+  tenantId: string,
+  logId: string
+): Promise<ManualStatusCheckResponse> {
+  await ensureSignedIn();
+
+  const callable = httpsCallable<
+    { tenantId: string; logId: string },
+    ManualStatusCheckResponse
+  >(functions, 'checkIntegrationStatusManual');
+
+  const result = await callable({ tenantId, logId });
+  return result.data;
 }
 
 /**

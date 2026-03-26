@@ -3,39 +3,52 @@
 import { parseStringPromise } from 'xml2js';
 import { applyEleraMapping } from './eleraMapping';
 
+type Environment = 'sandbox' | 'production';
+
+interface TaxCodeOverride {
+  codigoEmpresa?: string;
+  codigoContribuinte?: string;
+}
+
 export interface AvalaraDocumento {
   codigoEmpresa: string;
   codigoContribuinte: string;
-  modelo: string;
+  modelo: number;
   serie: string;
-  numeroDocumento: string;
+  numeroDocumento: number;
   tipoPagamento: string | number;
   parceiro: {
     codigo: string;
     nome: string;
-    cnpj: string;
-    cpf: null | string;
-    inscricaoEstadual: string;
-    inscricaoSuframa: string;
     endereco: string;
     numero: string;
-    complemento: string;
     bairro: string;
     cep: string;
     paisCodigoIBGE: string | number;
-    municipioCodigoIBGE: string | number;
-    obras: null;
-    tipoParceiro: number;
+    municipioCodigoIBGE: string | number | null;
+    ddd?: string;
+    telefone?: string;
     email: string;
   };
   dataEmissao: string;
   dataEntradaSaida: string;
   periodoEscrituracao: string;
   operacao: number;
+  emitidaContribuinte?: number;
   finalidadeNotaFiscal: string | number;
   subserie: string;
   situacao: number;
   chaveNFe: string;
+  operacaoConsumidorFinal?: number;
+  presencaComprador?: number;
+  inscricaoEstadualDestinatario?: string;
+  indIntermediario?: number;
+  informacoesAdicionais?: {
+    informacaoComplementar?: {
+      codigo: string;
+      descricao: string;
+    };
+  };
   totais: {
     valorMercadorias: string | number;
     valorServicos: number;
@@ -43,26 +56,54 @@ export interface AvalaraDocumento {
     icms: {
       valorBaseICMS: string | number;
       valorICMS: string | number;
+      valorBaseICMSReduzido?: number;
+      valorFCPUFDestino?: number;
+      valorICMSUFDestino?: number;
+      valorICMSUFRemetente?: number;
     };
     icmsst: {
       valorBaseICMSST: string | number;
       valorICMSST: string | number;
+      valorICMSSTNaoTributado?: number;
+      valorFCPST?: number;
+      valorFCPSTRetido?: number;
     };
     ipi: {
       valorIPI: string | number;
       valorIPIDevolvido: string | number;
+      valorIPINaoTributado?: number;
     };
     pis: {
       valorPIS: string | number;
+      valorPISSTRetido?: number;
     };
     cofins: {
       valorCOFINS: string | number;
+      valorCOFINSSTRetido?: number;
+    };
+    issqn?: {
+      valorISSQN: number;
+    };
+    descontoDespesaOutros?: {
+      valorDescontoLivreComercio: number;
+      valorDescontoZonaFranca: number;
+      valorTotalDesconto: string | number;
+      valorOutrasDespesas: string | number;
+      valorFrete: string | number;
+      valorSeguro: string | number;
+      valorDeducoes: number;
     };
   };
   transporte: {
     tipoFrete: number;
     chaveCTe: string;
     tipoCTe: null | string;
+    exportacao?: {
+      paisEmbarqueCodigoIBGE?: number;
+      estadoEmbarque?: number;
+      localEmbarque?: string;
+      localDespacho?: string;
+    };
   };
   itens: Array<{
     item: {
@@ -78,10 +119,39 @@ export interface AvalaraDocumento {
       };
       cest: string;
     };
+    unidadeMedida?: {
+      codigo: string;
+      descricao: string;
+    };
     numeroSequencia: string | number;
+    importacoes?: Array<{
+      numeroSequencia?: string | number;
+      numeroDI?: string;
+      dataDI?: string;
+      dataDesembaraco?: string;
+      ufDesembaraco?: number;
+      localDesembarque?: string;
+      viaTransporte?: string | number;
+      tipoIntermediario?: string | number;
+      exportador?: {
+        codigo?: string;
+        nome?: string;
+        endereco?: string;
+      };
+      adicao?: {
+        numeroAdicao?: string;
+        numeroSequencia?: string | number;
+        fabricante?: {
+          codigo?: string;
+          nome?: string;
+          endereco?: string;
+        };
+      };
+    }>;
     quantidade: string | number;
     valorUnidade: string | number;
     cfop: string | number;
+    cfopEmitente?: string | number;
     valorFrete: number;
     valorSeguro: number;
     valorDescontoComercial: number;
@@ -89,7 +159,17 @@ export interface AvalaraDocumento {
     movimentacaoFisica: number;
     origemCredito: number;
     controleMovimentacaoFiscal: number;
+    descricaoComplementar?: string;
     codigoContaContabilAnalitica: string;
+    tipoDocumentoImportacao?: number | null;
+    valorDescontoZonaFranca?: number;
+    valorDespesaAduaneira?: number;
+    valorDeducao?: number;
+    valorMaterialTerceiro?: number;
+    rateioProporcionalCredito?: number;
+    naturezaFrete?: number;
+    tipoFrete?: number;
+    linhaPedidoCliente?: number;
     valorTotal: string | number;
     valorContabil: string | number;
     imposto: {
@@ -120,8 +200,11 @@ export interface AvalaraDocumento {
         valorIPIDevolvido: number;
       };
       icms: {
-        situacaoTributariaTabA: string;
-        situacaoTributariaTabB: string;
+        situacaoTributariaICMSTabA: string;
+        situacaoTributariaICMSTabB: string;
+        // Campos legados mantidos como opcionais para compatibilidade retroativa
+        situacaoTributariaTabA?: string;
+        situacaoTributariaTabB?: string;
         aliquotaICMS: string | number;
         valorICMS: string | number;
         baseCalculoICMS: string | number;
@@ -169,7 +252,12 @@ export class XMLToJsonConverter {
    */
   async convertNFe55(
     xmlContent: string,
-    options: { clientName?: string; clientId?: string } = {}
+    options: {
+      clientName?: string;
+      clientId?: string;
+      environment?: Environment;
+      taxCodeOverride?: TaxCodeOverride;
+    } = {}
   ): Promise<AvalaraDocumento> {
     const parsed = await parseStringPromise(xmlContent, { 
       explicitArray: false,
@@ -180,13 +268,22 @@ export class XMLToJsonConverter {
     
     // Aplicar mapeamento Elera se for o cliente
     documento = applyEleraMapping(documento, options.clientName, options.clientId);
+
+    // Parametrizacao explicita por cliente/ambiente tem prioridade sobre CNPJ/mapeamentos.
+    documento = this.applyTaxCodeOverride(documento, options.taxCodeOverride);
     
     return documento;
   }
 
   async convertCTe57(
     xmlContent: string,
-    options: { operacao?: 0 | 1; clientName?: string; clientId?: string } = {}
+    options: {
+      operacao?: 0 | 1;
+      clientName?: string;
+      clientId?: string;
+      environment?: Environment;
+      taxCodeOverride?: TaxCodeOverride;
+    } = {}
   ): Promise<Record<string, unknown>> {
     const parsed = await parseStringPromise(xmlContent, {
       explicitArray: false,
@@ -198,6 +295,8 @@ export class XMLToJsonConverter {
       clientName: options.clientName,
       clientId: options.clientId
     });
+
+    documento = this.applyTaxCodeOverride(documento, options.taxCodeOverride);
     
     // ✅ Mapeamento já foi aplicado dentro de buildAvalaraDocumentFromCTe
     // Não precisa mais chamar applyEleraMapping aqui
@@ -250,6 +349,10 @@ export class XMLToJsonConverter {
     const ide = infNFe.ide || {};
     const emit = infNFe.emit || {};
     const dest = infNFe.dest || {};
+    const exporta = infNFe.exporta || {};
+    const pag = infNFe.pag || {};
+    const detPagGroup = pag.detPag || {};
+    const detPag = Array.isArray(detPagGroup) ? detPagGroup[0] : detPagGroup;
     const enderDest = dest.enderDest || {};
     const total = infNFe.total?.ICMSTot || {};
     const detalhes = infNFe.det ? (Array.isArray(infNFe.det) ? infNFe.det : [infNFe.det]) : [];
@@ -259,52 +362,87 @@ export class XMLToJsonConverter {
     
     // CNPJ ou CPF do destinatário (parceiro/tomador)
     const cnpjParceiro = this.extractValue(dest, 'CNPJ') || this.extractValue(dest, 'CPF');
+    const idEstrangeiro = this.extractValue(dest, 'idEstrangeiro') || this.extractValue(dest, 'idestrangeiro');
+    const isParceiroEstrangeiro = Boolean(idEstrangeiro);
+    const nomeDestinatario = this.extractValue(dest, 'xNome');
+    const hasItemWithDI = detalhes.some((det: any) => {
+      const prod = det?.prod || {};
+      return Boolean(this.extractValue(prod, 'DI/nDI'));
+    });
+    const hasImportacaoCFOP = detalhes.some((det: any) => {
+      const prod = det?.prod || {};
+      const cfop = this.extractValue(prod, 'CFOP');
+      return cfop.startsWith('3');
+    });
+    // Regras de importacao: considerar apenas evidencias fiscais de importacao.
+    // Nao usamos destinatario estrangeiro como gatilho para evitar classificar exportacoes como importacao.
+    const isImportacao = hasItemWithDI || hasImportacaoCFOP;
 
-    // Código do parceiro: prioriza CNPJ/CPF; se não houver, usa idEstrangeiro do destinatário
-    const codigoParceiro = cnpjParceiro || this.extractValue(dest, 'idEstrangeiro') || '';
+    // Código do parceiro: prioriza CNPJ/CPF; se não houver, usa exatamente o idEstrangeiro do XML.
+    const codigoParceiro = cnpjParceiro || idEstrangeiro || '';
     
     // Período de escrituração (AAAA-MM da data de emissão)
     const dhEmi = this.extractValue(ide, 'dhEmi') || this.extractValue(ide, 'dEmi');
     const periodoEscrituracao = this.generatePeriodoEscrituracao(dhEmi);
+    const descricaoInformacaoComplementar = this.extractValue(infNFe, 'infAdic/infCpl');
+    const rawTipoPagamento = this.extractValue(detPag, 'tPag') || this.extractValue(ide, 'indPag') || '0';
+    const tipoPagamento = this.mapTipoPagamentoNFeToTco(rawTipoPagamento);
+    const estadoEmbarque = this.mapEstadoToCodigoIBGE(this.extractValue(exporta, 'UFSaidaPais'));
+    const localEmbarque = this.extractValue(exporta, 'xLocExporta');
+    const localDespacho = this.extractValue(exporta, 'xLocDespacho');
+
+    // Parceiro simplificado (apenas campos necessários)
+    const parceiro = {
+      codigo: codigoParceiro,
+      nome: nomeDestinatario,
+      endereco: this.extractValue(enderDest, 'xLgr'),
+      numero: this.extractValue(enderDest, 'nro') || '0',
+      bairro: isParceiroEstrangeiro ? (this.extractValue(enderDest, 'xBairro') || 'Exterior') : this.extractValue(enderDest, 'xBairro'),
+      cep: this.extractValue(enderDest, 'CEP'),
+      paisCodigoIBGE: isParceiroEstrangeiro ? (Number(this.extractValue(enderDest, 'cPais')) || 1058) : (Number(this.extractValue(enderDest, 'cPais')) || this.extractValue(enderDest, 'cPais')),
+      municipioCodigoIBGE: isParceiroEstrangeiro ? 9999999 : this.extractValue(enderDest, 'cMun') || '0',
+      ddd: this.extractValue(dest, 'fone')?.substring(0, 2) || '00',
+      telefone: this.extractValue(dest, 'fone')?.substring(2) || '',
+      email: this.extractValue(dest, 'email') || ''
+    };
+    const paisEmbarqueCodigoIBGE = this.safeToNumber(
+      this.extractValue(enderDest, 'cPais') || String(parceiro.paisCodigoIBGE || ''),
+      0
+    );
 
     // Construir documento - EXATAMENTE conforme template do usuário
     const documento: AvalaraDocumento = {
-      codigoEmpresa: cnpjEmpresa,
-      codigoContribuinte: cnpjEmpresa,
-      modelo: this.extractValue(ide, 'mod') || '55',
-      serie: this.extractValue(ide, 'serie'),
-      numeroDocumento: this.extractValue(ide, 'nNF'),
-      tipoPagamento: this.extractValue(ide, 'indPag') || '0',
-      
+      codigoEmpresa: cnpjEmpresa || cnpjParceiro || '',
+      codigoContribuinte: cnpjEmpresa || cnpjParceiro || '',
       // Parceiro = Destinatário (bloco dest) - Estrutura FLAT
-      parceiro: {
-        codigo: codigoParceiro,
-        nome: this.extractValue(dest, 'xNome'),
-        cnpj: cnpjParceiro,
-        cpf: this.extractValue(dest, 'CPF') || null,
-        inscricaoEstadual: this.extractValue(dest, 'IE'),
-        inscricaoSuframa: '',
-        endereco: this.extractValue(enderDest, 'xLgr'),
-        numero: this.extractValue(enderDest, 'nro'),
-        complemento: this.extractValue(enderDest, 'xCpl') || '',
-        bairro: this.extractValue(enderDest, 'xBairro'),
-        cep: this.extractValue(enderDest, 'CEP'),
-        paisCodigoIBGE: this.extractValue(enderDest, 'cPais') || '1058',
-        municipioCodigoIBGE: this.extractValue(enderDest, 'cMun') || '0',
-        obras: null,
-        tipoParceiro: 1,
-        email: ''
-      },
+      parceiro,
+      
+      modelo: Number(this.extractValue(ide, 'mod') || '55'),
+      serie: this.extractValue(ide, 'serie'),
+      numeroDocumento: Number(this.extractValue(ide, 'nNF') || '0'),
+      tipoPagamento,
       
       dataEmissao: dhEmi,
       dataEntradaSaida: this.extractValue(ide, 'dhSaiEnt') || this.extractValue(ide, 'dSaiEnt') || dhEmi,
-      periodoEscrituracao: periodoEscrituracao,
+      periodoEscrituracao: dhEmi,
       
-      operacao: 1,
-      finalidadeNotaFiscal: this.extractValue(ide, 'finNFe') || '1',
+      operacao: isImportacao ? 0 : 1,
+      emitidaContribuinte: isImportacao ? 0 : 1,
+      finalidadeNotaFiscal: Number(this.extractValue(ide, 'finNFe') || '1'),
       subserie: this.extractValue(ide, 'subserie') || '',
       situacao: this.determinaSituacao(ide),
       chaveNFe: protNFe?.chNFe || this.extractValue(infNFe, 'Id')?.replace('NFe', '') || '',
+      operacaoConsumidorFinal: this.safeToNumber(this.extractValue(ide, 'indFinal'), 0),
+      presencaComprador: this.safeToNumber(this.extractValue(ide, 'indPres'), 0),
+      inscricaoEstadualDestinatario: this.extractValue(dest, 'IE') || '',
+      informacoesAdicionais: descricaoInformacaoComplementar
+        ? {
+            informacaoComplementar: {
+              codigo: 'Branco',
+              descricao: descricaoInformacaoComplementar
+            }
+          }
+        : undefined,
       
       // Totais = bloco total/ICMSTot
       totais: {
@@ -313,35 +451,100 @@ export class XMLToJsonConverter {
         valorDocumento: this.extractValue(total, 'vNF') || this.extractValue(total, 'vProd') || '0',
         icms: {
           valorBaseICMS: this.extractValue(total, 'vBC') || '0',
-          valorICMS: this.extractValue(total, 'vICMS') || '0'
+          valorICMS: this.extractValue(total, 'vICMS') || '0',
+          valorBaseICMSReduzido: 0,
+          valorFCPUFDestino: 0,
+          valorICMSUFDestino: 0,
+          valorICMSUFRemetente: 0
         },
         icmsst: {
           valorBaseICMSST: this.extractValue(total, 'vBCST') || '0',
-          valorICMSST: this.extractValue(total, 'vST') || '0'
+          valorICMSST: this.extractValue(total, 'vST') || '0',
+          valorICMSSTNaoTributado: 0,
+          valorFCPST: 0,
+          valorFCPSTRetido: 0
         },
         ipi: {
           valorIPI: this.extractValue(total, 'vIPI') || '0',
+          valorIPINaoTributado: 0,
           valorIPIDevolvido: this.extractValue(total, 'vIPIDevol') || '0'
         },
         pis: {
-          valorPIS: this.extractValue(total, 'vPIS') || '0'
+          valorPIS: this.extractValue(total, 'vPIS') || '0',
+          valorPISSTRetido: 0
         },
         cofins: {
-          valorCOFINS: this.extractValue(total, 'vCOFINS') || '0'
+          valorCOFINS: this.extractValue(total, 'vCOFINS') || '0',
+          valorCOFINSSTRetido: 0
+        },
+        issqn: {
+          valorISSQN: 0
+        },
+        descontoDespesaOutros: {
+          valorDescontoLivreComercio: 0,
+          valorDescontoZonaFranca: 0,
+          valorTotalDesconto: this.extractValue(total, 'vDesc') || '0',
+          valorOutrasDespesas: this.extractValue(total, 'vOutro') || '0',
+          valorFrete: this.extractValue(total, 'vFrete') || '0',
+          valorSeguro: this.extractValue(total, 'vSeg') || '0',
+          valorDeducoes: 0
         }
       },
       
       transporte: {
         tipoFrete: 0,
         chaveCTe: '',
-        tipoCTe: null
+        tipoCTe: null,
+        ...(
+          estadoEmbarque !== undefined ||
+          localEmbarque ||
+          localDespacho ||
+          isParceiroEstrangeiro
+            ? {
+                exportacao: {
+                  ...(paisEmbarqueCodigoIBGE > 0 ? { paisEmbarqueCodigoIBGE } : {}),
+                  ...(estadoEmbarque !== undefined ? { estadoEmbarque } : {}),
+                  ...(localEmbarque ? { localEmbarque } : {}),
+                  ...(localDespacho ? { localDespacho } : {})
+                }
+              }
+            : {}
+        )
       },
       
       // Itens da nota
-      itens: detalhes.map((det: any) => this.buildItemFromDet(det))
+      itens: detalhes.map((det: any) => this.buildItemFromDet(det, parceiro, isParceiroEstrangeiro, isImportacao)),
+      indIntermediario: this.safeToNumber(this.extractValue(ide, 'indIntermed'), 0)
     };
 
+    // Regra de consistencia: base tributada de ICMS acompanha a base de calculo
+    documento.itens = documento.itens.map((item) => {
+      const baseCalculoICMS = item.imposto?.icms?.baseCalculoICMS;
+      if (baseCalculoICMS !== undefined) {
+        item.imposto.icms.valorBaseTributadoICMS = baseCalculoICMS;
+      }
+      return item;
+    });
+
     return documento;
+  }
+
+  private applyTaxCodeOverride<T extends { codigoEmpresa?: unknown; codigoContribuinte?: unknown }>(
+    documento: T,
+    override?: TaxCodeOverride
+  ): T {
+    if (!override) return documento;
+
+    const codigoEmpresa = String(override.codigoEmpresa || '').trim();
+    const codigoContribuinte = String(override.codigoContribuinte || '').trim();
+
+    if (!codigoEmpresa && !codigoContribuinte) return documento;
+
+    return {
+      ...documento,
+      ...(codigoEmpresa ? { codigoEmpresa } : {}),
+      ...(codigoContribuinte ? { codigoContribuinte } : {}),
+    };
   }
 
   /**
@@ -631,10 +834,74 @@ export class XMLToJsonConverter {
     return Number.isNaN(numeric) ? fallback : numeric;
   }
 
+  private mapTipoPagamentoNFeToTco(tipoPagamento: string): string {
+    const normalized = (tipoPagamento || '').trim();
+
+    // TCO usa 9 para "sem pagamento", enquanto NF-e usa 90 (tPag)
+    if (normalized === '90') {
+      return '9';
+    }
+
+    return normalized || '0';
+  }
+
+  private mapUfToCodigoIBGE(uf: string | undefined): number | undefined {
+    if (!uf) return undefined;
+
+    const ufMap: Record<string, number> = {
+      AC: 12,
+      AL: 27,
+      AP: 16,
+      AM: 13,
+      BA: 29,
+      CE: 23,
+      DF: 53,
+      ES: 32,
+      GO: 52,
+      MA: 21,
+      MT: 51,
+      MS: 50,
+      MG: 31,
+      PA: 15,
+      PB: 25,
+      PR: 41,
+      PE: 26,
+      PI: 22,
+      RJ: 33,
+      RN: 24,
+      RS: 43,
+      RO: 11,
+      RR: 14,
+      SC: 42,
+      SP: 35,
+      SE: 28,
+      TO: 17
+    };
+
+    return ufMap[uf.toUpperCase()];
+  }
+
+  private mapEstadoToCodigoIBGE(value: string | undefined): number | undefined {
+    if (!value) return undefined;
+
+    const normalized = value.trim();
+    const asNumber = Number(normalized);
+    if (!Number.isNaN(asNumber) && asNumber > 0) {
+      return asNumber;
+    }
+
+    return this.mapUfToCodigoIBGE(normalized);
+  }
+
   /**
    * Constrói um item a partir do bloco <det> do XML
    */
-  private buildItemFromDet(det: any): AvalaraDocumento['itens'][0] {
+  private buildItemFromDet(
+    det: any,
+    parceiro: AvalaraDocumento['parceiro'],
+    isParceiroEstrangeiro: boolean,
+    isNotaImportacao: boolean
+  ): AvalaraDocumento['itens'][0] {
     const prod = det.prod || {};
     const imposto = det.imposto || {};
     
@@ -658,13 +925,39 @@ export class XMLToJsonConverter {
     const cofinsKey = Object.keys(cofinsGroup).find(k => k.startsWith('COFINS')) || '';
     const cofins = cofinsKey ? cofinsGroup[cofinsKey] : {};
 
-    return {
+    const diGroup = prod.DI || {};
+    const di = Array.isArray(diGroup) ? diGroup[0] : diGroup;
+    const adicaoGroup = di?.adi || {};
+    const adicao = Array.isArray(adicaoGroup) ? adicaoGroup[0] : adicaoGroup;
+    const numeroDI = this.extractValue(di, 'nDI');
+    const exportadorCodigoFromDI = this.extractValue(di, 'cExportador');
+    const exportadorCodigo = isParceiroEstrangeiro
+      ? (parceiro.codigo || exportadorCodigoFromDI)
+      : exportadorCodigoFromDI;
+    const exportadorNome = parceiro.nome || exportadorCodigoFromDI;
+    const exportadorEndereco = parceiro.endereco || this.extractValue(di, 'xLocDesemb') || 'EXTERIOR';
+    const fabricanteCodigo = this.extractValue(adicao, 'cFabricante') || exportadorCodigo;
+    const fabricanteNome = parceiro.nome || fabricanteCodigo;
+    const fabricanteEndereco = parceiro.endereco || exportadorEndereco;
+    const baseCalculoICMS = this.extractValue(icms, 'vBC') || '0';
+    const cfop = this.extractValue(prod, 'CFOP') || '5102';
+    const numeroSequenciaItem = this.extractValue(det, 'nItem') || '1';
+    const numeroSequenciaAdicao = this.extractValue(adicao, 'nSeqAdic') || '1';
+    const numeroAdicao = this.extractValue(adicao, 'nAdicao');
+    const ufDesembaraco = this.mapUfToCodigoIBGE(this.extractValue(di, 'UFDesemb'));
+    const viaTransporte = this.extractValue(di, 'tpViaTransp');
+    const tipoIntermediario = this.extractValue(di, 'tpIntermedio');
+    const unidadeTrib = this.extractValue(prod, 'uTrib') || this.extractValue(prod, 'uCom') || '';
+    const valorFreteItem = this.safeToNumber(this.extractValue(prod, 'vFrete'), 0);
+    const valorSeguroItem = this.safeToNumber(this.extractValue(prod, 'vSeg'), 0);
+
+    const item: AvalaraDocumento['itens'][0] = {
       item: {
         codigo: this.extractValue(prod, 'cProd'),
         descricao: this.extractValue(prod, 'xProd'),
         unidadeMedida: {
-          codigo: this.extractValue(prod, 'uTrib') || 'UN',
-          descricao: this.extractValue(prod, 'uTrib') || 'UN'
+          codigo: unidadeTrib,
+          descricao: unidadeTrib
         },
         tipoItem: 99,
         classificacaoFiscal: {
@@ -673,24 +966,39 @@ export class XMLToJsonConverter {
         cest: this.normalizeCEST(this.extractValue(prod, 'CEST'))
       },
 
-      numeroSequencia: this.extractValue(det, 'nItem') || '1',
+      unidadeMedida: {
+        codigo: unidadeTrib,
+        descricao: unidadeTrib
+      },
+
+      numeroSequencia: numeroSequenciaItem,
+      descricaoComplementar: this.extractValue(prod, 'xProd') || '',
       quantidade: this.extractValue(prod, 'qTrib') || '0',
       valorUnidade: this.extractValue(prod, 'vUnTrib') || '0',
-      cfop: this.extractValue(prod, 'CFOP') || '5102',
+      cfop,
+      cfopEmitente: this.safeToNumber(cfop, Number.NaN) || cfop,
 
-      valorFrete: 0,
-      valorSeguro: 0,
+      valorFrete: valorFreteItem,
+      valorSeguro: valorSeguroItem,
       valorDescontoComercial: 0,
+      valorDescontoZonaFranca: 0,
+      valorDespesaAduaneira: 0,
       valorOutrasDespesas: 0,
 
       movimentacaoFisica: 0,
       origemCredito: 0,
       controleMovimentacaoFiscal: 1,
+      rateioProporcionalCredito: 0,
+      naturezaFrete: 0,
+      tipoFrete: 0,
+      linhaPedidoCliente: 0,
 
       codigoContaContabilAnalitica: '',
 
       valorTotal: this.extractValue(prod, 'vProd') || '0',
       valorContabil: this.extractValue(prod, 'vProd') || '0',
+      valorDeducao: 0,
+      valorMaterialTerceiro: 0,
 
       imposto: {
         pis: {
@@ -720,13 +1028,14 @@ export class XMLToJsonConverter {
           valorIPIDevolvido: 0
         },
         icms: {
-          situacaoTributariaTabA: this.extractValue(icms, 'orig') || '0',
-          situacaoTributariaTabB: this.extractValue(icms, 'CST') || this.extractValue(icms, 'CSOSN') || '10',
+          situacaoTributariaICMSTabA: this.extractValue(icms, 'orig') || '0',
+          situacaoTributariaICMSTabB: this.extractValue(icms, 'CST') || this.extractValue(icms, 'CSOSN') || '10',
           aliquotaICMS: this.extractValue(icms, 'pICMS') || '0',
           valorICMS: this.extractValue(icms, 'vICMS') || '0',
-          baseCalculoICMS: this.extractValue(icms, 'vBC') || '0',
+          baseCalculoICMS,
           aliquotaReducaoICMS: 0,
-          valorBaseTributadoICMS: this.extractValue(icms, 'vBC') || '0',
+          // Regra: base tributada deve refletir a base de calculo de ICMS
+          valorBaseTributadoICMS: baseCalculoICMS,
           valorReduzidoICMS: 0,
           valorBaseIsentoICMS: 0,
           valorBaseOutrosICMS: 0,
@@ -761,6 +1070,50 @@ export class XMLToJsonConverter {
         }
       }
     };
+
+    if (isNotaImportacao && numeroDI) {
+      const importacao: NonNullable<AvalaraDocumento['itens'][0]['importacoes']>[0] = {
+        numeroSequencia: numeroSequenciaItem,
+        numeroDI,
+        ...(this.extractValue(di, 'dDI') ? { dataDI: this.extractValue(di, 'dDI') } : {}),
+        ...(this.extractValue(di, 'dDesemb') ? { dataDesembaraco: this.extractValue(di, 'dDesemb') } : {}),
+        ...(ufDesembaraco !== undefined ? { ufDesembaraco } : {}),
+        ...(this.extractValue(di, 'xLocDesemb') ? { localDesembarque: this.extractValue(di, 'xLocDesemb') } : {}),
+        ...(viaTransporte ? { viaTransporte } : {}),
+        ...(tipoIntermediario ? { tipoIntermediario } : {}),
+        ...(exportadorCodigo
+          ? {
+              exportador: {
+                codigo: exportadorCodigo,
+                nome: exportadorNome,
+                endereco: exportadorEndereco
+              }
+            }
+          : {}),
+        ...(numeroAdicao || fabricanteCodigo
+          ? {
+              adicao: {
+                ...(numeroAdicao ? { numeroAdicao } : {}),
+                numeroSequencia: numeroSequenciaAdicao,
+                ...(fabricanteCodigo
+                  ? {
+                      fabricante: {
+                        codigo: fabricanteCodigo,
+                        nome: fabricanteNome,
+                        endereco: fabricanteEndereco
+                      }
+                    }
+                  : {})
+              }
+            }
+          : {})
+      };
+
+      item.importacoes = [importacao];
+      item.tipoDocumentoImportacao = 0;
+    }
+
+    return item;
   }
 
   private applyMapping(

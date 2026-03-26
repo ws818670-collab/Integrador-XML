@@ -1,2 +1,25 @@
 # Sensitive local credential
 account service key.json
+
+# Dependencies
+**/node_modules/
+
+# Local environment files
+.env
+.env.*
+!.env.sample
+
+# Build artifacts
+functions/dist/
+hosting/dist/
+
+# Firebase local cache/state
+.firebase/
+
+# Temporary files
+tmp-convertido.json
+Mapping/JSON-CONVERTIDO*.json
+
+# Firebase local logs
+firebase-debug.log
+firebase-debug.*.log

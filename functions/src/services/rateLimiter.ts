@@ -57,6 +57,11 @@ export class RateLimiter {
     tenantId: string,
     action: 'upload' | 'process' | 'reprocess'
   ): Promise<number> {
+    if (process.env.FUNCTIONS_EMULATOR === 'true') {
+      console.log(`🧪 Rate limit ignorado no emulador: ${action} por ${userId} (tenant: ${tenantId})`);
+      return 0;
+    }
+
     const config = RATE_LIMITS[action];
     if (!config) {
       throw new Error(`Ação desconhecida para rate limit: ${action}`);

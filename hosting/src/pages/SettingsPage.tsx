@@ -66,6 +66,12 @@ export function SettingsPage() {
   const [isLoadingTenants, setIsLoadingTenants] = useState(true);
   const [editingTenantId, setEditingTenantId] = useState<string | null>(null);
   const [editingModels, setEditingModels] = useState<string[]>([]);
+  const [editingTaxCodes, setEditingTaxCodes] = useState({
+    sandbox: { codigoEmpresa: '', codigoContribuinte: '' },
+    production: { codigoEmpresa: '', codigoContribuinte: '' },
+  });
+  const [isImportingTaxCodes, setIsImportingTaxCodes] = useState(false);
+  const [taxCodesImportMessage, setTaxCodesImportMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Combinar clients e tenants para exibir na lista de vinculação
   const allClientsAndTenants = useMemo(() => {
@@ -346,14 +352,7 @@ export function SettingsPage() {
         enabledModels: ['55', '57'],
       });
 
-      // Recarregar lista de tenants
-      const tenantsRef = collection(firestore, 'tenants');
-      const snapshot = await getDocs(tenantsRef);
-      const tenantsList = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-      }));
-      setTenants(tenantsList);
+      await refreshTenants();
 
       setTimeout(() => {
         setTenantMessage(null);
@@ -412,6 +411,67 @@ export function SettingsPage() {
       });
     } finally {
       setIsLinkingUser(false);
+    }
+  };
+
+  const refreshTenants = async () => {
+    const tenantsRef = collection(firestore, 'tenants');
+    const snapshot = await getDocs(tenantsRef);
+    const tenantsList = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+    setTenants(tenantsList);
+  };
+
+  const toBase64 = (arrayBuffer: ArrayBuffer): string => {
+    const bytes = new Uint8Array(arrayBuffer);
+    let binary = '';
+    const chunkSize = 0x8000;
+
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      const chunk = bytes.subarray(i, i + chunkSize);
+      binary += String.fromCharCode(...chunk);
+    }
+
+    return btoa(binary);
+  };
+
+  const handleTaxCodesExcelUpload = async (file: File | null) => {
+    if (!file) return;
+
+    setTaxCodesImportMessage(null);
+    setIsImportingTaxCodes(true);
+
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const fileContentBase64 = toBase64(arrayBuffer);
+
+      const callable = httpsCallable(functions, 'uploadTenantTaxCodeMappingsExcel');
+      const response = await callable({
+        fileName: file.name,
+        fileContentBase64,
+      });
+
+      const data = response.data as {
+        success: boolean;
+        imported: number;
+        skipped: number;
+      };
+
+      setTaxCodesImportMessage({
+        type: 'success',
+        text: `✅ Importação concluída: ${data.imported} cliente(s) atualizados, ${data.skipped} linha(s) ignoradas.`,
+      });
+
+      await refreshTenants();
+    } catch (error: any) {
+      setTaxCodesImportMessage({
+        type: 'error',
+        text: `❌ Erro ao importar planilha: ${error?.message || 'erro desconhecido'}`,
+      });
+    } finally {
+      setIsImportingTaxCodes(false);
     }
   };
 
@@ -856,6 +916,59 @@ export function SettingsPage() {
               </div>
             </form>
 
+            <div style={{ marginTop: '20px', padding: '16px', border: '1px solid #e5e7eb', borderRadius: '10px', backgroundColor: '#fafafa' }}>
+              <div style={{ marginBottom: '8px', fontWeight: 600, color: '#1f2937' }}>
+                📥 Importar parametrização via Excel (SBX e PRD)
+              </div>
+              <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '10px' }}>
+                Colunas esperadas: tenantId (ou nome/cnpj), codigoEmpresaSBX, codigoContribuinteSBX, codigoEmpresaPRD, codigoContribuintePRD.
+              </div>
+              <div style={{ marginBottom: '10px' }}>
+                <a
+                  href="/templates/modelo-parametrizacao-tax-compliance.xlsx"
+                  download
+                  style={{
+                    display: 'inline-block',
+                    padding: '8px 12px',
+                    borderRadius: '6px',
+                    border: '1px solid #bfdbfe',
+                    backgroundColor: '#eff6ff',
+                    color: '#1d4ed8',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    textDecoration: 'none',
+                  }}
+                >
+                  ⬇️ Baixar modelo pronto (.xlsx)
+                </a>
+              </div>
+              <input
+                type="file"
+                accept=".xlsx,.xls"
+                disabled={isImportingTaxCodes}
+                onChange={(e) => {
+                  const file = e.target.files?.[0] || null;
+                  handleTaxCodesExcelUpload(file);
+                  e.currentTarget.value = '';
+                }}
+              />
+              {taxCodesImportMessage && (
+                <div
+                  style={{
+                    marginTop: '10px',
+                    padding: '10px 12px',
+                    borderRadius: '6px',
+                    fontSize: '12px',
+                    backgroundColor: taxCodesImportMessage.type === 'success' ? '#ecfdf5' : '#fef2f2',
+                    color: taxCodesImportMessage.type === 'success' ? '#065f46' : '#991b1b',
+                    border: `1px solid ${taxCodesImportMessage.type === 'success' ? '#a7f3d0' : '#fecaca'}`,
+                  }}
+                >
+                  {taxCodesImportMessage.text}
+                </div>
+              )}
+            </div>
+
             {/* LISTAGEM DE CLIENTES CADASTRADOS */}
             <div style={{ marginTop: '40px', paddingTop: '32px', borderTop: '2px solid #e5e7eb' }}>
               <h3 style={{ marginBottom: '20px', fontSize: '16px', fontWeight: '600', color: '#1f2937' }}>
@@ -872,6 +985,7 @@ export function SettingsPage() {
                         <th style={{ padding: '12px', textAlign: 'left', fontWeight: '600' }}>Nome</th>
                         <th style={{ padding: '12px', textAlign: 'left', fontWeight: '600' }}>ID</th>
                         <th style={{ padding: '12px', textAlign: 'left', fontWeight: '600' }}>Modelos</th>
+                        <th style={{ padding: '12px', textAlign: 'left', fontWeight: '600' }}>Codigos Tax Compliance</th>
                         <th style={{ padding: '12px', textAlign: 'left', fontWeight: '600' }}>Ações</th>
                       </tr>
                     </thead>
@@ -934,6 +1048,81 @@ export function SettingsPage() {
                               </div>
                             )}
                           </td>
+                          <td style={{ padding: '12px', minWidth: '280px' }}>
+                            {editingTenantId === tenant.id ? (
+                              <div style={{ display: 'grid', gap: '8px' }}>
+                                <div>
+                                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>SBX</div>
+                                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                                    <input
+                                      type="text"
+                                      placeholder="Codigo Empresa"
+                                      value={editingTaxCodes.sandbox.codigoEmpresa}
+                                      onChange={(e) =>
+                                        setEditingTaxCodes((prev) => ({
+                                          ...prev,
+                                          sandbox: { ...prev.sandbox, codigoEmpresa: e.target.value },
+                                        }))
+                                      }
+                                      style={{ padding: '6px 8px', border: '1px solid #cbd5e1', borderRadius: '4px', fontSize: '12px' }}
+                                    />
+                                    <input
+                                      type="text"
+                                      placeholder="Codigo Contribuinte"
+                                      value={editingTaxCodes.sandbox.codigoContribuinte}
+                                      onChange={(e) =>
+                                        setEditingTaxCodes((prev) => ({
+                                          ...prev,
+                                          sandbox: { ...prev.sandbox, codigoContribuinte: e.target.value },
+                                        }))
+                                      }
+                                      style={{ padding: '6px 8px', border: '1px solid #cbd5e1', borderRadius: '4px', fontSize: '12px' }}
+                                    />
+                                  </div>
+                                </div>
+                                <div>
+                                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>PRD</div>
+                                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                                    <input
+                                      type="text"
+                                      placeholder="Codigo Empresa"
+                                      value={editingTaxCodes.production.codigoEmpresa}
+                                      onChange={(e) =>
+                                        setEditingTaxCodes((prev) => ({
+                                          ...prev,
+                                          production: { ...prev.production, codigoEmpresa: e.target.value },
+                                        }))
+                                      }
+                                      style={{ padding: '6px 8px', border: '1px solid #cbd5e1', borderRadius: '4px', fontSize: '12px' }}
+                                    />
+                                    <input
+                                      type="text"
+                                      placeholder="Codigo Contribuinte"
+                                      value={editingTaxCodes.production.codigoContribuinte}
+                                      onChange={(e) =>
+                                        setEditingTaxCodes((prev) => ({
+                                          ...prev,
+                                          production: { ...prev.production, codigoContribuinte: e.target.value },
+                                        }))
+                                      }
+                                      style={{ padding: '6px 8px', border: '1px solid #cbd5e1', borderRadius: '4px', fontSize: '12px' }}
+                                    />
+                                  </div>
+                                </div>
+                              </div>
+                            ) : (
+                              <div style={{ display: 'grid', gap: '6px', fontSize: '12px' }}>
+                                <div>
+                                  <strong>SBX:</strong>{' '}
+                                  {tenant.taxComplianceCodes?.sandbox?.codigoEmpresa || '-'} / {tenant.taxComplianceCodes?.sandbox?.codigoContribuinte || '-'}
+                                </div>
+                                <div>
+                                  <strong>PRD:</strong>{' '}
+                                  {tenant.taxComplianceCodes?.production?.codigoEmpresa || '-'} / {tenant.taxComplianceCodes?.production?.codigoContribuinte || '-'}
+                                </div>
+                              </div>
+                            )}
+                          </td>
                           <td style={{ padding: '12px' }}>
                             <div style={{ display: 'flex', gap: '8px' }}>
                               {editingTenantId === tenant.id ? (
@@ -942,10 +1131,44 @@ export function SettingsPage() {
                                     onClick={async () => {
                                       try {
                                         const tenantRef = doc(firestore, 'tenants', tenant.id);
-                                        await updateDoc(tenantRef, { enabledModels: editingModels });
-                                        setTenants(tenants.map(t => t.id === tenant.id ? { ...t, enabledModels: editingModels } : t));
+                                        await updateDoc(tenantRef, {
+                                          enabledModels: editingModels,
+                                          taxComplianceCodes: {
+                                            sandbox: {
+                                              codigoEmpresa: editingTaxCodes.sandbox.codigoEmpresa || null,
+                                              codigoContribuinte: editingTaxCodes.sandbox.codigoContribuinte || null,
+                                              source: 'manual',
+                                            },
+                                            production: {
+                                              codigoEmpresa: editingTaxCodes.production.codigoEmpresa || null,
+                                              codigoContribuinte: editingTaxCodes.production.codigoContribuinte || null,
+                                              source: 'manual',
+                                            },
+                                            updatedAt: new Date(),
+                                            updatedBy: userProfile?.uid || 'unknown',
+                                            updatedFrom: 'manual',
+                                          },
+                                        });
+                                        setTenants(
+                                          tenants.map((t) =>
+                                            t.id === tenant.id
+                                              ? {
+                                                  ...t,
+                                                  enabledModels: editingModels,
+                                                  taxComplianceCodes: {
+                                                    sandbox: { ...editingTaxCodes.sandbox },
+                                                    production: { ...editingTaxCodes.production },
+                                                  },
+                                                }
+                                              : t
+                                          )
+                                        );
                                         setEditingTenantId(null);
                                         setEditingModels([]);
+                                        setEditingTaxCodes({
+                                          sandbox: { codigoEmpresa: '', codigoContribuinte: '' },
+                                          production: { codigoEmpresa: '', codigoContribuinte: '' },
+                                        });
                                       } catch (error) {
                                         console.error('Erro ao atualizar tenant:', error);
                                       }
@@ -966,6 +1189,10 @@ export function SettingsPage() {
                                     onClick={() => {
                                       setEditingTenantId(null);
                                       setEditingModels([]);
+                                      setEditingTaxCodes({
+                                        sandbox: { codigoEmpresa: '', codigoContribuinte: '' },
+                                        production: { codigoEmpresa: '', codigoContribuinte: '' },
+                                      });
                                     }}
                                     style={{
                                       padding: '6px 12px',
@@ -985,6 +1212,16 @@ export function SettingsPage() {
                                   onClick={() => {
                                     setEditingTenantId(tenant.id);
                                     setEditingModels(tenant.enabledModels || []);
+                                    setEditingTaxCodes({
+                                      sandbox: {
+                                        codigoEmpresa: tenant.taxComplianceCodes?.sandbox?.codigoEmpresa || '',
+                                        codigoContribuinte: tenant.taxComplianceCodes?.sandbox?.codigoContribuinte || '',
+                                      },
+                                      production: {
+                                        codigoEmpresa: tenant.taxComplianceCodes?.production?.codigoEmpresa || '',
+                                        codigoContribuinte: tenant.taxComplianceCodes?.production?.codigoContribuinte || '',
+                                      },
+                                    });
                                   }}
                                   style={{
                                     padding: '6px 12px',

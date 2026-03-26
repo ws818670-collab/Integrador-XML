@@ -14,6 +14,7 @@ import { IdempotencyManager } from './services/idempotencyManager';
 import { StateManager } from './services/stateManager';
 import TaskQueueManager from './services/taskQueueManager';
 import { XMLValidator } from './services/xmlValidator';
+import { getTenantTaxCodeOverride } from './services/tenantTaxCodeService';
 
 // Inicializar Firebase Admin
 admin.initializeApp();
@@ -26,6 +27,31 @@ const secretManager = new SecretManagerService();
 
 // Nova função direta (baseada nos scripts que funcionaram)
 export { processXMLDirect } from './callables/processXMLDirect';
+
+// Deletar logs selecionados pelo usuário
+export const deleteIntegrationLogs = functions.https.onCall(async (request) => {
+  if (!request.auth) {
+    throw new functions.https.HttpsError('unauthenticated', 'Não autenticado');
+  }
+
+  const { tenantId, logIds } = request.data as { tenantId: string; logIds: string[] };
+
+  if (!tenantId || !Array.isArray(logIds) || logIds.length === 0) {
+    throw new functions.https.HttpsError('invalid-argument', 'tenantId e logIds são obrigatórios');
+  }
+
+  await requireTenantAccess(tenantId, request.auth);
+
+  const batch = db.batch();
+  for (const logId of logIds) {
+    batch.delete(tenantCollection(tenantId, 'integration_logs').doc(logId));
+  }
+  await batch.commit();
+
+  await AuditLogger.logLogsDeleted(request.auth.uid, tenantId, logIds.length, request);
+
+  return { success: true, deleted: logIds.length };
+});
 
 // Handler assíncrono de polling com Cloud Tasks (retry exponencial)
 export { processPollingTask } from './callables/processPollingTask';
@@ -47,6 +73,12 @@ export { saveCredentialsSecurely } from './callables/saveCredentialsSecurely';
 
 // Excluir credenciais Avalara de forma segura (Firestore + Secret Manager)
 export { deleteCredentialsSecurely } from './callables/deleteCredentialsSecurely';
+
+// Consulta manual de status de integração (1 tentativa on-demand)
+export { checkIntegrationStatusManual } from './callables/checkIntegrationStatusManual';
+
+// Importacao de parametrizacao de codigos por cliente/ambiente via Excel
+export { uploadTenantTaxCodeMappingsExcel } from './callables/uploadTenantTaxCodeMappingsExcel';
 
 // Gerenciar políticas de retenção e cleanup de dados
 export { manageRetention } from './callables/manageRetention';
@@ -186,14 +218,21 @@ export const avalaraAuth = functions.https.onCall(async (request) => {
 
     console.log('💳 Autenticando credenciais para ambiente:', data.environment);
 
-    // Se clientSecret fornecido, salvar no Secret Manager
+    // Se clientSecret foi enviado no payload, usa-o diretamente para validar
+    // e também salva no Secret Manager para usos futuros.
+    let credentials: AvalaraCredentials | null = null;
     if (data.clientSecret) {
       console.log('🔐 Salvando clientSecret no Secret Manager...');
       await secretManager.saveSecret(data.tenantId, data.environment, data.clientSecret);
+      credentials = {
+        clientId: data.clientId,
+        clientSecret: data.clientSecret,
+        environment: data.environment,
+      };
+    } else {
+      // Sem secret no payload: tenta usar credenciais já persistidas
+      credentials = await getCompleteCredentials(data.tenantId, data.environment);
     }
-
-    // Buscar credenciais completas (Firestore + Secret Manager)
-    const credentials = await getCompleteCredentials(data.tenantId, data.environment);
 
     if (!credentials || !credentials.clientSecret) {
       throw new Error('clientSecret não encontrado. Salve as credenciais primeiro.');
@@ -294,13 +333,11 @@ export const processXMLManual = functions.https.onCall(
       currentLogId = await logManager.createLog(tenantId, filePath, modelo, 'processing', request.auth.uid);
       correlationId = currentLogId;
       await logManager.updateLog(tenantId, currentLogId, { correlationId, environment });
-      logs.push(`🧩 CorrelationId: ${correlationId}`);
 
       // ⏱️ Verificar rate limit: máximo 50 processamentos/hora
       await RateLimiter.checkAndIncrement(request.auth.uid, tenantId, 'process');
 
       // Buscar credenciais completas (Firestore + Secret Manager)
-      logs.push(`🔑 Buscando credenciais do tenant ${tenantId} (${environment})`);
       const credentials = await getCompleteCredentials(tenantId, environment);
 
       if (!credentials || !credentials.clientSecret) {
@@ -319,10 +356,7 @@ export const processXMLManual = functions.https.onCall(
 
       try {
         // Obter XML do Storage
-        logs.push(`📥 XML RECEBIDO - filePath: ${filePath}`);
         const xmlContent = await storageService.getXML(filePath);
-        logs.push(`✅ XML lido do Storage (${xmlContent.length} caracteres)`);
-        logs.push(`📋 XML (primeiros 300 chars):\n${xmlContent.substring(0, 300)}...`);
 
         // ✅ VALIDAÇÃO XML: Validação rápida (size, format) - rejeita cedo
         const quickValidation = XMLValidator.validateQuick(xmlContent, 10); // 10MB max
@@ -343,7 +377,8 @@ export const processXMLManual = functions.https.onCall(
             'PENDING',
             'FAILED',
             'Validação rápida falhou',
-            request
+            request,
+            environment
           );
 
           await logManager.updateLog(tenantId, logId, {
@@ -358,11 +393,10 @@ export const processXMLManual = functions.https.onCall(
             { logs, correlationId }
           );
         }
-        logs.push(`✅ Validação rápida (size/format): OK`);
 
         // ✅ MÁQUINA DE ESTADOS: Transicionar para PROCESSING
         await StateManager.transitionState(tenantId, logId, 'PROCESSING', 'Iniciando processamento');
-        await AuditLogger.logStateTransition(tenantId, request.auth.uid, logId, 'PENDING', 'PROCESSING', 'Iniciando processamento', request);
+        await AuditLogger.logStateTransition(tenantId, request.auth.uid, logId, 'PENDING', 'PROCESSING', 'Iniciando processamento', request, environment);
 
         // ✅ VALIDAÇÃO XML: Validação completa (schema, campos obrigatórios, estrutura)
         const fullValidation = await XMLValidator.validate(xmlContent, modelo);
@@ -389,7 +423,8 @@ export const processXMLManual = functions.https.onCall(
             'PROCESSING',
             'FAILED',
             'Validação XML falhou',
-            request
+            request,
+            environment
           );
 
           await logManager.updateLog(tenantId, logId, {
@@ -422,18 +457,13 @@ export const processXMLManual = functions.https.onCall(
 
         // ✅ IDEMPOTÊNCIA: Verificar se XML já foi processado
         const hash = IdempotencyManager.calculateHash(xmlContent, tenantId, modelo);
-        logs.push(`🔐 Hash de idempotência: ${hash.substring(0, 16)}...`);
 
         const idempotency = await IdempotencyManager.checkIdempotency(tenantId, hash);
         if (idempotency.found && idempotency.data) {
-          logs.push(`♻️  XML já foi processado anteriormente (idempotente)`);
-          logs.push(`⏰ Processado em: ${idempotency.data.createdAt.toDate().toISOString()}`);
-          logs.push(`📊 Tentativas de reprocessamento: ${idempotency.data.retryCount}`);
+          logs.push(`⏰ Último processamento em: ${idempotency.data.createdAt.toDate().toISOString()}`);
+          logs.push(`🔁 Reprocessando documento com fluxo completo...`);
 
-          // Incrementar contador de retries
           await IdempotencyManager.incrementRetryCount(tenantId, hash);
-
-          // Registrar tentativa idempotente no audit log
           await AuditLogger.logIdempotentRetry(
             tenantId,
             request.auth.uid,
@@ -442,55 +472,41 @@ export const processXMLManual = functions.https.onCall(
             idempotency.data.status,
             request
           );
-
-          // Retornar resultado anterior
-          if (idempotency.data.status === 'success') {
-            await logManager.updateLog(tenantId, logId, {
-              status: 'success',
-              integrationId: idempotency.data.result?.integrationId,
-              processLogs: logs
-            });
-
-            // ✅ MÁQUINA DE ESTADOS: Transicionar para CONFIRMED (já processado)
-            await StateManager.transitionState(tenantId, logId, 'CONFIRMED', 'XML idempotente - resultado anterior retornado');
-            await AuditLogger.logStateTransition(tenantId, request.auth.uid, logId, 'PROCESSING', 'CONFIRMED', 'Idempotente', request);
-
-            return {
-              success: true,
-              isIdempotent: true,
-              integrationId: idempotency.data.result?.integrationId,
-              status: 'success',
-              logs,
-              correlationId
-            };
-          } else {
-            return {
-              success: false,
-              isIdempotent: true,
-              error: `XML já foi processado anteriormente com erro: ${idempotency.data.error}`,
-              logs,
-              correlationId
-            };
-          }
         }
 
         // Converter para JSON
-        logs.push(`🔄 CONVERTENDO XML → JSON (Modelo ${modelo})...`);
-        
+
         // Log do cliente (se fornecido)
         if (clientName || clientId) {
           logs.push(`🏛️ Cliente: ${clientName || clientId}`);
         }
+
+        const taxCodeOverride = await getTenantTaxCodeOverride(tenantId, environment);
+        if (taxCodeOverride?.codigoEmpresa || taxCodeOverride?.codigoContribuinte) {
+          logs.push(
+            `🏷️ Parametrizacao ativa (${environment.toUpperCase()}): ` +
+            `empresa=${taxCodeOverride.codigoEmpresa || '-'} | contribuinte=${taxCodeOverride.codigoContribuinte || '-'}`
+          );
+        }
         
         const jsonDocument =
           modelo === '55'
-            ? await converter.convertNFe55(xmlContent, { clientName, clientId })
-            : await converter.convertCTe57(xmlContent, { operacao, clientName, clientId });
+            ? await converter.convertNFe55(xmlContent, {
+                clientName,
+                clientId,
+                environment,
+                taxCodeOverride,
+              })
+            : await converter.convertCTe57(xmlContent, {
+                operacao,
+                clientName,
+                clientId,
+                environment,
+                taxCodeOverride,
+              });
         logs.push(`✅ JSON CONVERTIDO`);
         
         const jsonPayload = JSON.stringify(jsonDocument, null, 2);
-        logs.push(`📊 TAMANHO DO JSON: ${jsonPayload.length} caracteres`);
-        logs.push(`📝 JSON completo disponível no Storage (clique no botão "Extrair JSON" para visualizar)`);
         
         // Salvar JSON em arquivo no Storage ANTES de enviar
         const timestamp = new Date().toISOString().split('T')[0] + '_' + Date.now();
@@ -504,36 +520,40 @@ export const processXMLManual = functions.https.onCall(
         
         try {
           await storageService.saveJSON(jsonFileName, jsonPayload, tenantId);
-          logs.push(`💾 JSON COMPLETO SALVO EM: ${jsonFileName}`);
-          logs.push(`📥 ACESSE O ARQUIVO NO EMULATOR EM: Storage → ${tenantId ? `${tenantId}/` : ''}nfe-${modelo}/json-enviados/`);
         } catch (saveError) {
           logs.push(`⚠️ Erro ao salvar JSON: ${saveError instanceof Error ? saveError.message : String(saveError)}`);
         }
 
         // Enviar ao Avalara
-        logs.push(`🚀 CHAMA A API AVALARA...`);
         const apiEndpoint = credentials.environment === 'sandbox' 
           ? 'https://api-gateway.sandbox.avalarabrasil.com.br/taxcompliance/v2/fiscal/dfe'
           : 'https://api-gateway.avalarabrasil.com.br/taxcompliance/v2/fiscal/dfe';
         logs.push(`🔗 ENDPOINT DA API: ${apiEndpoint}`);
         logs.push(`🌍 AMBIENTE: ${credentials.environment.toUpperCase()}`);
-        logs.push(`📄 MÉTODO HTTP: POST`);
-        logs.push(`📨 HEADERS: Content-Type: application/json, Authorization: Bearer ***`);
         
         // ✅ MÁQUINA DE ESTADOS: Transicionar para SENT
         await StateManager.transitionState(tenantId, logId, 'SENT', 'XML enviado para Avalara');
-        await AuditLogger.logStateTransition(tenantId, request.auth.uid, logId, 'PROCESSING', 'SENT', 'XML enviado', request);
+        await AuditLogger.logStateTransition(tenantId, request.auth.uid, logId, 'PROCESSING', 'SENT', 'XML enviado', request, environment);
 
         const fiscalService = new AvalaraFiscalService(credentials);
         const integrationResponse = await fiscalService.sendFiscalDocument(jsonDocument as any);
-        logs.push(`✅ RESPONSE RECEBIDO`);
+        const integrationId = typeof integrationResponse === 'string'
+          ? integrationResponse
+          : integrationResponse?.id;
+        const integrationStatus = typeof integrationResponse === 'string'
+          ? undefined
+          : integrationResponse?.status;
+
         logs.push(`📊 HTTP STATUS: 200 OK`);
-        logs.push(`📊 RESPONSE BODY COMPLETO:\n${JSON.stringify(integrationResponse, null, 2)}`);
-        logs.push(`🆔 ID de Integração: ${integrationResponse.id}`);
-        logs.push(`📋 Status: ${integrationResponse.status}`);
+        logs.push(`🆔 ID de Integração: ${integrationId || 'N/A'}`);
+        if (integrationStatus) {
+          logs.push(`📋 Status: ${integrationStatus}`);
+        }
         
         // Salvar ID de Avalara no estado
-        await StateManager.setAvalaraId(tenantId, logId, integrationResponse.id);
+        if (integrationId) {
+          await StateManager.setAvalaraId(tenantId, logId, integrationId);
+        }
         
         // Salvar response também (usar mesmo padrão de path do JSON enviado)
         const responseSubfolder = `${modelo === '55' ? '55' : '57'}/json-enviados`;
@@ -543,21 +563,45 @@ export const processXMLManual = functions.https.onCall(
           
         try {
           await storageService.saveJSON(responseFileName, JSON.stringify(integrationResponse, null, 2), tenantId);
-          logs.push(`💾 Response salvo com sucesso em: ${responseFileName}`);
         } catch (saveError) {
           logs.push(`⚠️ Erro ao salvar Response: ${saveError instanceof Error ? saveError.message : String(saveError)}`);
         }
 
-        // ✅ CLOUD TASKS: Enfileirar polling assíncrono em vez de polling síncrono
-        if (integrationResponse.id) {
-          logs.push(`🔄 Enfileirando polling assíncrono com Cloud Tasks...`);
+        // Aguardar 10s antes de consultar o status (Avalara precisa de tempo para processar)
+        await new Promise((resolve) => setTimeout(resolve, 10000));
+
+        // Consultar status da integração via GET direto
+        let finalStatus: 'pending_polling' | 'confirmed' | 'rejected' = 'pending_polling';
+        let finalMessage = 'XML enviado com sucesso.';
+        let finalError: string | undefined;
+
+        if (integrationId) {
           try {
-            const taskId = await TaskQueueManager.enqueuePollingTask(tenantId, logId, modelo);
-            logs.push(`✅ Tarefa de polling enfileirada: ${taskId}`);
-            logs.push(`⏳ Documento continuará sendo processado em background...`);
-          } catch (queueError: any) {
-            logs.push(`⚠️ Aviso: Falha ao enfileirar polling assíncrono: ${queueError.message}`);
-            // Não falhar - apenas registrar aviso, pois XML foi enviado
+            const statusResponse = await fiscalService.getIntegrationStatus(integrationId);
+            const normalizedStatus = String(statusResponse.status || 'UNKNOWN').toUpperCase();
+            const httpStatus = statusResponse.httpStatus || 200;
+
+            logs.push(`📡 Status da integração: HTTP ${httpStatus} | ${normalizedStatus}`);
+            if (statusResponse.message && httpStatus !== 204) {
+              logs.push(`💬 Mensagem: ${statusResponse.message}`);
+            }
+
+            if (normalizedStatus === 'CONFIRMED' || normalizedStatus === 'APROVED') {
+              finalStatus = 'confirmed';
+              finalMessage = 'XML enviado e confirmado.';
+            } else if (normalizedStatus === 'REJECTED' || normalizedStatus === 'DENIED') {
+              finalStatus = 'rejected';
+              finalError = `Documento rejeitado: ${statusResponse.message || 'Sem detalhes'}`;
+              finalMessage = finalError;
+              logs.push(`❌ ${finalError}`);
+            } else {
+              finalStatus = 'pending_polling';
+              finalMessage = 'XML enviado com sucesso. Status ainda pendente — consulte manualmente para acompanhar.';
+            }
+          } catch (statusError: any) {
+            logs.push(`⚠️ Não foi possível consultar o status da integração: ${statusError.message || String(statusError)}`);
+            finalStatus = 'pending_polling';
+            finalMessage = 'XML enviado com sucesso, mas status não pôde ser consultado agora.';
           }
         }
 
@@ -568,16 +612,17 @@ export const processXMLManual = functions.https.onCall(
           xmlContent,
           modelo,
           {
-            integrationId: integrationResponse.id,
-            status: 'pending_polling',
-            avalaraId: integrationResponse.id
+            integrationId,
+            status: finalStatus,
+            avalaraId: integrationId
           }
         );
 
         // Atualizar log como sucesso (processamento completado com sucesso)
         await logManager.updateLog(tenantId, logId, {
-          status: 'success',  // ✅ Marcar como sucesso (não mais pending)
-          integrationId: integrationResponse.id,
+          status: finalStatus === 'rejected' ? 'failed' : 'success',
+          integrationId,
+          error: finalError,
           processLogs: logs,
           jsonFileName: jsonFileName || undefined,
           jsonData: jsonDocument,  // ✅ Gravar JSON processado no Firestore
@@ -587,10 +632,10 @@ export const processXMLManual = functions.https.onCall(
         logs.push(`✅ XML ENVIADO COM SUCESSO - INTEGRAÇÃO CONCLUÍDA`);
 
         return {
-          success: true,
-          integrationId: integrationResponse.id,
-          status: 'pending_polling',
-          message: 'XML enviado com sucesso. Polling assíncrono em progresso via Cloud Tasks.',
+          success: finalStatus !== 'rejected',
+          integrationId,
+          status: finalStatus,
+          message: finalMessage,
           logs,
           correlationId
         };
@@ -609,7 +654,7 @@ export const processXMLManual = functions.https.onCall(
         
         // ✅ MÁQUINA DE ESTADOS: Transicionar para FAILED
         await StateManager.transitionWithError(tenantId, logId, 'FAILED', errorMsg);
-        await AuditLogger.logStateTransition(tenantId, request.auth.uid, logId, 'PROCESSING', 'FAILED', errorMsg, request);
+        await AuditLogger.logStateTransition(tenantId, request.auth.uid, logId, 'PROCESSING', 'FAILED', errorMsg, request, environment);
         
         await logManager.updateLog(tenantId, logId, {
           status: 'failed',
@@ -786,10 +831,17 @@ export const reprocessIntegration = functions.https.onCall(
       }
 
       // Converter e enviar novamente
+      const taxCodeOverride = await getTenantTaxCodeOverride(data.tenantId, data.environment);
       const jsonDocument =
         log.modelo === '55'
-          ? await converter.convertNFe55(xmlContent)
-          : await converter.convertCTe57(xmlContent);
+          ? await converter.convertNFe55(xmlContent, {
+              environment: data.environment,
+              taxCodeOverride,
+            })
+          : await converter.convertCTe57(xmlContent, {
+              environment: data.environment,
+              taxCodeOverride,
+            });
 
       const cred = credDoc.data() as AvalaraCredentials;
       const fiscalService = new AvalaraFiscalService(cred);

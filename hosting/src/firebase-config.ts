@@ -10,8 +10,17 @@ import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
 import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 import { getStorage, connectStorageEmulator } from 'firebase/storage';
 
-// Configuração do Firebase
-// Em produção, usa valores hardcoded. Em dev, tenta env vars primeiro
+const useAnyEmulator = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATOR === 'true';
+const useAuthEmulator = useAnyEmulator && import.meta.env.VITE_USE_AUTH_EMULATOR === 'true';
+const useFunctionsEmulator = useAnyEmulator && import.meta.env.VITE_USE_FUNCTIONS_EMULATOR !== 'false';
+const useFirestoreEmulator = useAnyEmulator && import.meta.env.VITE_USE_FIRESTORE_EMULATOR === 'true';
+const useStorageEmulator = useAnyEmulator && import.meta.env.VITE_USE_STORAGE_EMULATOR === 'true';
+
+// Ambiente do app: 'qa' | 'production' (injetado em build via .env.qa / .env.production)
+export const appEnvironment: 'qa' | 'production' =
+  (import.meta.env.VITE_APP_ENV as 'qa' | 'production') || 'production';
+
+// Configuração do Firebase — valores injetados via variáveis de ambiente por ambiente
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyDUu1RGlGTsSEWk3EhZRXu42ub_wznFE2E',
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'integrador-xml.firebaseapp.com',
@@ -25,7 +34,7 @@ const firebaseConfig = {
 if (!firebaseConfig.projectId) {
   console.error('❌ Firebase projectId não configurado!');
 } else {
-  console.log('✅ Firebase inicializado:', firebaseConfig.projectId);
+  console.log(`✅ Firebase inicializado: ${firebaseConfig.projectId} [${appEnvironment.toUpperCase()}]`);
 }
 
 // Inicializar Firebase
@@ -38,17 +47,43 @@ export const storage = getStorage(app);
 export const functions = getFunctions(app, 'us-central1');
 
 // Conectar aos emuladores em desenvolvimento (opcional)
-// Descomente se estiver rodando: firebase emulators:start
-if (import.meta.env.DEV && import.meta.env.VITE_USE_EMULATOR === 'true') {
-  try {
-    console.log('🧪 Conectando aos emuladores locais...');
-    connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
-    connectFunctionsEmulator(functions, 'localhost', 5001);
-    connectFirestoreEmulator(firestore, 'localhost', 8080);
-    connectStorageEmulator(storage, 'localhost', 9199);
-    console.log('✅ Emuladores conectados com sucesso');
-  } catch (error) {
-    console.warn('⚠️ Erro ao conectar aos emuladores:', error instanceof Error ? error.message : String(error));
+if (useAnyEmulator) {
+  console.log('🧪 Configurando emuladores locais...');
+
+  if (useAuthEmulator) {
+    try {
+      connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
+      console.log('✅ Auth emulator conectado');
+    } catch (error) {
+      console.warn('⚠️ Erro ao conectar Auth emulator:', error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  if (useFunctionsEmulator) {
+    try {
+      connectFunctionsEmulator(functions, 'localhost', 5001);
+      console.log('✅ Functions emulator conectado');
+    } catch (error) {
+      console.warn('⚠️ Erro ao conectar Functions emulator:', error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  if (useFirestoreEmulator) {
+    try {
+      connectFirestoreEmulator(firestore, 'localhost', 8080);
+      console.log('✅ Firestore emulator conectado');
+    } catch (error) {
+      console.warn('⚠️ Erro ao conectar Firestore emulator:', error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  if (useStorageEmulator) {
+    try {
+      connectStorageEmulator(storage, 'localhost', 9199);
+      console.log('✅ Storage emulator conectado');
+    } catch (error) {
+      console.warn('⚠️ Erro ao conectar Storage emulator:', error instanceof Error ? error.message : String(error));
+    }
   }
 }
 

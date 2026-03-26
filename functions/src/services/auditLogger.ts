@@ -33,6 +33,35 @@ function getDb() {
   return admin.firestore();
 }
 
+function removeUndefinedRecursive(value: any): any {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (value === null) {
+    return null;
+  }
+
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => removeUndefinedRecursive(item))
+      .filter((item) => item !== undefined);
+  }
+
+  if (typeof value === 'object') {
+    const cleaned: Record<string, any> = {};
+    for (const [key, nestedValue] of Object.entries(value)) {
+      const normalized = removeUndefinedRecursive(nestedValue);
+      if (normalized !== undefined) {
+        cleaned[key] = normalized;
+      }
+    }
+    return cleaned;
+  }
+
+  return value;
+}
+
 export class AuditLogger {
   /**
    * Registra um evento de auditoria
@@ -46,20 +75,24 @@ export class AuditLogger {
     environment?: 'sandbox' | 'production'
   ): Promise<void> {
     try {
+      const cleanDetails = removeUndefinedRecursive(details);
+      const ipAddress = request?.rawRequest?.headers?.['x-forwarded-for'] ||
+        request?.rawRequest?.connection?.remoteAddress ||
+        (request?.headers?.['x-forwarded-for'] as string) ||
+        'unknown';
+      const userAgent = request?.rawRequest?.headers?.['user-agent'] ||
+        (request?.headers?.['user-agent'] as string) ||
+        'unknown';
+
       const auditEntry: AuditLog = {
         action,
         timestamp: admin.firestore.Timestamp.now(),
         userId,
-        tenantId,
-        environment,
-        details,
-        ipAddress: request?.rawRequest?.headers?.['x-forwarded-for'] || 
-                  request?.rawRequest?.connection?.remoteAddress ||
-                  (request?.headers?.['x-forwarded-for'] as string) ||
-                  'unknown',
-        userAgent: request?.rawRequest?.headers?.['user-agent'] || 
-                  (request?.headers?.['user-agent'] as string) ||
-                  'unknown'
+        details: cleanDetails,
+        ...(tenantId ? { tenantId } : {}),
+        ...(environment ? { environment } : {}),
+        ...(ipAddress ? { ipAddress } : {}),
+        ...(userAgent ? { userAgent } : {})
       };
 
       // Salvar em auditLogs da root (admin-only)
@@ -325,7 +358,8 @@ export class AuditLogger {
     fromState: string,
     toState: string,
     message?: string,
-    request?: any
+    request?: any,
+    environment?: 'sandbox' | 'production'
   ): Promise<void> {
     await this.log(
       'STATE_TRANSITION',
@@ -338,7 +372,8 @@ export class AuditLogger {
         stateFlow: `${fromState} → ${toState}`
       },
       request,
-      tenantId
+      tenantId,
+      environment
     );
   }
 }

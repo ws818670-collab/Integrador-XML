@@ -11,11 +11,39 @@ export function LogDetail() {
   const { integrationLogs, selectedLogId } = useLogs();
   const [activeTab, setActiveTab] = useState<DetailTab>('info');
   const [copyJsonStatus, setCopyJsonStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [downloadJsonStatus, setDownloadJsonStatus] = useState<'idle' | 'success' | 'error'>('idle');
 
   const selectedLog = integrationLogs?.find(log => log.id === selectedLogId);
 
+  const shouldHideLogLine = (line: string) => {
+    const text = (line || '').trim();
+
+    const hiddenStarts = [
+      '🧩 CorrelationId:',
+      '✅ XML lido do Storage',
+      '📋 XML (primeiros 300 chars):',
+      '✅ Validação rápida (size/format): OK',
+      '🔐 Hash de idempotência:',
+      '🔄 CONVERTENDO XML → JSON',
+      '📊 TAMANHO DO JSON:',
+      '📝 JSON completo disponível no Storage',
+      '💾 JSON COMPLETO SALVO EM:',
+      '📥 ACESSE O ARQUIVO NO EMULATOR EM:',
+      '🚀 CHAMA A API AVALARA...',
+      '📄 MÉTODO HTTP: POST',
+      '📨 HEADERS: Content-Type: application/json, Authorization: Bearer ***',
+      '✅ RESPONSE RECEBIDO',
+      '💾 Response salvo com sucesso em:',
+    ];
+
+    return hiddenStarts.some((prefix) => text.startsWith(prefix));
+  };
+
+  const visibleProcessLogs = (selectedLog?.processLogs || []).filter((line) => !shouldHideLogLine(line));
+
   useEffect(() => {
     setCopyJsonStatus('idle');
+    setDownloadJsonStatus('idle');
   }, [selectedLogId, activeTab]);
 
   const handleCopyJson = async () => {
@@ -50,6 +78,35 @@ export function LogDetail() {
     }
 
     setTimeout(() => setCopyJsonStatus('idle'), 2000);
+  };
+
+  const handleDownloadJson = () => {
+    if (!selectedLog?.jsonData) return;
+
+    try {
+      const jsonText = JSON.stringify(selectedLog.jsonData, null, 2);
+      const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+
+      const fileName = selectedLog.jsonFileName
+        ? selectedLog.jsonFileName.split('/').pop() || `${selectedLog.id}.json`
+        : `log-${selectedLog.id}.json`;
+
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = fileName.endsWith('.json') ? fileName : `${fileName}.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+
+      URL.revokeObjectURL(url);
+      setDownloadJsonStatus('success');
+    } catch (error) {
+      console.error('[LogDetail] Erro ao baixar JSON:', error);
+      setDownloadJsonStatus('error');
+    }
+
+    setTimeout(() => setDownloadJsonStatus('idle'), 2000);
   };
 
   if (!selectedLogId || !selectedLog) {
@@ -227,6 +284,30 @@ export function LogDetail() {
                 {copyJsonStatus === 'error' && (
                   <span style={{ fontSize: '12px', color: '#dc2626', fontWeight: 600 }}>Erro ao copiar</span>
                 )}
+                {downloadJsonStatus === 'success' && (
+                  <span style={{ fontSize: '12px', color: '#16a34a', fontWeight: 600 }}>Download iniciado</span>
+                )}
+                {downloadJsonStatus === 'error' && (
+                  <span style={{ fontSize: '12px', color: '#dc2626', fontWeight: 600 }}>Erro no download</span>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleDownloadJson}
+                  disabled={!selectedLog.jsonData}
+                  style={{
+                    border: '1px solid #dbe3f0',
+                    backgroundColor: selectedLog.jsonData ? '#f8fbff' : '#f3f4f6',
+                    color: selectedLog.jsonData ? '#1d4ed8' : '#9ca3af',
+                    borderRadius: '6px',
+                    padding: '6px 10px',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: selectedLog.jsonData ? 'pointer' : 'not-allowed',
+                  }}
+                >
+                  ⬇️ Download JSON
+                </button>
 
                 <button
                   type="button"
@@ -281,9 +362,9 @@ export function LogDetail() {
             borderRadius: '8px',
           }}>
             <h4 style={{ margin: '0 0 12px 0', fontSize: '13px', fontWeight: '600', color: '#0f172a' }}>
-              Logs de Processamento ({selectedLog.processLogs?.length || 0})
+              Logs de Processamento ({visibleProcessLogs.length})
             </h4>
-            {selectedLog.processLogs && selectedLog.processLogs.length > 0 ? (
+            {visibleProcessLogs.length > 0 ? (
               <div style={{
                 maxHeight: '100%',
                 overflow: 'auto',
@@ -292,13 +373,13 @@ export function LogDetail() {
                 padding: '8px',
                 border: '1px solid #e5e7eb',
               }}>
-                {selectedLog.processLogs.map((logEntry: string, idx: number) => (
+                {visibleProcessLogs.map((logEntry: string, idx: number) => (
                   <div key={idx} style={{
                     fontSize: '12px',
                     color: '#475569',
                     fontFamily: 'monospace',
                     padding: '4px 0',
-                    borderBottom: idx < selectedLog.processLogs!.length - 1 ? '1px solid #e5e7eb' : 'none',
+                    borderBottom: idx < visibleProcessLogs.length - 1 ? '1px solid #e5e7eb' : 'none',
                   }}>
                     {logEntry}
                   </div>

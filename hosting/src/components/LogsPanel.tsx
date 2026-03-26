@@ -33,6 +33,13 @@ export function LogsPanel({ logs }: LogsPanelProps) {
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
 
+  const shouldHideLogLine = (line: string) => {
+    const text = (line || '').trim();
+    const hiddenStarts: string[] = [];
+
+    return hiddenStarts.some((prefix) => text.startsWith(prefix));
+  };
+
   const getStatusIcon = (status: Log['status']) => {
     switch (status) {
       case 'success':
@@ -181,8 +188,9 @@ export function LogsPanel({ logs }: LogsPanelProps) {
         lines.push(`Erro: ${log.error}`);
       }
       if (logsViewMode === 'technical' && log.processLogs?.length) {
+        const visibleProcessLogs = log.processLogs.filter((entry) => !shouldHideLogLine(entry));
         lines.push('Logs tecnicos:');
-        log.processLogs.forEach((entry) => lines.push(`  - ${entry}`));
+        visibleProcessLogs.forEach((entry) => lines.push(`  - ${entry}`));
       }
       lines.push('');
     });
@@ -470,6 +478,9 @@ export function LogsPanel({ logs }: LogsPanelProps) {
                   {logsViewMode === 'technical' && expandedLogId === log.id && (
                     <tr>
                       <td colSpan={5}>
+                        {(() => {
+                          const visibleProcessLogs = (log.processLogs || []).filter((entry) => !shouldHideLogLine(entry));
+                          return (
                         <div
                           style={{
                             background: '#0f172a',
@@ -480,7 +491,7 @@ export function LogsPanel({ logs }: LogsPanelProps) {
                           }}
                         >
                           <div style={{ marginBottom: '8px', fontWeight: 600 }}>📋 Logs do Processo</div>
-                          {log.processLogs && log.processLogs.length > 0 ? (
+                          {visibleProcessLogs.length > 0 ? (
                             <pre
                               style={{
                                 whiteSpace: 'pre-wrap',
@@ -489,7 +500,7 @@ export function LogsPanel({ logs }: LogsPanelProps) {
                                 margin: 0
                               }}
                             >
-                              {log.processLogs.join('\n')}
+                              {visibleProcessLogs.join('\n')}
                             </pre>
                           ) : (
                             <div style={{ fontSize: '12px', opacity: 0.8 }}>
@@ -502,6 +513,8 @@ export function LogsPanel({ logs }: LogsPanelProps) {
                             </div>
                           )}
                         </div>
+                          );
+                        })()}
                       </td>
                     </tr>
                   )}

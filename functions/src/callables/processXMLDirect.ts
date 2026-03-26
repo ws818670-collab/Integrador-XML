@@ -15,6 +15,7 @@ import { AuditLogger } from '../services/auditLogger';
 import { StateManager } from '../services/stateManager';
 import TaskQueueManager from '../services/taskQueueManager';
 import { XMLValidator } from '../services/xmlValidator';
+import { getTenantTaxCodeOverride } from '../services/tenantTaxCodeService';
 
 const db = admin.firestore();
 const converter = new XMLToJsonConverter();
@@ -81,9 +82,9 @@ export const processXMLDirect = functions.https.onCall(async (request) => {
 
     const idempotency = await IdempotencyManager.checkIdempotency(tenantId, hash);
     if (idempotency.found && idempotency.data) {
-      logs.push(`♻️  XML já processado anteriormente (idempotente)`);
-      logs.push(`⏰ Processado em: ${idempotency.data.createdAt.toDate().toISOString()}`);
-      logs.push(`📊 Tentativas de reprocessamento: ${idempotency.data.retryCount}`);
+      logs.push(`♻️  XML já processado anteriormente`);
+      logs.push(`⏰ Último processamento em: ${idempotency.data.createdAt.toDate().toISOString()}`);
+      logs.push(`🔁 Reprocessando documento com fluxo completo...`);
 
       // Increment retry count
       await IdempotencyManager.incrementRetryCount(tenantId, hash);
@@ -96,27 +97,6 @@ export const processXMLDirect = functions.https.onCall(async (request) => {
         hash,
         idempotency.data.status
       );
-
-      // Return previous result
-      if (idempotency.data.status === 'success') {
-        // ✅ MÁQUINA DE ESTADOS: Registrar tentativa idempotente (sem criar novo estado)
-        // Apenas log, pois o XML já foi processado
-        logs.push(`✅ Resultado idempotente retornado`);
-        
-        return {
-          success: true,
-          isIdempotent: true,
-          integrationId: idempotency.data.result?.integrationId || idempotency.data.result,
-          logs,
-          json: idempotency.data.result?.json || {}
-        };
-      } else {
-        throw new functions.https.HttpsError(
-          'internal',
-          `XML já foi processado anteriormente com erro: ${idempotency.data.error}`,
-          { logs, isIdempotent: true }
-        );
-      }
     }
 
     // Criar log no início
@@ -218,11 +198,29 @@ export const processXMLDirect = functions.https.onCall(async (request) => {
     if (clientName || clientId) {
       logs.push(`🏛️ Cliente: ${clientName || clientId}`);
     }
+    const taxCodeOverride = await getTenantTaxCodeOverride(tenantId, environment);
+    if (taxCodeOverride?.codigoEmpresa || taxCodeOverride?.codigoContribuinte) {
+      logs.push(
+        `🏷️ Parametrizacao ativa (${environment.toUpperCase()}): ` +
+        `empresa=${taxCodeOverride.codigoEmpresa || '-'} | contribuinte=${taxCodeOverride.codigoContribuinte || '-'}`
+      );
+    }
     logs.push(`🔍 CLIENTE PARAMS: clientName="${clientName}", clientId="${clientId}"`);
     
     const jsonDocument = modelo === '55' 
-      ? await converter.convertNFe55(xmlContent, { clientName, clientId })
-      : await converter.convertCTe57(xmlContent, { operacao, clientName, clientId });
+      ? await converter.convertNFe55(xmlContent, {
+          clientName,
+          clientId,
+          environment,
+          taxCodeOverride,
+        })
+      : await converter.convertCTe57(xmlContent, {
+          operacao,
+          clientName,
+          clientId,
+          environment,
+          taxCodeOverride,
+        });
 
     logs.push(`✅ JSON convertido`);
     const docBefore = (jsonDocument as any);
@@ -339,15 +337,58 @@ export const processXMLDirect = functions.https.onCall(async (request) => {
     // ✅ Armazenar avalaraId no State para polling assíncrono
     await StateManager.setAvalaraId(tenantId, logId, avalaraId);
 
-    // ✅ CLOUD TASKS: Enfileirar polling assíncrono com retry exponencial
-    logs.push(`🔄 Enfileirando polling assíncrono com Cloud Tasks...`);
+    // Aguardar 10s antes de consultar o status (Avalara precisa de tempo para processar)
+    await new Promise((resolve) => setTimeout(resolve, 10000));
+
+    // Consultar status da integração via GET direto
+    let finalStatus: 'pending_polling' | 'confirmed' | 'rejected' = 'pending_polling';
+    let finalMessage = 'XML enviado com sucesso.';
+
     try {
-      const taskId = await TaskQueueManager.enqueuePollingTask(tenantId, logId, modelo);
-      logs.push(`✅ Tarefa de polling enfileirada: ${taskId}`);
-      logs.push(`⏳ O documento continuará sendo processado em background...`);
-    } catch (queueError: any) {
-      logs.push(`⚠️  Aviso: Falha ao enfileirar polling: ${queueError.message}`);
-      // Não falhar - apenas registrar aviso, pois XML foi enviado
+      const pollingEndpoint = environment === 'sandbox'
+        ? `https://api-taxcompliance.sandbox.avalarabrasil.com.br/v2/integration/${avalaraId}`
+        : `https://api-taxcompliance.avalarabrasil.com.br/v2/integration/${avalaraId}`;
+      const statusResponse = await axios.get(pollingEndpoint, {
+        validateStatus: (status) => (status >= 200 && status < 300) || status === 204,
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+
+      if (statusResponse.status === 204 || !statusResponse.data) {
+        finalStatus = 'pending_polling';
+        finalMessage = 'XML enviado com sucesso. Status ainda pendente — consulte manualmente para acompanhar.';
+        logs.push('📡 Status da integração: HTTP 204 | PENDING');
+      } else {
+        const effectiveHttpStatus = Number(statusResponse.data?.httpStatusCode || statusResponse.status || 200);
+        const normalizedStatus = String(
+          statusResponse.data?.status
+          || statusResponse.data?.integrationStatus
+          || (effectiveHttpStatus >= 400 ? 'REJECTED' : 'CONFIRMED')
+        ).toUpperCase();
+        const details = statusResponse.data?.message
+          || statusResponse.data?.result?.title
+          || (statusResponse.data?.result?.errors ? JSON.stringify(statusResponse.data.result.errors) : undefined);
+
+        logs.push(`📡 Status da integração: HTTP ${effectiveHttpStatus} | ${normalizedStatus}`);
+        if (details && effectiveHttpStatus !== 204) {
+          logs.push(`💬 Mensagem: ${details}`);
+        }
+
+        if (normalizedStatus === 'CONFIRMED' || normalizedStatus === 'APROVED') {
+          finalStatus = 'confirmed';
+          finalMessage = 'XML enviado e confirmado.';
+        } else if (normalizedStatus === 'REJECTED' || normalizedStatus === 'DENIED') {
+          finalStatus = 'rejected';
+          finalMessage = `Documento rejeitado: ${details || 'Sem detalhes'}`;
+          logs.push(`❌ ${finalMessage}`);
+        } else {
+          finalStatus = 'pending_polling';
+          finalMessage = 'XML enviado com sucesso. Status ainda pendente — consulte manualmente para acompanhar.';
+        }
+      }
+    } catch (statusError: any) {
+      logs.push(`⚠️ Não foi possível consultar o status da integração: ${statusError.message || String(statusError)}`);
+      finalStatus = 'pending_polling';
+      finalMessage = 'XML enviado com sucesso, mas status não pôde ser consultado agora.';
     }
 
     // ✅ IDEMPOTÊNCIA: Salvar resultado para futuras tentativas
@@ -358,10 +399,10 @@ export const processXMLDirect = functions.https.onCall(async (request) => {
     });
 
     return {
-      success: true,
+      success: finalStatus !== 'rejected',
       integrationId: avalaraId,
-      status: 'pending_polling',
-      message: 'XML enviado com sucesso. Polling assíncrono em progresso via Cloud Tasks.',
+      status: finalStatus,
+      message: finalMessage,
       logs,
       json: jsonDocument,
       correlationId

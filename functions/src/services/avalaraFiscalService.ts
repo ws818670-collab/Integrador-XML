@@ -12,12 +12,13 @@ interface IntegrationResponse {
   id: string;
   status: string;
   message?: string;
+  httpStatus?: number;
 }
 
 const SANDBOX_API_URL = 'https://api-gateway.sandbox.avalarabrasil.com.br/taxcompliance/v2/fiscal/dfe';
 const PROD_API_URL = 'https://api-gateway.avalarabrasil.com.br/taxcompliance/v2/fiscal/dfe';
 
-const SANDBOX_INTEGRATION_URL = 'https://api-taxcompliance.avalarabrasil.com.br/v2/integration';
+const SANDBOX_INTEGRATION_URL = 'https://api-taxcompliance.sandbox.avalarabrasil.com.br/v2/integration';
 const PROD_INTEGRATION_URL = 'https://api-taxcompliance.avalarabrasil.com.br/v2/integration';
 
 export class AvalaraFiscalService {
@@ -75,6 +76,7 @@ export class AvalaraFiscalService {
       const response = await this.axiosInstance.get<IntegrationResponse>(
         url,
         {
+          validateStatus: (status) => (status >= 200 && status < 300) || status === 204,
           headers: {
             Authorization: `Bearer ${accessToken}`,
             'Content-Type': 'application/json'
@@ -82,10 +84,41 @@ export class AvalaraFiscalService {
         }
       );
 
-      return response.data;
+      if (response.status === 204 || !response.data) {
+        return {
+          id: integrationId,
+          status: 'pending',
+          httpStatus: 204
+        };
+      }
+
+      const data = (response.data || {}) as any;
+      const effectiveHttpStatus = Number(data?.httpStatusCode || response.status || 200);
+      const normalizedStatus = data?.status
+        || data?.integrationStatus
+        || (effectiveHttpStatus >= 400 ? 'REJECTED' : 'CONFIRMED');
+
+      // Extrair mensagem de erro de result.errors (campo específico) ou title como fallback
+      let message: string | undefined;
+      const errors = data?.result?.errors;
+      if (errors && typeof errors === 'object' && Object.keys(errors).length > 0) {
+        message = Object.entries(errors)
+          .map(([field, msgs]) => `${field}: ${Array.isArray(msgs) ? msgs.join('; ') : String(msgs)}`)
+          .join(' | ');
+      } else {
+        message = data?.result?.title || data?.message;
+      }
+
+      return {
+        ...data,
+        id: data?.id || data?.ticket || integrationId,
+        status: String(normalizedStatus),
+        message,
+        httpStatus: effectiveHttpStatus
+      };
     } catch (error) {
       const errorMsg = axios.isAxiosError(error)
-        ? `Erro ao consultar status: ${error.response?.status} - ${error.response?.data}`
+        ? `Erro ao consultar status: ${error.response?.status || 'sem-status'} - ${typeof error.response?.data === 'string' ? error.response?.data : JSON.stringify(error.response?.data || error.message)}`
         : `Erro ao consultar status: ${error}`;
       throw new Error(errorMsg);
     }
@@ -101,9 +134,10 @@ export class AvalaraFiscalService {
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
         lastResponse = await this.getIntegrationStatus(integrationId);
+        const normalizedStatus = (lastResponse.status || '').toLowerCase();
 
         // Se status está pronto ou final, retorna
-        if (lastResponse.status && !['pending', 'processing'].includes(lastResponse.status)) {
+        if (normalizedStatus && !['pending', 'processing'].includes(normalizedStatus)) {
           return lastResponse;
         }
 
@@ -114,8 +148,15 @@ export class AvalaraFiscalService {
           await new Promise((resolve) => setTimeout(resolve, delayMs));
         }
       } catch (error) {
+        const axiosError = error as any;
+        const statusCode = axiosError?.response?.status as number | undefined;
+        const transient = !statusCode || statusCode === 408 || statusCode === 429 || statusCode >= 500;
+
         console.error(`Erro no polling (tentativa ${attempt}): ${error}`);
-        if (attempt === maxAttempts) throw error;
+        if (!transient || attempt === maxAttempts) {
+          throw error;
+        }
+
         await new Promise((resolve) => setTimeout(resolve, delayMs));
       }
     }

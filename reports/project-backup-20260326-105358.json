@@ -1,0 +1,3441 @@
+{
+    "generatedAt":  "2026-03-26T13:54:07.8845302Z",
+    "workspaceRoot":  "C:\\Projetos e Desenvolvimentos\\Integrador-XML",
+    "gitBranch":  "main",
+    "fileCount":  566,
+    "files":  [
+                  {
+                      "path":  "env",
+                      "size":  802,
+                      "lastWriteTimeUtc":  "2026-03-08T15:54:37.4443535Z",
+                      "sha256":  "167F5ED4587EA7BFB5FDF94F8D1B25356B37BA533EBE89A9613296D1315E2551"
+                  },
+                  {
+                      "path":  "env.sample",
+                      "size":  659,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8218774Z",
+                      "sha256":  "2F441414AD41F73589A0FC45504AEB449956D74E4177428CE3B8FE2E05556F89"
+                  },
+                  {
+                      "path":  "35260244737358000258550020000001001513182993-procNFe-convertido.json",
+                      "size":  372386,
+                      "lastWriteTimeUtc":  "2026-03-19T01:11:27.7844898Z",
+                      "sha256":  "3120D2E65C670ADD0D36A0B2A7AB756127A2D83278FA16770AEAE6C506658C43"
+                  },
+                  {
+                      "path":  "35260244737358000258550020000001001513182993-procNFe.xml",
+                      "size":  136025,
+                      "lastWriteTimeUtc":  "2026-03-07T22:39:08.7041093Z",
+                      "sha256":  "7ED672475C710B775CEDFF01732AA3B3C9E81923937FBBB0A5EE2B6974DECEA9"
+                  },
+                  {
+                      "path":  "account service key.json",
+                      "size":  2382,
+                      "lastWriteTimeUtc":  "2026-03-06T21:01:05.9853365Z",
+                      "sha256":  "901521EB5694B2CBC08C7507E5918597BC35E09938F070ED34545A2455FA77F7"
+                  },
+                  {
+                      "path":  "ANALISE-TECNICA-LOGIN-AUTOMATICO.md",
+                      "size":  10298,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8238727Z",
+                      "sha256":  "FEE8D5AFD0540F4E38A3C8B667002A19DEC1441EAB0E7430B067B52A4109D6BD"
+                  },
+                  {
+                      "path":  "ANTES-DEPOIS-VISUAL.md",
+                      "size":  19647,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8238727Z",
+                      "sha256":  "6DA91543D88A12ED26B08FD4D17F282BD7826EFB0BCBCDCA662D966B6D3C66EF"
+                  },
+                  {
+                      "path":  "APRESENTACAO-ESCOPO.md",
+                      "size":  10390,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8248767Z",
+                      "sha256":  "E62BDFA5C978FDD3675664280344AB084040896D4AF747E127C086AA2E45FF12"
+                  },
+                  {
+                      "path":  "APRESENTACAO-PRECIFICACAO.md",
+                      "size":  15041,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8248767Z",
+                      "sha256":  "43DA35C609C96DD0D974DD6DFA1854ED815E36FAB1A091AB6F7F8F5FE843609E"
+                  },
+                  {
+                      "path":  "Apresentação-Escopo-Interação XML.pptx",
+                      "size":  212666,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8319125Z",
+                      "sha256":  "533BB11D723ECEE53A27332B8E1BACA2B842A2FF3D12DE29D3E0853A6C8421C7"
+                  },
+                  {
+                      "path":  "ARQUITETURA-LOGIN-AUTOMATICO.md",
+                      "size":  30321,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8258734Z",
+                      "sha256":  "719B0E5EB2D6571A33B4F6293778B472287E38B93EE09150F97B7CDEAE9B3BD3"
+                  },
+                  {
+                      "path":  "ARQUITETURA-PLUGIN-SYSTEM.md",
+                      "size":  17604,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8258734Z",
+                      "sha256":  "81BF48E9AFF92275128DA05911C802BF713CE8BBFFBB703D9B2C595ADA969247"
+                  },
+                  {
+                      "path":  "ARQUIVOS-CRIADOS-P2.md",
+                      "size":  3563,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8268718Z",
+                      "sha256":  "FA46D6F4D25292DCAC51C1C070391E9E04C14CEEBF17854BE1C08CD335AE2662"
+                  },
+                  {
+                      "path":  "AUDITORIA-IMPLEMENTACAO.md",
+                      "size":  7937,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8278730Z",
+                      "sha256":  "F7FD9CF9D9407C00BEE174599808D7DC32285D272A58D5C8427760A02380CFC9"
+                  },
+                  {
+                      "path":  "AUTH-SETUP.md",
+                      "size":  6577,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8278730Z",
+                      "sha256":  "0E81EDA7B919BF031BFCD23E06D448427E6747FE5BACCEB044EFA073F7EF8EC7"
+                  },
+                  {
+                      "path":  "auto-link-users-to-tenants.js",
+                      "size":  3218,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8758727Z",
+                      "sha256":  "EB59744755E59B337F1BD9056DA3EFA60BA1A9E2D386D51C92272DEB25183451"
+                  },
+                  {
+                      "path":  "AVALIACAO-SEGURANCA.md",
+                      "size":  13564,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8288749Z",
+                      "sha256":  "F48071A1209014B747BC6BBAA1E03849EAD2781DD0A6FD96FF5A6EA293BF8CA9"
+                  },
+                  {
+                      "path":  "CADASTROS.xlsx",
+                      "size":  17870,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8328707Z",
+                      "sha256":  "5CE4A51F12CFD188C159C54B363EF3E03BC36CDC044C613DA5905F8D67E054A3"
+                  },
+                  {
+                      "path":  "check-elera-excel.js",
+                      "size":  1590,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8769119Z",
+                      "sha256":  "16943318E5E50C9F3193A4D47B4CBF8F2F8BA2A5964DE7E776035E4C2EF2E64F"
+                  },
+                  {
+                      "path":  "check-logs.js",
+                      "size":  1505,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8769119Z",
+                      "sha256":  "A3D4F41CEAF42B2602EEF942C06C61B889C8E884435BD70463A3D8B2487EB90F"
+                  },
+                  {
+                      "path":  "check-orphan-users.js",
+                      "size":  3847,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8769119Z",
+                      "sha256":  "72B247B195A70F6E09FA3BFF387C38F02D97E7C97A9E3B01CCD1DCDAA700FC92"
+                  },
+                  {
+                      "path":  "check-today-logs-by-tenant.js",
+                      "size":  2859,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8778720Z",
+                      "sha256":  "3734AD787CE06D25D60E9A3CAE38F25EB9262469AB9E0A0260990CFA6605D5D5"
+                  },
+                  {
+                      "path":  "CHECK-UPLOAD.sh",
+                      "size":  4862,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8328707Z",
+                      "sha256":  "9FF990093BD8CE4BEB6483DCE3CD6B46916B54324FD8BECDB199591F758083B9"
+                  },
+                  {
+                      "path":  "CHECKLIST-DEPLOY-MODELOS.md",
+                      "size":  8570,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8328707Z",
+                      "sha256":  "5D0EA983E1E3812B33FBAFA83B0AB8FCA8174F76609183082654DACFB60F3CA2"
+                  },
+                  {
+                      "path":  "CHECKLIST-FLUXO-ETAPAS.md",
+                      "size":  8040,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8338705Z",
+                      "sha256":  "FB1AC4ED8174CB75BC70B57E36D6CB62CE52511513E7E722E09FFC40335E395F"
+                  },
+                  {
+                      "path":  "CHECKLIST-IMPLEMENTACAO.md",
+                      "size":  7735,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8338705Z",
+                      "sha256":  "8DBD73D139D49E8B5A3A50B8C0DF47A94353C208E7C754BA6D28832AD7FF3650"
+                  },
+                  {
+                      "path":  "CHECKLIST-SEGURANCA-COMPLETO.md",
+                      "size":  16620,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8348717Z",
+                      "sha256":  "D8344911214D7C0CDB3B20F941C356E189547563BF9C8370E256F6F90B226425"
+                  },
+                  {
+                      "path":  "clear-logs.js",
+                      "size":  1688,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8778720Z",
+                      "sha256":  "A8800CA3BF7A995DDB8B16B619C8CCE4E15BE285BF3614D412AA42BE4ED5B8F6"
+                  },
+                  {
+                      "path":  "COMECE-AQUI-FEVEREIRO-2026.md",
+                      "size":  4158,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8348717Z",
+                      "sha256":  "7DF1C85F94300A5F8FC0DF6D7514FF05B38EA9F88CE2298CFDF6F9821EEE2E02"
+                  },
+                  {
+                      "path":  "COMECE-AQUI.md",
+                      "size":  6699,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8358717Z",
+                      "sha256":  "A4C6A35527B1D05754E102D341D719880233B92A9467DAB26DC718090BE4E9BB"
+                  },
+                  {
+                      "path":  "COMO-CRIAR-TENANTS.md",
+                      "size":  3879,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8358717Z",
+                      "sha256":  "8254928A6D9C0C6DD08157E748794CBFCBBAACFAB686B07C4CA8D1347055C844"
+                  },
+                  {
+                      "path":  "CONCLUSAO-FINAL.md",
+                      "size":  7649,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8368727Z",
+                      "sha256":  "13D37670D1C7D0941ACAD48FA1B21E747BF2BF2A011F49AB297FF9B8FDA7BFD4"
+                  },
+                  {
+                      "path":  "CONCLUSAO-FIX-LOGIN.md",
+                      "size":  7211,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8368727Z",
+                      "sha256":  "42859C7838F194D672C0EC2D684444041F96B487CA33A412C966AAB05B833807"
+                  },
+                  {
+                      "path":  "CONFIGURACAO-MODELOS-POR-CLIENTE.md",
+                      "size":  6311,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8378728Z",
+                      "sha256":  "D57FABE61E1DA78B757FB907EAA624052B9B01BC5555A9E2113C8EFD1CC7B890"
+                  },
+                  {
+                      "path":  "configure-all-permissions.bat",
+                      "size":  648,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8778720Z",
+                      "sha256":  "18AD3D3BDC75F1994D06FDE728F0390F64B9DD14676E61455E7A16ED6DF1C429"
+                  },
+                  {
+                      "path":  "converter-xml-correto.js",
+                      "size":  1195,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8788720Z",
+                      "sha256":  "56F5AFB512E0ED9AFE9193E1CE92B1E5ABC53332411FD6A14A282E0518C1EECF"
+                  },
+                  {
+                      "path":  "converter-xml-novo.js",
+                      "size":  1341,
+                      "lastWriteTimeUtc":  "2026-03-19T00:55:50.8856145Z",
+                      "sha256":  "F18AB4E11ECF6E6B8288A6BA94774634C4799279B14EBF400F49C3B95096AE52"
+                  },
+                  {
+                      "path":  "converter-xml.js",
+                      "size":  3944,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8788720Z",
+                      "sha256":  "AB421332F97782A78A0093F3EF32A6BA5C9D6268AF1F707E19FB0D8956775604"
+                  },
+                  {
+                      "path":  "CORRECAO-LOGIN-AUTOMATICO.md",
+                      "size":  4992,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8378728Z",
+                      "sha256":  "7E00736F8F1CDEE2DD448EB0E8A96C05E4714A210537353EC4FF8C5EA827E6A5"
+                  },
+                  {
+                      "path":  "create-admin-user.js",
+                      "size":  5526,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8788720Z",
+                      "sha256":  "DB075140253F40B9E25D6D6AAA37797A31B15459697E2466A2D7FBC146C826FB"
+                  },
+                  {
+                      "path":  "create-indexes.js",
+                      "size":  1820,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8798714Z",
+                      "sha256":  "A305FD5DC3379CC60E50C7788B96D9862436A6BCDF3435EA52506AD14D1ABC3A"
+                  },
+                  {
+                      "path":  "create-tenant-helper.js",
+                      "size":  3381,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8798714Z",
+                      "sha256":  "9507EBE95D1404DA6A66BFAF4C7E0A031158B2F7531F5E33C95CE6E9C0CE921B"
+                  },
+                  {
+                      "path":  "CREDENCIAIS-FIREBASE-WEB.md",
+                      "size":  1266,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8388718Z",
+                      "sha256":  "5D9F7C8C03F176132097AED56171FD5B4E5FC3E73160B92CDEC5A3028C30D7A3"
+                  },
+                  {
+                      "path":  "DADOS CTE - ELERA.xlsx",
+                      "size":  23563,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8398730Z",
+                      "sha256":  "CD0604B2185D8E8048AADF8A8357846179997ABD4F985E8A68CCEDBB9902C3C0"
+                  },
+                  {
+                      "path":  "DATA-STRUCTURE.md",
+                      "size":  9657,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8398730Z",
+                      "sha256":  "F7FDD358B1D0F42F9D72B037086239BB21775F04A0E2CB4174221E02B3AA4A35"
+                  },
+                  {
+                      "path":  "delete-orphan-users.js",
+                      "size":  2616,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8798714Z",
+                      "sha256":  "22F617C19D3C881ED7C473BE392A951C674A8AD13C9863B0E8FD85BEECEBF62A"
+                  },
+                  {
+                      "path":  "delete-specific-user.js",
+                      "size":  890,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8808703Z",
+                      "sha256":  "252C574BD19BD1D25955A74DF070D544FBB8277A098FA7030FBC838651F556BB"
+                  },
+                  {
+                      "path":  "delete-tenant-credentials.js",
+                      "size":  2692,
+                      "lastWriteTimeUtc":  "2026-03-08T15:54:37.4473531Z",
+                      "sha256":  "829BEEEA9569460E8E9EBE78D82967545D09B9FB04EEEBD4D2DA6CE5FEDE1A38"
+                  },
+                  {
+                      "path":  "DEPLOY-AGORA.md",
+                      "size":  3887,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8398730Z",
+                      "sha256":  "FCAB4B6ABCC5037C87D9E53BCF05CAEA1C1E1E90496E811513DCF283BCE9AEDA"
+                  },
+                  {
+                      "path":  "DEPLOY-GUIDE-LOGIN-AUTOMATICO.md",
+                      "size":  7491,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8408707Z",
+                      "sha256":  "829904C73A9B70B803603EC88B0AEE1797DB5B64DF03202063B7B92B8BB587CD"
+                  },
+                  {
+                      "path":  "DEPLOY-PHASE-4-PLUGINS-COMPLETE.md",
+                      "size":  10620,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8408707Z",
+                      "sha256":  "E80432FBCC1AC15F5177E0F58DC16FC4F732CCB73AFB97DB0C4016D70AD75577"
+                  },
+                  {
+                      "path":  "DESIGN-CHANGELOG.md",
+                      "size":  4682,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8418730Z",
+                      "sha256":  "30A5DACA1078BE3D36C1D372B94C46D28F76572B733DCF8AE35CA50BE94C3DCE"
+                  },
+                  {
+                      "path":  "diagnose-migration.js",
+                      "size":  6034,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8808703Z",
+                      "sha256":  "94BD7F896C2006E3BE3FCD768BA20944182549373F45A0CAC7F1CCE458952705"
+                  },
+                  {
+                      "path":  "DICAS-UTEIS.md",
+                      "size":  7020,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8418730Z",
+                      "sha256":  "56087587E94F074C3410EEA0654B9CA2A092A1DF758FB68D33B5643C7F64C447"
+                  },
+                  {
+                      "path":  "EXAMPLE-TEST.md",
+                      "size":  5855,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8428749Z",
+                      "sha256":  "67C7790C4E3F93E014B861691BCCFDBA4039A689C12ACAEAFF9BD44BD1265BBD"
+                  },
+                  {
+                      "path":  "EXECUTAR-CONVERSAO-DIRETA.js",
+                      "size":  4890,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8428749Z",
+                      "sha256":  "7849E191F892574DC3FA9F12CD45DDD2985311F2B5AA1C6B7BCA9FEB51D50603"
+                  },
+                  {
+                      "path":  "EXECUTIVE-SUMMARY-MODELOS.md",
+                      "size":  10275,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8438724Z",
+                      "sha256":  "B7F1BDB538A336498C269CF002236B6FA45897CF64F721BD1F0CA877F5E18217"
+                  },
+                  {
+                      "path":  "fechar-terminais.bat",
+                      "size":  883,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8808703Z",
+                      "sha256":  "E99CE8670E007986162428C4FD60BF2A164D50B4D5A8919A1DBE8538AD178FAD"
+                  },
+                  {
+                      "path":  "firebase-integrador XML.txt",
+                      "size":  849,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8808703Z",
+                      "sha256":  "6BDE5210285CB96EF6DB96A7BC8ED2E9B1EDEA008DC3F315A0329E618FD25553"
+                  },
+                  {
+                      "path":  "firebase.json",
+                      "size":  3074,
+                      "lastWriteTimeUtc":  "2026-03-25T23:59:41.0059745Z",
+                      "sha256":  "1AB0AD58C0088B68FCB7F6F77607D0362376F72B779788C53B7980672DAE1149"
+                  },
+                  {
+                      "path":  "firestore.indexes.json",
+                      "size":  1556,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8818705Z",
+                      "sha256":  "0C1077D8D0190151AC5AB52A282017214FCD6E9034F2572E7280F6C57D2FDD21"
+                  },
+                  {
+                      "path":  "firestore.rules",
+                      "size":  6270,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8818705Z",
+                      "sha256":  "1D56AB497DA5E0E4CE94D9A206C444BA999E50D105C2B1388EBB1C7D6A540D58"
+                  },
+                  {
+                      "path":  "fix-functions-permissions.bat",
+                      "size":  523,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8828756Z",
+                      "sha256":  "87AFCF8A8B5A8690B9C91C08543F9E5669022C4CC6A88A59191D1A4574886D25"
+                  },
+                  {
+                      "path":  "FIX-LOGIN-AUTOMATICO-RESUMO.md",
+                      "size":  7024,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8438724Z",
+                      "sha256":  "F3EC8B0F93051821C2D9DD2BB39533FD44B8A0C2937D60C197E67C05BF722BDA"
+                  },
+                  {
+                      "path":  "FIX-MODELO57-DESABILITADO.md",
+                      "size":  3363,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8438724Z",
+                      "sha256":  "475B9C2B15468442A6298B3668FE934EA88088B717E4003100B65A0771050031"
+                  },
+                  {
+                      "path":  "fix-user-claims.js",
+                      "size":  2373,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8828756Z",
+                      "sha256":  "5F0E950D159219E8328564F1107FD1814E7C9EFE8BEDDBEA102776B1D37397E8"
+                  },
+                  {
+                      "path":  "fix-user-name.js",
+                      "size":  3259,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8828756Z",
+                      "sha256":  "3C726451ECC995942FF3D683DC910E66B5C7844C14186D248E06BE533C30F6D6"
+                  },
+                  {
+                      "path":  "FLUXO-CREDENCIAIS-FIREBASE.md",
+                      "size":  4064,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8448705Z",
+                      "sha256":  "6AF716EFE045BBDFE5D276E35C881A4E8C9F6132F840DAEAD75A3F1077F4D594"
+                  },
+                  {
+                      "path":  "FLUXO-ETAPAS-PROGRESSO.md",
+                      "size":  13775,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8448705Z",
+                      "sha256":  "D56EE4B347E658E831DB63FFAAFE9171BB98E4F04271282DE6597C033027AA1A"
+                  },
+                  {
+                      "path":  "FLUXO-SISTEMA-FRONTEND.md",
+                      "size":  7856,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8458720Z",
+                      "sha256":  "9308DCBBC30C95E0ED4DA95590746C7EE4E8470419ECF9734A7F9A80CBB25D43"
+                  },
+                  {
+                      "path":  "gerar_apresentacao.py",
+                      "size":  24521,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9000066Z",
+                      "sha256":  "4A3FC18EF00119B1AA0BAE6E9C894CF501AE9E17C06D9535D387A6F80615BA5C"
+                  },
+                  {
+                      "path":  "GUIA-TESTES-MODELOS.md",
+                      "size":  7930,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8458720Z",
+                      "sha256":  "0550DB365E0F1207292AACD7895BDFBE450BB913E242DBCE7EBF4BBC5AABC2B5"
+                  },
+                  {
+                      "path":  "GUIA-TESTES-PHASE-4-PLUGINS.md",
+                      "size":  12840,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8468728Z",
+                      "sha256":  "5212C20E4FABB2ADFBC6B70697B06A42DA85C6350D75D028ABD1916D6F701D5F"
+                  },
+                  {
+                      "path":  "GUIA-VINCULAR-USUARIOS-CLIENTES.md",
+                      "size":  2396,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8468728Z",
+                      "sha256":  "53FF9BAFE65CFFD1676815C57A65A04CA596A77A487CEB5D9B74DA2AF6BB0BC2"
+                  },
+                  {
+                      "path":  "HARDENING-HOSTING-SECURITY.md",
+                      "size":  9374,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8478734Z",
+                      "sha256":  "770E6C181EBFF97FAD1A853140DE7C907355DA1894A4146DDB56CBB7EE98C0AF"
+                  },
+                  {
+                      "path":  "IDEMPOTENCIA-INTEGRACAO.md",
+                      "size":  12162,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8488726Z",
+                      "sha256":  "8BEC6F47BCB1FB6616A5160AECD5F60D6DA1E294A0B06466570CB4B6E4088E00"
+                  },
+                  {
+                      "path":  "IMPLEMENTACAO-COMPLETA.md",
+                      "size":  9416,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8488726Z",
+                      "sha256":  "7C8D2E928821B3725B7DD0586A3322B89695A46700AE0332B6DAF7EAF0723FC3"
+                  },
+                  {
+                      "path":  "IMPLEMENTACAO-P1-LIFECYCLE.md",
+                      "size":  10897,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8498724Z",
+                      "sha256":  "7C08253A093876CC069703BDD1EB3CCF8E5212FE3853A466D762D30EB428196C"
+                  },
+                  {
+                      "path":  "IMPLEMENTACAO-P2-LOGS-INDEXING.md",
+                      "size":  11019,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8498724Z",
+                      "sha256":  "1A0DEA8BBCC1C7D10CD59B4BBE5CE477FF46626AE79E975FE8F38DB06115A708"
+                  },
+                  {
+                      "path":  "INDEX.md",
+                      "size":  11782,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8498724Z",
+                      "sha256":  "C0C1F3CA8FB8C3689D86C47D8876CD791B7D76BB815D7A88A2C3F4D0171D54B1"
+                  },
+                  {
+                      "path":  "INDICE-BLOQUEIO-MODELOS.md",
+                      "size":  9120,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8508724Z",
+                      "sha256":  "3CE313F754CA397703AC056267114EB0E47C1FB569878F1C7950895188418DED"
+                  },
+                  {
+                      "path":  "INDICE-COMPLETO-DOCUMENTACAO.md",
+                      "size":  7723,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8508724Z",
+                      "sha256":  "375882045197876D337E4B800E81937EE528F95DE3B71F7E919A69E98E99B140"
+                  },
+                  {
+                      "path":  "INDICE-DOCUMENTACAO-FIX.md",
+                      "size":  9528,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8508724Z",
+                      "sha256":  "720A428EAB935D8B2B647A29F4495C184B582A18B39013A49CB4042D3B8E0333"
+                  },
+                  {
+                      "path":  "INDICE-P2-VERSIONAMENTO.md",
+                      "size":  14139,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8518705Z",
+                      "sha256":  "B8DA0A38491BE836A28265E03A2D49A834256BDFA5FEC644AFA05DAAB9FF2419"
+                  },
+                  {
+                      "path":  "INDICE-RAPIDO.md",
+                      "size":  6010,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8518705Z",
+                      "sha256":  "FA40FF0524031C8FD9F42067DDF26D769F0454A1CDCCEECF4EB31B9B51081E6D"
+                  },
+                  {
+                      "path":  "INDICE-SEGURANCA.md",
+                      "size":  9311,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8518705Z",
+                      "sha256":  "2C19868E2FDBBCA621F0694AAAF9855901C1F32D16F366889B354F334BCA9E3D"
+                  },
+                  {
+                      "path":  "iniciar-dev.bat",
+                      "size":  1765,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9380076Z",
+                      "sha256":  "57516F3610BB8BE860DD4EA6D9086106B7302BDC0EA13D65BE72FEE08715F76C"
+                  },
+                  {
+                      "path":  "INSTRUCOES-RAPIDAS-BLOQUEIO-MODELOS.md",
+                      "size":  1500,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8528748Z",
+                      "sha256":  "E6730E99CAA5115937DBBE16F580609019DE3115B79B373850AD55998FAF41A9"
+                  },
+                  {
+                      "path":  "INTEGRAR-AVALARA-DIRETO.js",
+                      "size":  6489,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8528748Z",
+                      "sha256":  "B68E2A9119BBA951FEE3F44ECAC0183D0BD5E477D64B0D210965DEDB8BB69C73"
+                  },
+                  {
+                      "path":  "INTEGRAR-AVALARA-FIREBASE.js",
+                      "size":  8470,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8528748Z",
+                      "sha256":  "7E9E4C6022756248C8CB943D9642FB552CC5F1E1749AA97CC93D76D556A10903"
+                  },
+                  {
+                      "path":  "INTEGRAR-AVALARA-INTERATIVO.js",
+                      "size":  8915,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8538762Z",
+                      "sha256":  "670EE2FD93AA2FF7A112708E15339C23BAF45F5EF49817181DA4EF6BA9072246"
+                  },
+                  {
+                      "path":  "Integração XML - Ajustes para leitura de XML.xlsx",
+                      "size":  11517,
+                      "lastWriteTimeUtc":  "2026-03-13T20:45:26.3222151Z",
+                      "sha256":  "DB82F7A5C40B664322E2E084A6B2B42C041549AB915F1FE2BF3B2C71BB7441CF"
+                  },
+                  {
+                      "path":  "INTERFACE-ADMIN-ABAS-TOGGLES.md",
+                      "size":  8865,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8538762Z",
+                      "sha256":  "1A0EB62399C9757D9CE3F67389CBEB7DE1B69587E348D0440EA02841601EA5D4"
+                  },
+                  {
+                      "path":  "INTERFACE-ADMIN-REDESENHADA.md",
+                      "size":  8160,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8538762Z",
+                      "sha256":  "2F5AB1D4DE990AFC1760761CD94FE14EBBC8D85136EC15FAEAA74BE7CC9E977A"
+                  },
+                  {
+                      "path":  "limpar-sistema.bat",
+                      "size":  1588,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9380076Z",
+                      "sha256":  "B7153F5110015ECCF004A83B31BD75BE6BFA7707A4858EB00D87654694DDCAE1"
+                  },
+                  {
+                      "path":  "link-users-to-tenants.js",
+                      "size":  5454,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9380076Z",
+                      "sha256":  "468ED1126E2567E03FED9A234ABA9FE528A8559B651279F5BEA97E3FF9EEADAE"
+                  },
+                  {
+                      "path":  "list-all-users.js",
+                      "size":  3066,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9390072Z",
+                      "sha256":  "31A622B96254C0B095714C9AB8DEB2F1E65030587D4C58707685F289AA0911EC"
+                  },
+                  {
+                      "path":  "LOGIN-IMPLEMENTATION-SUMMARY.md",
+                      "size":  10517,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8548708Z",
+                      "sha256":  "29BB383082C07AF49928A8774B44A1684CE028F6E91171016D44962B611FD114"
+                  },
+                  {
+                      "path":  "MAPEAMENTO-REGRAS.md",
+                      "size":  12013,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8548708Z",
+                      "sha256":  "65BDE859E83F59A7D841FC48E0D8655984B50ED1AD02513DD457E5C148D5983D"
+                  },
+                  {
+                      "path":  "MIGRACAO-PARA-TENANTS.md",
+                      "size":  8562,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8548708Z",
+                      "sha256":  "58B2842153E32F0C96ACEE7C9B9DF0EF93DF6DA2CC8F77EAA44536770CB2F095"
+                  },
+                  {
+                      "path":  "migrate-to-tenants.js",
+                      "size":  8632,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9390072Z",
+                      "sha256":  "130255C5CBACA81083113466C74ED0F334022B30B959B80C8172C0E01835D2A4"
+                  },
+                  {
+                      "path":  "P0-REORGANIZACAO-MULTI-TENANT.md",
+                      "size":  13695,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8568704Z",
+                      "sha256":  "0817ACD40978BEF54C128A1C6EFD835F57E72D3773ABA8B54B3CB6BF6C7DEC47"
+                  },
+                  {
+                      "path":  "P2-VERSIONAMENTO-RESUMO-VISUAL.md",
+                      "size":  10253,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8568704Z",
+                      "sha256":  "96E0488DC36372DDEF68139657AB8EB5C4E3A4F371FF547350257F5C6E7DF71B"
+                  },
+                  {
+                      "path":  "package-lock.json",
+                      "size":  290768,
+                      "lastWriteTimeUtc":  "2026-03-06T21:20:29.6774171Z",
+                      "sha256":  "0C385F5371B1C7178CA10C2DD38EEB41A18D64584897E1739C34329196E04DEB"
+                  },
+                  {
+                      "path":  "package.json",
+                      "size":  1418,
+                      "lastWriteTimeUtc":  "2026-03-20T12:11:36.5542665Z",
+                      "sha256":  "9A50A04C1E424B581F5799D07F4E473A0E9D51998D866FCD5931A53CA33049F2"
+                  },
+                  {
+                      "path":  "PERSISTENCIA-CREDENCIAIS.md",
+                      "size":  6617,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8578729Z",
+                      "sha256":  "C113373FD865EC726A3D7954C47CA6B97B41AE6F925C4C1AF8E971091FB79951"
+                  },
+                  {
+                      "path":  "PHASE-4-XML-VALIDATION-COMPLETE.md",
+                      "size":  12359,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8578729Z",
+                      "sha256":  "71F090A152011EDFD64EB0EA9C15F309EF9DBEDF90DA2A4CF0EAF156A918D261"
+                  },
+                  {
+                      "path":  "PLANO-DE-TESTES-MIGRACAO.md",
+                      "size":  7328,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8578729Z",
+                      "sha256":  "734A873C4739C4FB185AC8EB63CDDD7CB7940C1E034B613DB2BDC3C9464ADF5F"
+                  },
+                  {
+                      "path":  "PREVIEW-UPLOAD.html",
+                      "size":  15478,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8588705Z",
+                      "sha256":  "CD7A8E1F857F06E684F7D418E9DCC7A3C5D328C4C4A6D918FC90486C2AE0478E"
+                  },
+                  {
+                      "path":  "PROXIMO-PASSO-RAPIDO.md",
+                      "size":  4348,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8588705Z",
+                      "sha256":  "84B90B3F8A721B54CD3C12339700CC5BEA9A7E6389A0D104B0FCDECCB1C22ABE"
+                  },
+                  {
+                      "path":  "QA-TEST-CHECKLIST.md",
+                      "size":  10613,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8598757Z",
+                      "sha256":  "A38FCE3CC3BC031756E6D1D2D1527E20A8B7C75CE38451F91AF3783AC99B6E6B"
+                  },
+                  {
+                      "path":  "QUICK-ACTIONS-TODO.md",
+                      "size":  5040,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8598757Z",
+                      "sha256":  "457F5A0000AEB80C70877669FE1FCDBACB524C3C031EA39E3A14162920763A3A"
+                  },
+                  {
+                      "path":  "QUICK-START-FIX-LOGIN.md",
+                      "size":  3972,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8598757Z",
+                      "sha256":  "C88E921A70621F95B0E1E62A370AA197018C81DF13890090E11056199585F32D"
+                  },
+                  {
+                      "path":  "QUICK-START-LOGIN.md",
+                      "size":  3346,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8608718Z",
+                      "sha256":  "2E8D82C62B8EF1EEF81988681A88B05950A823B8E858AB783EDFB43A603B3112"
+                  },
+                  {
+                      "path":  "QUICKSTART.md",
+                      "size":  6416,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8608718Z",
+                      "sha256":  "97F96EF6A9734DCA7BBB80677F50701B725B42761AB1E261045C67904FB87A5D"
+                  },
+                  {
+                      "path":  "RATE-LIMITING-IMPLEMENTACAO.md",
+                      "size":  7697,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8608718Z",
+                      "sha256":  "07D17F9C7BACF38F27C29911D77750F794FFCA10AFEBC6FA4A73623C05A3119F"
+                  },
+                  {
+                      "path":  "REACT-ROUTER-IMPLEMENTATION.md",
+                      "size":  3368,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8618722Z",
+                      "sha256":  "98FB6C28C0B6161DD76CF9F4B94331A613C2149683BBBBCE7CD14B4E0E9372FB"
+                  },
+                  {
+                      "path":  "README-UPLOAD.md",
+                      "size":  6631,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8618722Z",
+                      "sha256":  "975ED0112EADD6EBBAC30A4F94560954C26393E6D42CF1778145B045DC5ECB0D"
+                  },
+                  {
+                      "path":  "README.md",
+                      "size":  5865,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8618722Z",
+                      "sha256":  "DA89C538435E9F93F9A21DF69A4BD940553646A25D58B660A0734202B7E1BE8D"
+                  },
+                  {
+                      "path":  "REDESIGN-INTERFACE-MODELOS.md",
+                      "size":  8535,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8628730Z",
+                      "sha256":  "397328D0756C86338C236BDA98E425BAFD6B53F52514D30E50D2D17E29230210"
+                  },
+                  {
+                      "path":  "RELATORIO-EXECUTIVO-FEVEREIRO-2026.md",
+                      "size":  7282,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8628730Z",
+                      "sha256":  "B3EEBC3932B04E0667615E0A7A989708C2DAF3DBAB12135FF35ADA7720FE0698"
+                  },
+                  {
+                      "path":  "RESUMO-EXECUTIVO-FIX.md",
+                      "size":  7780,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8638716Z",
+                      "sha256":  "43CEF6526C311E85D8E0CEBCF6DAD38DE2B87ABD5B6DE5F569A1A74737919610"
+                  },
+                  {
+                      "path":  "RESUMO-EXECUTIVO.md",
+                      "size":  6364,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8638716Z",
+                      "sha256":  "5A2D405C753C14CA066029CF17E919A2C3ECA734773C2A701985EF5F605DD994"
+                  },
+                  {
+                      "path":  "RESUMO-FINAL-IMPLEMENTACAO.md",
+                      "size":  9992,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8638716Z",
+                      "sha256":  "5564A44FF30CF4429315BC73656B89590D3608D1AC43BCA4DB61D15872A15D36"
+                  },
+                  {
+                      "path":  "RESUMO-FINAL-LOGIN-AUTOMATICO.md",
+                      "size":  7179,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8648710Z",
+                      "sha256":  "238D3E8421378134DA2D2B1868438AC1FC3D013E815B215761D41B02ACA8841C"
+                  },
+                  {
+                      "path":  "RESUMO-FINAL-P2.md",
+                      "size":  10766,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8648710Z",
+                      "sha256":  "003EB8A25DE26502AAC783221403AFFBB22FB4B81CB4E78F4E20CF979543964C"
+                  },
+                  {
+                      "path":  "RESUMO-IDEMPOTENCIA.md",
+                      "size":  6573,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8648710Z",
+                      "sha256":  "370D9943566DC8B70411E01A34C6DC109971FC52BEEBB3772B8577EA33E6E4E2"
+                  },
+                  {
+                      "path":  "RESUMO-SESSAO-COMPLETA.md",
+                      "size":  19020,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8658711Z",
+                      "sha256":  "34040051EF4183C97B9002CDB899DE662190BB2280B91932BA20DFF808A672A0"
+                  },
+                  {
+                      "path":  "ROADMAP.md",
+                      "size":  7190,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8658711Z",
+                      "sha256":  "5DD5B16B47241D7D3972C38F7E4A78C43338B7A58F68A864AA204DB892A85B85"
+                  },
+                  {
+                      "path":  "SCRIPTS-MIGRACAO.md",
+                      "size":  5240,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8658711Z",
+                      "sha256":  "B4D5E3EF72DCA300C5DF169E7DE8482587CCA1B5BD4A6D0D33D8FEA9E5AA66B2"
+                  },
+                  {
+                      "path":  "SECURITY-HARDENING-SUMMARY.md",
+                      "size":  9899,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8668719Z",
+                      "sha256":  "A826EE03AA8D43056B2844F3F6CBA36F988CB6FA36AD991D7BAF2B7B2F70F531"
+                  },
+                  {
+                      "path":  "set-admin-claim.js",
+                      "size":  2121,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9490059Z",
+                      "sha256":  "68820D07C5E773DA246966870D8F4E1E4DF4AB97117F8E2F754DEDC77255EE99"
+                  },
+                  {
+                      "path":  "setup-admin-user.js",
+                      "size":  2702,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9500068Z",
+                      "sha256":  "DD53600F0C7598FCAAC73B40AFA66CD373DA4934635C573DC922C4A09B9B4533"
+                  },
+                  {
+                      "path":  "setup-admin-user.ts",
+                      "size":  2636,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9500068Z",
+                      "sha256":  "B1057CC934F1D39CDE9ACDBB5F54735057F0D4B54D7A853498C437F63027C4EE"
+                  },
+                  {
+                      "path":  "setup-admin.ts",
+                      "size":  3470,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9510088Z",
+                      "sha256":  "E6A2E50143D2FFCE1D0663F9FA2F7B72C7332288FC122D60FF945335619D70FA"
+                  },
+                  {
+                      "path":  "SETUP-FIREBASE.md",
+                      "size":  4819,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8668719Z",
+                      "sha256":  "E762FC7DED617D447A98292BC0E97DCA328C4130F3EC18B81CF610913C156205"
+                  },
+                  {
+                      "path":  "SISTEMA-LOGIN-RESUMO.md",
+                      "size":  8122,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8668719Z",
+                      "sha256":  "A445896A1099A97E72BC72610D2BA8AF583251B8CEAD15E53CE2FF8D9DBC867B"
+                  },
+                  {
+                      "path":  "start-functions.js",
+                      "size":  874,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9650072Z",
+                      "sha256":  "F69E751491DF163DFEDAAE0EA540687394F1CBA99E57068CDB211D5EEE848A6F"
+                  },
+                  {
+                      "path":  "STATUS-FINAL-PRODUCAO.md",
+                      "size":  12022,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8678719Z",
+                      "sha256":  "40811778E81FAA8026EA504EAE0DCB6BA467CB12D9FC3E3B07A6F58E4DD2E160"
+                  },
+                  {
+                      "path":  "STATUS-P2-VERSIONAMENTO-CONCLUSAO.md",
+                      "size":  11633,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8678719Z",
+                      "sha256":  "4974E776A1BC21ABAF33FEC605102A5099BBBAF606659848A67ACB98CCCFE98C"
+                  },
+                  {
+                      "path":  "storage.cors.json",
+                      "size":  464,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9660067Z",
+                      "sha256":  "896C8634768B4879FE38A8D190EEB4232315FC4FDD3624097D311966E9589159"
+                  },
+                  {
+                      "path":  "storage.rules",
+                      "size":  1800,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9660067Z",
+                      "sha256":  "1D01958B37DFDFE32F3A6685C35A879E82305F7889B905696F3B51F401128BEA"
+                  },
+                  {
+                      "path":  "SUMARIO-FINAL.md",
+                      "size":  7375,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8678719Z",
+                      "sha256":  "D49AA135D877007D7CE22FB0296A214190CF19CF5200657CAE3AD51209B5B281"
+                  },
+                  {
+                      "path":  "SUMARIO-MUDANCAS-FEVEREIRO-2026.md",
+                      "size":  8175,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8688706Z",
+                      "sha256":  "9267A0AC112355B0CA390F27DFE733D402EE345ACE333D46A1A021304E95B9EE"
+                  },
+                  {
+                      "path":  "SUMARIO-MUDANCAS-MODELOS.md",
+                      "size":  9640,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8688706Z",
+                      "sha256":  "9EE1E0B441A4F4504E2C7E2B81800E74D009F40A9BEA705D5161CD73AB3C945B"
+                  },
+                  {
+                      "path":  "SUMMARY.md",
+                      "size":  10246,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8688706Z",
+                      "sha256":  "32728BF502655B357FB2D23E4BBEB7F12B8CDB4EBCE75AFA728B2D9DA0A71B3C"
+                  },
+                  {
+                      "path":  "tailwind.config.js",
+                      "size":  743,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9660067Z",
+                      "sha256":  "A34E14456EDC1A5317D934BF7EDF2D404433C15B25C44F4A209630E704027A99"
+                  },
+                  {
+                      "path":  "TECHNICAL.md",
+                      "size":  10330,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8698706Z",
+                      "sha256":  "86C2332B5E8F5FC89289FBC5A96293084CCD424B7E34392760EA2F289C802EB4"
+                  },
+                  {
+                      "path":  "TESTE-CREDENCIAIS.md",
+                      "size":  2154,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8698706Z",
+                      "sha256":  "7B5C62CBBF23800DC35837605E3C77B3CD17B61094758260A8D4DFFDAAC5FC83"
+                  },
+                  {
+                      "path":  "teste-cte57.xml",
+                      "size":  2873,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9670080Z",
+                      "sha256":  "32B1015C4712B626BB510A48B55767B29AEBEEE8E207A0E6C6AD0B133A3DFDC6"
+                  },
+                  {
+                      "path":  "TESTE-MAPEAMENTO.md",
+                      "size":  8419,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8698706Z",
+                      "sha256":  "A583B13F0EBBBA24C03C894568077FF05F617A664F944C3D9B08135D1481F958"
+                  },
+                  {
+                      "path":  "teste-nfe55.xml",
+                      "size":  3174,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9670080Z",
+                      "sha256":  "96FE3A2D6A9ED0301F9797BC2AE070977C811724665E16FCD42A1BD420F70BC1"
+                  },
+                  {
+                      "path":  "TESTE-PASSO-A-PASSO.md",
+                      "size":  12591,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8708702Z",
+                      "sha256":  "AC337D9039B663A383C13EE458FC5DA1001718AC2C1C88381628BF6020D37153"
+                  },
+                  {
+                      "path":  "TESTE-RAPIDO-LOGIN-AUTOMATICO.md",
+                      "size":  4362,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8708702Z",
+                      "sha256":  "DE03FA87FBBB02B76CC171C3B366D13D2BAFCCBD1F59B03121892622BB199D98"
+                  },
+                  {
+                      "path":  "TESTE-RAPIDO.md",
+                      "size":  6630,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8708702Z",
+                      "sha256":  "E5B830762B1A9CFA56FD154ACF37205A654391F6D680FCE428943743BCDE5EFB"
+                  },
+                  {
+                      "path":  "TESTES-VALIDACAO-DADOS.md",
+                      "size":  9707,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8718710Z",
+                      "sha256":  "F342C5E0B2D6BF2765149F2DCC67856E43C5EDB6B976AA6D54E367FEBEAA8280"
+                  },
+                  {
+                      "path":  "TESTES-VERSIONAMENTO-FISCAL.md",
+                      "size":  8990,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8718710Z",
+                      "sha256":  "86529B7B54420DD0821ECC85144DD9B9E7E2DC3D21ACBD76D842A4977792F6E1"
+                  },
+                  {
+                      "path":  "tmp-convertido.json",
+                      "size":  337873,
+                      "lastWriteTimeUtc":  "2026-03-13T23:36:38.4454741Z",
+                      "sha256":  "CE6EDB280684A352AFA7F6EDF8A954C4C290660D7291C8FE931D39703CF82232"
+                  },
+                  {
+                      "path":  "update-user-password.js",
+                      "size":  2957,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9680067Z",
+                      "sha256":  "F5CD27D3E3D648C048B8033ADF0F2FB406C3727BC15A2251493524A6BD22A053"
+                  },
+                  {
+                      "path":  "UPLOAD-DIAGRAMS.md",
+                      "size":  24464,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8718710Z",
+                      "sha256":  "6B18345179D250666BB8DE401C7BD35057CF6D09277A32F858628E318EEF0083"
+                  },
+                  {
+                      "path":  "UPLOAD-IMPLEMENTATION.md",
+                      "size":  9466,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8728720Z",
+                      "sha256":  "A2D25DE161B144AE71516FEF2E1AC60ECD347ADBD9B21B423B57CFB235BE6BFB"
+                  },
+                  {
+                      "path":  "UPLOAD-INDEX.md",
+                      "size":  11180,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8728720Z",
+                      "sha256":  "793256215005045FE3BC5E5B3BD8900FD19F2D73C2C4F6A721FF377E5D6EC3D3"
+                  },
+                  {
+                      "path":  "UPLOAD-INVENTORY.md",
+                      "size":  10048,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8728720Z",
+                      "sha256":  "E813BF5F1693754B833A122A9813341BD97601F0C8F1A6CD7028E0620A866E7B"
+                  },
+                  {
+                      "path":  "UPLOAD-SETUP.md",
+                      "size":  4555,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8738704Z",
+                      "sha256":  "3E3D4EE77C78F8505B2EDF213CD870120F988E735CB82A466159C93FE518EB6C"
+                  },
+                  {
+                      "path":  "UPLOAD-SUMMARY.md",
+                      "size":  9803,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8738704Z",
+                      "sha256":  "F96E02422930860449E43C59E30D6FDEFE99AFE0E98A9BB0C16C55937E2E248A"
+                  },
+                  {
+                      "path":  "USER-PREFERENCES.md",
+                      "size":  8453,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8738704Z",
+                      "sha256":  "08730646B2F5ADF7F03D6127B2FC3760EC37D2960062BA4E6C214CF7F15B56FB"
+                  },
+                  {
+                      "path":  "VALIDACAO-DADOS-EXTERNOS.md",
+                      "size":  11568,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8748709Z",
+                      "sha256":  "0B7CA07444F06BD95513836F68227F1CCD89F946D3BFF5FB025BC17397702689"
+                  },
+                  {
+                      "path":  "VALIDACAO-FINAL-PRODUCAO.md",
+                      "size":  8345,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8748709Z",
+                      "sha256":  "DE7703220D984328286F56AF2E91C4240397D87027FA05AA9013BAA8014D83D9"
+                  },
+                  {
+                      "path":  "VALIDACAO-HEADERS-SEGURANCA.md",
+                      "size":  7133,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8748709Z",
+                      "sha256":  "5DE5A0380A8F787F858918755A7608B2FFE432158BB824FC1DCC5439E7338E96"
+                  },
+                  {
+                      "path":  "validate-migration.js",
+                      "size":  7029,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9680067Z",
+                      "sha256":  "307D5C478EACDDAF143D83B44D02BD8E2A88FF2B15D4567AA60A238F124037B0"
+                  },
+                  {
+                      "path":  "VERSIONAMENTO-REGRAS-FISCAIS.md",
+                      "size":  14094,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8758727Z",
+                      "sha256":  "13C4F0738C2C7A15A01853F4BED2D8E74183672124BEDDF948B23784A946B4A6"
+                  },
+                  {
+                      "path":  "VISUALIZACAO-INTERFACE-NOVA.md",
+                      "size":  14711,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8758727Z",
+                      "sha256":  "B2A46BB9F1A1D31D04607B734A99A4787EA42B54657CE67E56B3DD9129D02EF0"
+                  },
+                  {
+                      "path":  "vscode/settings.json",
+                      "size":  1013,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8228715Z",
+                      "sha256":  "9F1D79D5121DFDA88B69B4B74441874FFDA5C8DC4BC89458F3E103197BA96549"
+                  },
+                  {
+                      "path":  "functions/CADASTROS.xlsx",
+                      "size":  18220,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8838745Z",
+                      "sha256":  "AD5F5C9F4A2EF2999B0544E5CC5ABF6CC0F93DDA1A5F8D129016DA6FF2BCBEF3"
+                  },
+                  {
+                      "path":  "functions/check-cadastros.js",
+                      "size":  855,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8848766Z",
+                      "sha256":  "FBEF7CCE0FD6E246883644ABF03832A005F5071DA66891BD3FC898E16B64F560"
+                  },
+                  {
+                      "path":  "functions/DADOS CTE - ELERA.xlsx",
+                      "size":  11221,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8838745Z",
+                      "sha256":  "E8C88217C37A5816207C27ACADA9053D423334F6A7769C2C383678DE45335662"
+                  },
+                  {
+                      "path":  "functions/package.json",
+                      "size":  1218,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8848766Z",
+                      "sha256":  "B7DD5088B1EC89D39B4C725F6E4B55C22281CAEBA1D19A122BB89714A9D322F5"
+                  },
+                  {
+                      "path":  "functions/test-json-structure.js",
+                      "size":  1198,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9000066Z",
+                      "sha256":  "3506D5431D19F284B2501600D8D17F884CB3C95349496A58452CB8A0937D1A87"
+                  },
+                  {
+                      "path":  "functions/tsconfig.json",
+                      "size":  493,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9000066Z",
+                      "sha256":  "546BAFDF750219B9D26F41B654BC0C9CE9A29D47AB13CC6411028473C9B6EB20"
+                  },
+                  {
+                      "path":  "functions/dist/CADASTROS.xlsx",
+                      "size":  18220,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8838745Z",
+                      "sha256":  "AD5F5C9F4A2EF2999B0544E5CC5ABF6CC0F93DDA1A5F8D129016DA6FF2BCBEF3"
+                  },
+                  {
+                      "path":  "functions/dist/DADOS CTE - ELERA.xlsx",
+                      "size":  11221,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8838745Z",
+                      "sha256":  "E8C88217C37A5816207C27ACADA9053D423334F6A7769C2C383678DE45335662"
+                  },
+                  {
+                      "path":  "functions/dist/index.d.ts",
+                      "size":  3577,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0607265Z",
+                      "sha256":  "AB06CDFB3A8D219A3D6B5EA18AB5D8EE0BBBC46806052E6E9F6B2628411A953E"
+                  },
+                  {
+                      "path":  "functions/dist/index.d.ts.map",
+                      "size":  1396,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0597250Z",
+                      "sha256":  "846F9F26846504CE8DEAC9F8579A914B4004A0FFFD13DFBA1789B05DD2EC4835"
+                  },
+                  {
+                      "path":  "functions/dist/index.js",
+                      "size":  49874,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0567235Z",
+                      "sha256":  "8433E76AB24A730735501992D192AB087D829C14BF05A1FE386401E927A966F7"
+                  },
+                  {
+                      "path":  "functions/dist/index.js.map",
+                      "size":  31627,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0567235Z",
+                      "sha256":  "0395C68117AD2BC3736621C6281A327BF867DDE55EC6850A46C6B904BC6FB43D"
+                  },
+                  {
+                      "path":  "functions/dist/mappings.d.ts",
+                      "size":  4046,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0647246Z",
+                      "sha256":  "FA980EB7B599220C50492205D73D94B976AE8DF397045A4ACF046828F10B2C72"
+                  },
+                  {
+                      "path":  "functions/dist/mappings.d.ts.map",
+                      "size":  336,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0647246Z",
+                      "sha256":  "6867B117C3F634582A207A85CC10C905FE3E6271B392CD7A2706AB0B8FEFA5D3"
+                  },
+                  {
+                      "path":  "functions/dist/mappings.js",
+                      "size":  3820,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0627250Z",
+                      "sha256":  "C87CD6462913578E36D6FFDD2B21A033031B96D7A01CAC8D14BDB38251D135EC"
+                  },
+                  {
+                      "path":  "functions/dist/mappings.js.map",
+                      "size":  2708,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0617256Z",
+                      "sha256":  "2BD55DE03D36C259633C541AADDC0C2A6C20E4FCF7030FF8C1369E5BEDD7466F"
+                  },
+                  {
+                      "path":  "functions/dist/types.d.ts",
+                      "size":  1038,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8135974Z",
+                      "sha256":  "FBC77109013B510C3114E4C57CB44616EE893F97325580815FA541312257445D"
+                  },
+                  {
+                      "path":  "functions/dist/types.d.ts.map",
+                      "size":  1208,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8135974Z",
+                      "sha256":  "9765556EF15743D7E64EEB560376516A1258A0BF85859909AA9B35D2F5F73B72"
+                  },
+                  {
+                      "path":  "functions/dist/types.js",
+                      "size":  177,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8116003Z",
+                      "sha256":  "4E4275BB7134785559E9E87FEDADF900494FA8B13C50687353F4F30304751067"
+                  },
+                  {
+                      "path":  "functions/dist/types.js.map",
+                      "size":  114,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8105968Z",
+                      "sha256":  "74528E3B84ADE483F423CB47922A3C4AD01A7DE6A3E073BD5484DA2F3883A4FD"
+                  },
+                  {
+                      "path":  "functions/dist/callables/checkIntegrationStatusManual.d.ts",
+                      "size":  503,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9487122Z",
+                      "sha256":  "43F6B057B78CF39284E303AF35ECABA4288F55F57173A80F8503D7D252DB9423"
+                  },
+                  {
+                      "path":  "functions/dist/callables/checkIntegrationStatusManual.d.ts.map",
+                      "size":  248,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9487122Z",
+                      "sha256":  "BBC693CE7311DCCA80D9866673A29D9CFA656D410EF7650003F687A2C3532114"
+                  },
+                  {
+                      "path":  "functions/dist/callables/checkIntegrationStatusManual.js",
+                      "size":  7707,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9467014Z",
+                      "sha256":  "AFE30FECB747FB2CC33F272DA0FBE156D35693AA42026963F5F62DFAECC2E530"
+                  },
+                  {
+                      "path":  "functions/dist/callables/checkIntegrationStatusManual.js.map",
+                      "size":  5183,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9457027Z",
+                      "sha256":  "7FDB63664B0FB07ECDD647F2DCAE84CF5778A71573A42304CD3D44008FF5B011"
+                  },
+                  {
+                      "path":  "functions/dist/callables/cleanupExpiredData.d.ts",
+                      "size":  536,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9697034Z",
+                      "sha256":  "1F618E324FE0EC715443D485E6BC31DF9F186B28376C9FD7DBF292F9A2CCE5DE"
+                  },
+                  {
+                      "path":  "functions/dist/callables/cleanupExpiredData.d.ts.map",
+                      "size":  233,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9697034Z",
+                      "sha256":  "BDF21CE8E1DF636D02E089F451E445FC483B3201318DC9432EADDCBA1F2AD86E"
+                  },
+                  {
+                      "path":  "functions/dist/callables/cleanupExpiredData.js",
+                      "size":  3901,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9687025Z",
+                      "sha256":  "CC94EB2524AEDA931DDBAD7F389F3CD1CCD43FA71B900CD1B124505746051943"
+                  },
+                  {
+                      "path":  "functions/dist/callables/cleanupExpiredData.js.map",
+                      "size":  2001,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9687025Z",
+                      "sha256":  "C28F66E0DB766038D567C6D1741FEB4044688A2E6F11F136E6E8D3A881794B49"
+                  },
+                  {
+                      "path":  "functions/dist/callables/createUserSecurely.d.ts",
+                      "size":  428,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9336103Z",
+                      "sha256":  "1D624D09A83D5507654FCDD3C5EC34498D600D576DD9D4780C498ABDA9E076F3"
+                  },
+                  {
+                      "path":  "functions/dist/callables/createUserSecurely.d.ts.map",
+                      "size":  230,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9336103Z",
+                      "sha256":  "3F5AFEB6CD684182B9C9D79721D6C9156577B3CF888100940E20CCBE898D8032"
+                  },
+                  {
+                      "path":  "functions/dist/callables/createUserSecurely.js",
+                      "size":  4994,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9325696Z",
+                      "sha256":  "20A7F22574002D95AFCE48C4A78C03540314A0ACF36BED6417DCA11B8AA01161"
+                  },
+                  {
+                      "path":  "functions/dist/callables/createUserSecurely.js.map",
+                      "size":  2885,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9315704Z",
+                      "sha256":  "70D535A85158B7D2E12DB930D95E14A572C21707655C5B8494375E82299C4FA7"
+                  },
+                  {
+                      "path":  "functions/dist/callables/deleteCredentialsSecurely.d.ts",
+                      "size":  523,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9437015Z",
+                      "sha256":  "46D795A0E14C9FF96698987E0AD0F35D329B83DC3684D88578C58FB79A7651EE"
+                  },
+                  {
+                      "path":  "functions/dist/callables/deleteCredentialsSecurely.d.ts.map",
+                      "size":  245,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9427253Z",
+                      "sha256":  "AE2577CBA6044B2705C81E2EEF57ED904F73083B483F92217C8700892C64CD52"
+                  },
+                  {
+                      "path":  "functions/dist/callables/deleteCredentialsSecurely.js",
+                      "size":  3937,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9417128Z",
+                      "sha256":  "711EF7849D3E3729AA72CFFE0571ABE3342725BADBDCCB51F94439866473279F"
+                  },
+                  {
+                      "path":  "functions/dist/callables/deleteCredentialsSecurely.js.map",
+                      "size":  1777,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9417128Z",
+                      "sha256":  "1C087F573F4C2779B0D14A5754F5BF25C8BAFCACF69D6449397820A9E1A70369"
+                  },
+                  {
+                      "path":  "functions/dist/callables/externalDataQualityCallable.d.ts",
+                      "size":  2384,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0417254Z",
+                      "sha256":  "F47DEFCA6EEC85D50742D5490300AD4BC729EE83A4423D82AD30348648D5B05D"
+                  },
+                  {
+                      "path":  "functions/dist/callables/externalDataQualityCallable.d.ts.map",
+                      "size":  480,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0417254Z",
+                      "sha256":  "E233BCC2447ABC6021D1C45A25DE07470F6F2BF4832E2FF037326DB5C93AB13D"
+                  },
+                  {
+                      "path":  "functions/dist/callables/externalDataQualityCallable.js",
+                      "size":  12080,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0397244Z",
+                      "sha256":  "60667A0DFD8131AB5E0E6542C82793D35CD246C2BE8FDF503B295AD3EB0AF8D6"
+                  },
+                  {
+                      "path":  "functions/dist/callables/externalDataQualityCallable.js.map",
+                      "size":  7722,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0397244Z",
+                      "sha256":  "F04545A3BA3BE97EBB8CFB26346099C9DF5122DE157D635E97E6E1AC6584956B"
+                  },
+                  {
+                      "path":  "functions/dist/callables/fiscalRuleVersionCallable.d.ts",
+                      "size":  2407,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0277256Z",
+                      "sha256":  "5094030D5B3EE7F77DDE4E6631C7CAD1027A5912B5842BB9E3A5D9B27AEE1603"
+                  },
+                  {
+                      "path":  "functions/dist/callables/fiscalRuleVersionCallable.d.ts.map",
+                      "size":  554,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0277256Z",
+                      "sha256":  "66751F12314F743E11C775EEA962275EEF271ED5293866C59CBF5743FFF481A6"
+                  },
+                  {
+                      "path":  "functions/dist/callables/fiscalRuleVersionCallable.js",
+                      "size":  12998,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0232133Z",
+                      "sha256":  "C743372AE4DB0EAF37280034B94EFCB8EC2C918F57A8131AC655F4ED1616CA1B"
+                  },
+                  {
+                      "path":  "functions/dist/callables/fiscalRuleVersionCallable.js.map",
+                      "size":  9640,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0222133Z",
+                      "sha256":  "D1CF4A5BDDF5CCE390569853AC22DB58FC3213F57578D64C0E42A72235EF9BEC"
+                  },
+                  {
+                      "path":  "functions/dist/callables/getJsonContent.d.ts",
+                      "size":  460,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9295697Z",
+                      "sha256":  "E7FD603FB464EA36FE7EA09F4F642EC248F2C1B56A4D546F70A50008BFC60866"
+                  },
+                  {
+                      "path":  "functions/dist/callables/getJsonContent.d.ts.map",
+                      "size":  222,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9295697Z",
+                      "sha256":  "1DC4E90B1FBDFAB6C450A756AA43F1FDCD569DE7142AEF1424B76809CA15A716"
+                  },
+                  {
+                      "path":  "functions/dist/callables/getJsonContent.js",
+                      "size":  4511,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9285698Z",
+                      "sha256":  "82DBF1DD52FC160B0AD60366B42354F1386443F347373C45818B1C557D1BE240"
+                  },
+                  {
+                      "path":  "functions/dist/callables/getJsonContent.js.map",
+                      "size":  2498,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9275880Z",
+                      "sha256":  "86ACCDD63B7564BD7BB12FA6A7827E117E7EFC8DB82A926AC251FF30986388C1"
+                  },
+                  {
+                      "path":  "functions/dist/callables/getSignedUrl.d.ts",
+                      "size":  341,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9265708Z",
+                      "sha256":  "546B7D492ECA533CEF3E725D851E7C0FE80592C62EC7EBED8C6613F98D5ED64A"
+                  },
+                  {
+                      "path":  "functions/dist/callables/getSignedUrl.d.ts.map",
+                      "size":  214,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9265708Z",
+                      "sha256":  "7F00F3E19E56E78A92D83D4FF85BC902339951D6A86096EF4222F3F1E85091C7"
+                  },
+                  {
+                      "path":  "functions/dist/callables/getSignedUrl.js",
+                      "size":  4077,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9255887Z",
+                      "sha256":  "AEE1BDF92CBB9A0C7F4B018828C94BB10B5E02E36A8D51CDEA80151E5C903180"
+                  },
+                  {
+                      "path":  "functions/dist/callables/getSignedUrl.js.map",
+                      "size":  2142,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9255887Z",
+                      "sha256":  "3C7C958C2D1313DA38F5ECC4F3CD6B1AD281965EF9E1387C2D58A6CF0CACE795"
+                  },
+                  {
+                      "path":  "functions/dist/callables/linkUserToClientsCallable.d.ts",
+                      "size":  450,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9367016Z",
+                      "sha256":  "A238E29A48C0F4F5BA6C6F8E773D12F3A25831591E5265AA291BD0AE0C3F7988"
+                  },
+                  {
+                      "path":  "functions/dist/callables/linkUserToClientsCallable.d.ts.map",
+                      "size":  245,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9367016Z",
+                      "sha256":  "D0AE80DDE009C6F372231FB98F3360536AEBA3D9A6C2DDF1BD0A51BD9A33F678"
+                  },
+                  {
+                      "path":  "functions/dist/callables/linkUserToClientsCallable.js",
+                      "size":  4686,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9356957Z",
+                      "sha256":  "539C44CD3BB62125006789EFCE068D082111A4043F09871C63E2045778B1382A"
+                  },
+                  {
+                      "path":  "functions/dist/callables/linkUserToClientsCallable.js.map",
+                      "size":  2613,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9356957Z",
+                      "sha256":  "4B5D2887930FC689583B1DBD0868C3ACB95E75F75965F914673FA0F556997DC1"
+                  },
+                  {
+                      "path":  "functions/dist/callables/logsQueryCallable.d.ts",
+                      "size":  1716,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9882107Z",
+                      "sha256":  "3BEC6916B24617A34DBEA3F18C133D5E1AE703D4BDA9DD43BB3B0773C24E1356"
+                  },
+                  {
+                      "path":  "functions/dist/callables/logsQueryCallable.d.ts.map",
+                      "size":  395,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9872118Z",
+                      "sha256":  "56260E0B3F02D36BDC2B6366D171C68D917CCDE9F9DEE57B49FAD32FE8525143"
+                  },
+                  {
+                      "path":  "functions/dist/callables/logsQueryCallable.js",
+                      "size":  8209,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9852100Z",
+                      "sha256":  "E2D3D3E6DDEA99CC4EADA41B304E44DB10A45BE541B4BE0ECE5037C5A241ACAF"
+                  },
+                  {
+                      "path":  "functions/dist/callables/logsQueryCallable.js.map",
+                      "size":  5795,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9852100Z",
+                      "sha256":  "B6542CB0CA978EA66C16A9A886B2A6E62FEE675E79FE7B8BEA211871CF46E7EC"
+                  },
+                  {
+                      "path":  "functions/dist/callables/manageRetention.d.ts",
+                      "size":  1631,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9677017Z",
+                      "sha256":  "2227441EFF581DA42436B27C5317A824CE05E665CA16AEBE74E3B80ED58AF89A"
+                  },
+                  {
+                      "path":  "functions/dist/callables/manageRetention.d.ts.map",
+                      "size":  266,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9667041Z",
+                      "sha256":  "81B9BFC0988932AB3D29AB7BD61145613693D6B838D74BAB3515AFDF3F41C25C"
+                  },
+                  {
+                      "path":  "functions/dist/callables/manageRetention.js",
+                      "size":  5022,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9657177Z",
+                      "sha256":  "78FDED41F2770FA5997E60B07CE5B66D85ED11B8877C1080F21767FE8CEC5297"
+                  },
+                  {
+                      "path":  "functions/dist/callables/manageRetention.js.map",
+                      "size":  2868,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9657177Z",
+                      "sha256":  "3A5A3EC7C11FAEF359C46545B357B3620FF67A00312115F82EEB42373E93B2CD"
+                  },
+                  {
+                      "path":  "functions/dist/callables/mappingPluginsCallable.d.ts",
+                      "size":  1309,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0102124Z",
+                      "sha256":  "BB4858E0B8F3D6C48370BAA71DC2DE143DECBF1EEBF3CEA09E58C4CAEB6C0441"
+                  },
+                  {
+                      "path":  "functions/dist/callables/mappingPluginsCallable.d.ts.map",
+                      "size":  360,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0102124Z",
+                      "sha256":  "FC72AF15DD585D97E7ECD852BFA6EDBD0DDB11B474EE7CAE12BE7848EC243E70"
+                  },
+                  {
+                      "path":  "functions/dist/callables/mappingPluginsCallable.js",
+                      "size":  7191,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0092136Z",
+                      "sha256":  "75AE8754308B4138F9AB7CCEBA607FC6A6AF286B939F27A3659D67E437CE23F4"
+                  },
+                  {
+                      "path":  "functions/dist/callables/mappingPluginsCallable.js.map",
+                      "size":  4642,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0092136Z",
+                      "sha256":  "D8CB563FA0AADA9CB8DB400311DFEB842615260D8E9FC33FA5B39A154212DA8D"
+                  },
+                  {
+                      "path":  "functions/dist/callables/processPollingTask.d.ts",
+                      "size":  446,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9231730Z",
+                      "sha256":  "21F9364FD68469DAC555CAC5DFDDB55D1CF07C03D76E26F1ADC208B09AE6CE49"
+                  },
+                  {
+                      "path":  "functions/dist/callables/processPollingTask.d.ts.map",
+                      "size":  241,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9231730Z",
+                      "sha256":  "4AEA72CC078C18E2E9055C39435E80445751246E982CC1EC699131B1FFD8866C"
+                  },
+                  {
+                      "path":  "functions/dist/callables/processPollingTask.js",
+                      "size":  16114,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9231730Z",
+                      "sha256":  "32677BF91B657551A0458F579C831D64EF94E4D1DB7E66D4349665E777BC0333"
+                  },
+                  {
+                      "path":  "functions/dist/callables/processPollingTask.js.map",
+                      "size":  10518,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9221719Z",
+                      "sha256":  "5D497008EDA74ED53F4FB49CEB162AD748E62016F567613285B7CB573E3EDA76"
+                  },
+                  {
+                      "path":  "functions/dist/callables/processXMLDirect.d.ts",
+                      "size":  639,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9171700Z",
+                      "sha256":  "DCD41A38CDE87E7F7B4CE661A2EFC010EBDCFDEEF6BA6354DA12FD028A839215"
+                  },
+                  {
+                      "path":  "functions/dist/callables/processXMLDirect.d.ts.map",
+                      "size":  231,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9171700Z",
+                      "sha256":  "F0ADF7FAAE3EA51F130198FA83E148B874ADF067B71A1D69B0E4B0D9BBCF96CD"
+                  },
+                  {
+                      "path":  "functions/dist/callables/processXMLDirect.js",
+                      "size":  20188,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9051635Z",
+                      "sha256":  "F240D5106946B310714005D96C7F262B8E8132533BBC75EE0331AE5ABF3C33C6"
+                  },
+                  {
+                      "path":  "functions/dist/callables/processXMLDirect.js.map",
+                      "size":  13191,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9051635Z",
+                      "sha256":  "44E7F344BBB34A15C989F7AC52BC686363601274B03D8F144137B569A33245CB"
+                  },
+                  {
+                      "path":  "functions/dist/callables/saveCredentialsSecurely.d.ts",
+                      "size":  675,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9407003Z",
+                      "sha256":  "3DD6510A65314D32E192D650748DDC87277F90C5AE94AB896D8C82F734DD2ED5"
+                  },
+                  {
+                      "path":  "functions/dist/callables/saveCredentialsSecurely.d.ts.map",
+                      "size":  244,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9397017Z",
+                      "sha256":  "5076D028145E6E52679F4633013676DF9AFFC673858B89C67DDA425D7ACEC2AC"
+                  },
+                  {
+                      "path":  "functions/dist/callables/saveCredentialsSecurely.js",
+                      "size":  4765,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9397017Z",
+                      "sha256":  "267AEC3DE81FCB7FC1A082E854EC20DDBDAD92C6519CE0D04CD29858D048DF28"
+                  },
+                  {
+                      "path":  "functions/dist/callables/saveCredentialsSecurely.js.map",
+                      "size":  2245,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9387001Z",
+                      "sha256":  "41C185D952DC6BA4A05B3EED4B2A5568F048D6E5C0CE577553BD3D46270F5D45"
+                  },
+                  {
+                      "path":  "functions/dist/callables/uploadTenantTaxCodeMappingsExcel.d.ts",
+                      "size":  398,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9566997Z",
+                      "sha256":  "F47EAB2E8FB93826A66127E9C815AF5A942218BA849392FD77391101179C2C85"
+                  },
+                  {
+                      "path":  "functions/dist/callables/uploadTenantTaxCodeMappingsExcel.d.ts.map",
+                      "size":  271,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9566997Z",
+                      "sha256":  "5375DCCA30DFF0A0D8D2B8116CEAB6976FEEC50E7374DA850162B65073BBD4DC"
+                  },
+                  {
+                      "path":  "functions/dist/callables/uploadTenantTaxCodeMappingsExcel.js",
+                      "size":  9953,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9547015Z",
+                      "sha256":  "26162CE7D8649F1AB44F62CB1F5D241EEF16B15835BE5A00EF5572468E0227E0"
+                  },
+                  {
+                      "path":  "functions/dist/callables/uploadTenantTaxCodeMappingsExcel.js.map",
+                      "size":  8311,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9537034Z",
+                      "sha256":  "EBD5E1A49308D74DE3FF73BFEC0461D3462CF7DA72A5E4122400C18802DA6FC8"
+                  },
+                  {
+                      "path":  "functions/dist/services/auditLogger.d.ts",
+                      "size":  3330,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8601654Z",
+                      "sha256":  "0F5C718B74F83066181A3CFE3AF317E50985AAE0DD1201AA59332ED14176C441"
+                  },
+                  {
+                      "path":  "functions/dist/services/auditLogger.d.ts.map",
+                      "size":  2896,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8591631Z",
+                      "sha256":  "FCBDC1E53AA0170494192F542F0CC6DC0A3BCF680759FF0599C38A062A2ED7AD"
+                  },
+                  {
+                      "path":  "functions/dist/services/auditLogger.js",
+                      "size":  8347,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8561639Z",
+                      "sha256":  "B9CED2F4110247AF86BD562506DAA6F1EB8CFAA1670357503F6B6792B1E1E0E4"
+                  },
+                  {
+                      "path":  "functions/dist/services/auditLogger.js.map",
+                      "size":  5447,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8551636Z",
+                      "sha256":  "853A1CB7783D95940DD3A80F087FCCEC0E5BE68E8B32D3A914B0F6C70A33C97A"
+                  },
+                  {
+                      "path":  "functions/dist/services/avalaraFiscalService.d.ts",
+                      "size":  808,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8261626Z",
+                      "sha256":  "AA67298BBA21DCAC30DDDAB9376573B7944205F07692F83950152A7905E042E2"
+                  },
+                  {
+                      "path":  "functions/dist/services/avalaraFiscalService.d.ts.map",
+                      "size":  788,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8261626Z",
+                      "sha256":  "8F504C1E0E70CB5570D3383214BCFA440A8D9CD8CFBECE1ABA4A1CB14758C3A5"
+                  },
+                  {
+                      "path":  "functions/dist/services/avalaraFiscalService.js",
+                      "size":  6595,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8251625Z",
+                      "sha256":  "2C5ADB3F35C80B6C29707859B614EDC0F84740DB77395AB4019536341F5F006C"
+                  },
+                  {
+                      "path":  "functions/dist/services/avalaraFiscalService.js.map",
+                      "size":  5104,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8241918Z",
+                      "sha256":  "A9EDC03E2E3894A9B5AC8B4A307A859036C73E8AB96F377442DC373BD2FC9E04"
+                  },
+                  {
+                      "path":  "functions/dist/services/avalaraTokenManager.d.ts",
+                      "size":  365,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8216120Z",
+                      "sha256":  "9FD6E05581EA920452AD50AED347A187D073911B7F17B021C94C009713CC7738"
+                  },
+                  {
+                      "path":  "functions/dist/services/avalaraTokenManager.d.ts.map",
+                      "size":  395,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8206117Z",
+                      "sha256":  "1119D34D8BDDF496A0C8D8C0ABC57AAAF0CF99DEA531E45567A70CEE660EE90E"
+                  },
+                  {
+                      "path":  "functions/dist/services/avalaraTokenManager.js",
+                      "size":  3098,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8196232Z",
+                      "sha256":  "619A4458A4C5C5D45FB1414628F345132E967BAC6ACA7B5248C9E58DB9614B7F"
+                  },
+                  {
+                      "path":  "functions/dist/services/avalaraTokenManager.js.map",
+                      "size":  2336,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8196232Z",
+                      "sha256":  "70461A626939E2ACC5FDE017911C3550D76D4CA20A6BB36E753003AB848B195F"
+                  },
+                  {
+                      "path":  "functions/dist/services/credentialsHelper.d.ts",
+                      "size":  937,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8521628Z",
+                      "sha256":  "89EA35387E9EFA172EDF45C62285C47F1BAC33CB7BC9C5EDF34AB4A65C2D89F7"
+                  },
+                  {
+                      "path":  "functions/dist/services/credentialsHelper.d.ts.map",
+                      "size":  679,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8521628Z",
+                      "sha256":  "DFCA8F28CC5BBE366204ED081916D7BD1072E3ECD2927FB61AF235DC4343B1DF"
+                  },
+                  {
+                      "path":  "functions/dist/services/credentialsHelper.js",
+                      "size":  5891,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8501623Z",
+                      "sha256":  "10C2DF156FE329DAF921D744A7C6357A82F74EBCB105CC5D6DB89D975E9D3A52"
+                  },
+                  {
+                      "path":  "functions/dist/services/credentialsHelper.js.map",
+                      "size":  2864,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8501623Z",
+                      "sha256":  "E640F0CA420C7DE63106B94E1E8268A0EDA42CF2A1209D5EB123D23172EE106A"
+                  },
+                  {
+                      "path":  "functions/dist/services/eleraMapping.d.ts",
+                      "size":  1222,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.7805945Z",
+                      "sha256":  "7A9DF33EC5F5D1F31E594D54103F89BA6DE4386213E977310BAC8CF249F694C1"
+                  },
+                  {
+                      "path":  "functions/dist/services/eleraMapping.d.ts.map",
+                      "size":  759,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.7795887Z",
+                      "sha256":  "796994725AEB0D8727B07AC504857CCA14CD18B0F9690E58F7259A79507A774D"
+                  },
+                  {
+                      "path":  "functions/dist/services/eleraMapping.js",
+                      "size":  15396,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.7745898Z",
+                      "sha256":  "A04AF7CC771490B3DBEB6129F1FDE3207BBE3426CD128696257B745B09494072"
+                  },
+                  {
+                      "path":  "functions/dist/services/eleraMapping.js.map",
+                      "size":  11103,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.7736210Z",
+                      "sha256":  "C81B7DA40EEBC1FABC0740858F50101D6F7C9246B4D6DC5DCA53FF2EC5B7D8C6"
+                  },
+                  {
+                      "path":  "functions/dist/services/externalDataQualityValidator.d.ts",
+                      "size":  1907,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0367243Z",
+                      "sha256":  "8BD6A165842F9AD21B79F7401311D7532EE070CEFF47D05517E4CFCEA3974401"
+                  },
+                  {
+                      "path":  "functions/dist/services/externalDataQualityValidator.d.ts.map",
+                      "size":  1605,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0357249Z",
+                      "sha256":  "0425ED912286F9252945F05BF72F54D1EEB194572C46569A7B239D43EB261609"
+                  },
+                  {
+                      "path":  "functions/dist/services/externalDataQualityValidator.js",
+                      "size":  18609,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0347239Z",
+                      "sha256":  "5802D974DCC8752F1922CB2ADAFCCAC7CE739ADB1318BD55DB0E81CE0B32F3ED"
+                  },
+                  {
+                      "path":  "functions/dist/services/externalDataQualityValidator.js.map",
+                      "size":  13439,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0347239Z",
+                      "sha256":  "F836E91B89074D7483F9DE727DD2D8661E0C3B8A6184931F42E0F280F7216730"
+                  },
+                  {
+                      "path":  "functions/dist/services/fiscalRuleVersionManager.d.ts",
+                      "size":  3500,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0172195Z",
+                      "sha256":  "A3BD76C2E11BB7008A303D774AC48E5A85EDACDA2755F7B80BA9C4DAEED78D40"
+                  },
+                  {
+                      "path":  "functions/dist/services/fiscalRuleVersionManager.d.ts.map",
+                      "size":  2832,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0172195Z",
+                      "sha256":  "257A03FA149BB95CA8506BB88854FC9ED77B1A76EEC8BB126E35CD3E10CA73D3"
+                  },
+                  {
+                      "path":  "functions/dist/services/fiscalRuleVersionManager.js",
+                      "size":  12743,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0152156Z",
+                      "sha256":  "DA3ABDEAD9AA3F268FDA899AEA7D838ECA84C866E4E9DB447CEFEBA541765BF3"
+                  },
+                  {
+                      "path":  "functions/dist/services/fiscalRuleVersionManager.js.map",
+                      "size":  8917,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0142154Z",
+                      "sha256":  "D426016A4EB6F2D9E24D63F981116EB733286CC84BF833D52B95B145238B3D62"
+                  },
+                  {
+                      "path":  "functions/dist/services/idempotencyManager.d.ts",
+                      "size":  2092,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8721627Z",
+                      "sha256":  "CCEE2A91DE7D6A6C31F097DA0E52C86491BC7C8F08DEFC00BA791EB3DC5A81D8"
+                  },
+                  {
+                      "path":  "functions/dist/services/idempotencyManager.d.ts.map",
+                      "size":  1426,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8711839Z",
+                      "sha256":  "1AF48259AE9C10A0FCFCCB7991DEF6A95DB3CE6C6B103597FA5632485ED0D3FF"
+                  },
+                  {
+                      "path":  "functions/dist/services/idempotencyManager.js",
+                      "size":  7637,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8711839Z",
+                      "sha256":  "994F1C2D019A4D94CB5C1D813DDB151E1380EA6152B33BB123878585BCED1CA8"
+                  },
+                  {
+                      "path":  "functions/dist/services/idempotencyManager.js.map",
+                      "size":  4570,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8701655Z",
+                      "sha256":  "BF2980BCAFF6BC802C106708B6AC1CDB36E129B3BB7D46F0B0BCD448D56D355A"
+                  },
+                  {
+                      "path":  "functions/dist/services/index.d.ts",
+                      "size":  484,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0677568Z",
+                      "sha256":  "1DA5560DBD64EC5D050FF313443E6E8CF93DC6BFAC9061664CE9CFEBC84EBF2D"
+                  },
+                  {
+                      "path":  "functions/dist/services/index.d.ts.map",
+                      "size":  427,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0677568Z",
+                      "sha256":  "30F76C90057115B22369042C983053EC5C8C9A245EA5125971FE6C06245D08FC"
+                  },
+                  {
+                      "path":  "functions/dist/services/index.js",
+                      "size":  1902,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0667389Z",
+                      "sha256":  "D9F811D3D7BEAA8076470669C402C549A7469E35E97C55AD00F37AD71D672B80"
+                  },
+                  {
+                      "path":  "functions/dist/services/index.js.map",
+                      "size":  385,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0667389Z",
+                      "sha256":  "EB940CCEFADCE0881EB8AD3952A71A6FECC9DB643D0D581B6DD2B47C45B280CF"
+                  },
+                  {
+                      "path":  "functions/dist/services/integrationLogManager.d.ts",
+                      "size":  638,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8311647Z",
+                      "sha256":  "1870989679A913C7DB4B038F5C3C2682459974FCCD4844B73FEC5136D4398D78"
+                  },
+                  {
+                      "path":  "functions/dist/services/integrationLogManager.d.ts.map",
+                      "size":  751,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8311647Z",
+                      "sha256":  "FA8FDB3A40746A96DDED6A52B63C898CCB1A41AB1E9A68AD95D8C0A61D898ADD"
+                  },
+                  {
+                      "path":  "functions/dist/services/integrationLogManager.js",
+                      "size":  4982,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8291658Z",
+                      "sha256":  "01E735D89412B02C795E9637E8026877A0D9E0A812FEB7C4CF797F800EB9845E"
+                  },
+                  {
+                      "path":  "functions/dist/services/integrationLogManager.js.map",
+                      "size":  3407,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8291658Z",
+                      "sha256":  "112FB598B22C7BBDB52CE6A9AD92F40D47618FD62FF9D8B955156EB35E6A6E2C"
+                  },
+                  {
+                      "path":  "functions/dist/services/lifecycleManager.d.ts",
+                      "size":  1806,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9627017Z",
+                      "sha256":  "74947BFA14EAC5DBF9327DBAAA8F63504BAAACF39049F6C0193B5476EA41D628"
+                  },
+                  {
+                      "path":  "functions/dist/services/lifecycleManager.d.ts.map",
+                      "size":  1112,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9627017Z",
+                      "sha256":  "FD646122FE48B3320AFA567EA8D6324C162EA35FABA0BDDA0E132B89C5948BBA"
+                  },
+                  {
+                      "path":  "functions/dist/services/lifecycleManager.js",
+                      "size":  12869,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9607008Z",
+                      "sha256":  "A4DDACF2A140C1123D4EA4EE5DB5FAB705FD0E85C0F8409EF487095BD2A41649"
+                  },
+                  {
+                      "path":  "functions/dist/services/lifecycleManager.js.map",
+                      "size":  8569,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9607008Z",
+                      "sha256":  "31D5E57E8EDE13B7C36AEC7C9ECE53DD3F9CFC63110D8EFEC23F36EC105D719C"
+                  },
+                  {
+                      "path":  "functions/dist/services/logNormalizerService.d.ts",
+                      "size":  2514,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9807044Z",
+                      "sha256":  "0014DDEA5C573719617F0779E685791A32ACE21B9A10ED47E276EB7713A75996"
+                  },
+                  {
+                      "path":  "functions/dist/services/logNormalizerService.d.ts.map",
+                      "size":  2207,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9807044Z",
+                      "sha256":  "29FFFB5B0E3BEAD0B17369FB6E12C2C7295CF491C3C8233F7247AEA077A73CDE"
+                  },
+                  {
+                      "path":  "functions/dist/services/logNormalizerService.js",
+                      "size":  8953,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9787024Z",
+                      "sha256":  "D95FEF56A2A1F8FD8FBD9D75EF414A0E6F0B3FB7C800B00D2B7F1ED0FA1B1090"
+                  },
+                  {
+                      "path":  "functions/dist/services/logNormalizerService.js.map",
+                      "size":  6412,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9777010Z",
+                      "sha256":  "2DDDA4E639317B1511470E017CBB04D9EADB7056E7A323A80FA90F1F3F856CEA"
+                  },
+                  {
+                      "path":  "functions/dist/services/logQueryService.d.ts",
+                      "size":  2911,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9747025Z",
+                      "sha256":  "A9AEB62663068F1051A8172E1AB306D74F2AE856CC471D62B4A71388FF6D19D3"
+                  },
+                  {
+                      "path":  "functions/dist/services/logQueryService.d.ts.map",
+                      "size":  2273,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9747025Z",
+                      "sha256":  "FB503F47770906215F84B94B5AE0F8035C2EB7E89DF7DDAB7E5D650AB0D11140"
+                  },
+                  {
+                      "path":  "functions/dist/services/logQueryService.js",
+                      "size":  11039,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9737018Z",
+                      "sha256":  "60876ACB670C66C1F8CE77CBED9142C074AAB6C0956039BB08FECC71D1E31BDE"
+                  },
+                  {
+                      "path":  "functions/dist/services/logQueryService.js.map",
+                      "size":  7422,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9727020Z",
+                      "sha256":  "6DCD8A73288A742C82B69781FA97C8720C19A8639F7E061694321FAAB3471A04"
+                  },
+                  {
+                      "path":  "functions/dist/services/mappingPlugin.d.ts",
+                      "size":  1995,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9912116Z",
+                      "sha256":  "56019437E6E7A9B9D4E19AF9A745E7B420CDDCD01670EA8AC77B8586D2579728"
+                  },
+                  {
+                      "path":  "functions/dist/services/mappingPlugin.d.ts.map",
+                      "size":  1498,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9912116Z",
+                      "sha256":  "F978D258F36BF371810D453156DC9065060EF69346F379CABED065185062ECC2"
+                  },
+                  {
+                      "path":  "functions/dist/services/mappingPlugin.js",
+                      "size":  1258,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9892105Z",
+                      "sha256":  "68227F88209ABFE1E0ADA7929E9E40FF064C56F163C6CAA1BA32EFA81F15B5E7"
+                  },
+                  {
+                      "path":  "functions/dist/services/mappingPlugin.js.map",
+                      "size":  1010,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9892105Z",
+                      "sha256":  "3DDDE812C898734B0D8DF155306071FD728BEACC92470B8A76A889391625E72D"
+                  },
+                  {
+                      "path":  "functions/dist/services/mappingPluginManager.d.ts",
+                      "size":  1931,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0002259Z",
+                      "sha256":  "B33F24A85FF83F1AF2913D9C259D41B2F634E1C2E9D7B8C90C6B6907B983CC48"
+                  },
+                  {
+                      "path":  "functions/dist/services/mappingPluginManager.d.ts.map",
+                      "size":  1098,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0002259Z",
+                      "sha256":  "1FF0FF05FCC71A937B782E557A378E5FD5CE46DAB66178CBD627CEC87023CE09"
+                  },
+                  {
+                      "path":  "functions/dist/services/mappingPluginManager.js",
+                      "size":  7948,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9992326Z",
+                      "sha256":  "9825967BD508FA091294A89272B3E2FE0A0CCB0FE3FF07EF0E59315A8C133858"
+                  },
+                  {
+                      "path":  "functions/dist/services/mappingPluginManager.js.map",
+                      "size":  5771,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9992326Z",
+                      "sha256":  "4E129932650575B0C3ED96506FC3ACBF7805F5FE28AE94FE7AA52CFB768A948A"
+                  },
+                  {
+                      "path":  "functions/dist/services/mappingPluginRegistry.d.ts",
+                      "size":  1829,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9952102Z",
+                      "sha256":  "54998C6F0C550E73E092C14DC0D138C2603E102BA1B4B7896461C0106366634F"
+                  },
+                  {
+                      "path":  "functions/dist/services/mappingPluginRegistry.d.ts.map",
+                      "size":  1183,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9952102Z",
+                      "sha256":  "773A035F175EC02B996F594FF5D09155D68A682DE3BFC18A3EA313F6597441A7"
+                  },
+                  {
+                      "path":  "functions/dist/services/mappingPluginRegistry.js",
+                      "size":  4595,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9942099Z",
+                      "sha256":  "11D353555830BD46D0430DF5DA390EA76EE7D250CCF482B58CFD0654A12543B8"
+                  },
+                  {
+                      "path":  "functions/dist/services/mappingPluginRegistry.js.map",
+                      "size":  3860,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.9932110Z",
+                      "sha256":  "9D28CE6C02DCD67B5DE68F1A264AFA45985E15F77A195D491B06304F7F98ACFC"
+                  },
+                  {
+                      "path":  "functions/dist/services/mappingPlugins.d.ts",
+                      "size":  2474,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0062107Z",
+                      "sha256":  "D61B681EBF49B963A3789F303BB6994C55C036D9FB3A3DC3DFBF6918D2702597"
+                  },
+                  {
+                      "path":  "functions/dist/services/mappingPlugins.d.ts.map",
+                      "size":  1500,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0062107Z",
+                      "sha256":  "D076720A2632D87D4FF97E3D45B37C33419B658C06D7AD9E01BB6EBD73C582A6"
+                  },
+                  {
+                      "path":  "functions/dist/services/mappingPlugins.js",
+                      "size":  9435,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0042105Z",
+                      "sha256":  "4A6EE6543A80438E59B69DFB208B657B4D42495EF57C9F32C2FFA64FB6CF4CCB"
+                  },
+                  {
+                      "path":  "functions/dist/services/mappingPlugins.js.map",
+                      "size":  6203,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:17.0042105Z",
+                      "sha256":  "DA284D7D839DBFDCC208883C1EC999DB3817EC73B060EB8C1D185D1F68430805"
+                  },
+                  {
+                      "path":  "functions/dist/services/rateLimiter.d.ts",
+                      "size":  1619,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8671655Z",
+                      "sha256":  "CA2BC7B22C08B3630D58013F3845411F6A671C6DACFC08EEBF76C7931DB7DA56"
+                  },
+                  {
+                      "path":  "functions/dist/services/rateLimiter.d.ts.map",
+                      "size":  893,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8671655Z",
+                      "sha256":  "BDB8523288B3171844A181988E915FBE37D997DCD25620092B8DAE30DE75DAA4"
+                  },
+                  {
+                      "path":  "functions/dist/services/rateLimiter.js",
+                      "size":  9834,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8661637Z",
+                      "sha256":  "D7E98B8F3B752DB12618A5618BA92A10842AA7273D543571A6959EBEC2184392"
+                  },
+                  {
+                      "path":  "functions/dist/services/rateLimiter.js.map",
+                      "size":  6388,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8651942Z",
+                      "sha256":  "F22FBC7655C73843399CA57581543ECADDD6FE09BCB43A008064D0F3021CF761"
+                  },
+                  {
+                      "path":  "functions/dist/services/secretManager.d.ts",
+                      "size":  1288,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8481638Z",
+                      "sha256":  "472D47C62907C54B303E1B5F613B8545F0FFE4B76BF79838FC2AEFC551C57A8E"
+                  },
+                  {
+                      "path":  "functions/dist/services/secretManager.d.ts.map",
+                      "size":  721,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8471672Z",
+                      "sha256":  "0FC9C17E167B4C9497772B2E62BFB87788D9BA5FFA13FB8A36C57D5C6C8EF292"
+                  },
+                  {
+                      "path":  "functions/dist/services/secretManager.js",
+                      "size":  4935,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8451622Z",
+                      "sha256":  "85E33535A7238047D721289C033244B8D27B03D4542352B6234732C0DF86DE08"
+                  },
+                  {
+                      "path":  "functions/dist/services/secretManager.js.map",
+                      "size":  3457,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8451622Z",
+                      "sha256":  "83635028D712BF66AFB8529F7B8C65C71F5D7DA448AF1F86CBE7C3162EC56E3E"
+                  },
+                  {
+                      "path":  "functions/dist/services/stateManager.d.ts",
+                      "size":  3370,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8781622Z",
+                      "sha256":  "1B54C7FD6BE208EE1166DC55F785B0C4134BB6E2B3140B6506861107DC13D822"
+                  },
+                  {
+                      "path":  "functions/dist/services/stateManager.d.ts.map",
+                      "size":  2185,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8781622Z",
+                      "sha256":  "6D4CDBC9F0794AAA32EBC449689E56E1BDBE22AA3D6EE806B195B95F315D070C"
+                  },
+                  {
+                      "path":  "functions/dist/services/stateManager.js",
+                      "size":  11819,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8761620Z",
+                      "sha256":  "AD5E454835A386EA3E0DEA4FE3D9E9DF2E34D0DE2B2037E4C0497E0A387E0D0F"
+                  },
+                  {
+                      "path":  "functions/dist/services/stateManager.js.map",
+                      "size":  7971,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8761620Z",
+                      "sha256":  "B4EB14EA3725260EC4CF3068CEB7F38AE856AF63D74901E764D3EE14EECACF3F"
+                  },
+                  {
+                      "path":  "functions/dist/services/storageService.d.ts",
+                      "size":  728,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8351647Z",
+                      "sha256":  "091DFCCAA74E4D36F433536573EDA7761E8E8A5B769BC128D8EC57247D27BC3D"
+                  },
+                  {
+                      "path":  "functions/dist/services/storageService.d.ts.map",
+                      "size":  704,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8351647Z",
+                      "sha256":  "DF2EB2458F6CC89B99D95ED6C35C72E509368C42B16021CFB2D042C0E59FCA15"
+                  },
+                  {
+                      "path":  "functions/dist/services/storageService.js",
+                      "size":  3806,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8341642Z",
+                      "sha256":  "43AA83C807B42C44DA5A0428C14CDD62C1D96FE4AACE10574EC640F34D2698B1"
+                  },
+                  {
+                      "path":  "functions/dist/services/storageService.js.map",
+                      "size":  2220,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8341642Z",
+                      "sha256":  "514F1E2E53BF6470B51D9F3BE2C9F8C3F596C18FD4D3B562CABFF1BA3BD19D0D"
+                  },
+                  {
+                      "path":  "functions/dist/services/taskQueueManager.d.ts",
+                      "size":  3255,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8881619Z",
+                      "sha256":  "13004C5B37C15676816FC09D3F17C5185DA512633364A4FA2297727F428F0263"
+                  },
+                  {
+                      "path":  "functions/dist/services/taskQueueManager.d.ts.map",
+                      "size":  1842,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8881619Z",
+                      "sha256":  "058135A6A94B6CBB61C9FCF2AD289B0F24CE6AE96659869EAE4D1545F1FD6C1B"
+                  },
+                  {
+                      "path":  "functions/dist/services/taskQueueManager.js",
+                      "size":  12779,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8841628Z",
+                      "sha256":  "CA31580955582C0B13AEDAAF521F1C5AD0BD354CFF7EEE92493B4F337DC6F072"
+                  },
+                  {
+                      "path":  "functions/dist/services/taskQueueManager.js.map",
+                      "size":  8268,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8831634Z",
+                      "sha256":  "839EFD1D95BEDC9CBE0F5B62D7C61CB65772C037FEC09D084C0D94E649299442"
+                  },
+                  {
+                      "path":  "functions/dist/services/tenantAccess.d.ts",
+                      "size":  738,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8421637Z",
+                      "sha256":  "7A5C433947BADBFC8A091271E06D731CD9DC31E6422FDC625A837ADDE84FB21E"
+                  },
+                  {
+                      "path":  "functions/dist/services/tenantAccess.d.ts.map",
+                      "size":  613,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8421637Z",
+                      "sha256":  "3AF3B6492007E313CB876E200D3328A93AA201085F7044F824657E686E1BFB19"
+                  },
+                  {
+                      "path":  "functions/dist/services/tenantAccess.js",
+                      "size":  3694,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8381950Z",
+                      "sha256":  "94AF80CEC2A765BDF799D0F72430DB7AAC89919BD24A039FE03EB01C5E76AD71"
+                  },
+                  {
+                      "path":  "functions/dist/services/tenantAccess.js.map",
+                      "size":  2469,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8371641Z",
+                      "sha256":  "74C656F87D4A910DBE36B123EDD871296E919F06ECCB546D9931AECF45768ED7"
+                  },
+                  {
+                      "path":  "functions/dist/services/tenantTaxCodeService.d.ts",
+                      "size":  348,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8991662Z",
+                      "sha256":  "D111940A20509BB1AB9275490D0586777FDEB4183739E7788BAD5B15E1F1DA9E"
+                  },
+                  {
+                      "path":  "functions/dist/services/tenantTaxCodeService.d.ts.map",
+                      "size":  384,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8991662Z",
+                      "sha256":  "48FD1598439BFBE3E8F318446D208061F9623387CC60FC6DD49D761C88F0634F"
+                  },
+                  {
+                      "path":  "functions/dist/services/tenantTaxCodeService.js",
+                      "size":  2293,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8981664Z",
+                      "sha256":  "A3BE3280388B335F7BF78B2ECD5880C9C3060B91FA3C92645092F934DE356342"
+                  },
+                  {
+                      "path":  "functions/dist/services/tenantTaxCodeService.js.map",
+                      "size":  891,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8981664Z",
+                      "sha256":  "B1CEB664FFC1A879ED68A419E80D59C4BB5B253AA89C4D490157FA4A2DD328C1"
+                  },
+                  {
+                      "path":  "functions/dist/services/xmlToJsonConverter.d.ts",
+                      "size":  10007,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8095952Z",
+                      "sha256":  "AED496042533244B1486C605B3FB227B5F972F45DAEFEB2F9946D631B4786A47"
+                  },
+                  {
+                      "path":  "functions/dist/services/xmlToJsonConverter.d.ts.map",
+                      "size":  7574,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8095952Z",
+                      "sha256":  "1A0CB14B1695D3DA5357CFD3FDF74B1F782FB42BCEF84F11FF7A1918D156295A"
+                  },
+                  {
+                      "path":  "functions/dist/services/xmlToJsonConverter.js",
+                      "size":  41054,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8055909Z",
+                      "sha256":  "29BD1EA8C64C1762089ACF6840261D23246CA3F95B113AA77CFF08953C243700"
+                  },
+                  {
+                      "path":  "functions/dist/services/xmlToJsonConverter.js.map",
+                      "size":  31775,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8045901Z",
+                      "sha256":  "7AC8838F933BC28F92CFAE875F31D8823641056D20E747D19954705FA109C189"
+                  },
+                  {
+                      "path":  "functions/dist/services/xmlValidator.d.ts",
+                      "size":  2640,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8971647Z",
+                      "sha256":  "D5E2DF4B6510DA0C069E118CBA84FDCFEE74B31A383A6A3F6BCDFE2846E29240"
+                  },
+                  {
+                      "path":  "functions/dist/services/xmlValidator.d.ts.map",
+                      "size":  1428,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8961643Z",
+                      "sha256":  "EF61A86260A3192B75C021B7B2D2BFDEC2B08C3EB750D86B066B7A34E048BE72"
+                  },
+                  {
+                      "path":  "functions/dist/services/xmlValidator.js",
+                      "size":  15427,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8952046Z",
+                      "sha256":  "C47C3E8FE4F1E3A84B166D26CEAAE8ADD9B750E88C430F4BCEF261CBE8910BEA"
+                  },
+                  {
+                      "path":  "functions/dist/services/xmlValidator.js.map",
+                      "size":  11347,
+                      "lastWriteTimeUtc":  "2026-03-26T10:44:16.8941627Z",
+                      "sha256":  "194B9921FAD0DD626574E9A9F994CAE06AB31D3C9E48D374C14F1B7477C84F58"
+                  },
+                  {
+                      "path":  "functions/src/index.ts",
+                      "size":  42855,
+                      "lastWriteTimeUtc":  "2026-03-25T02:34:55.1789535Z",
+                      "sha256":  "997B8B811CF01F497F2CDEB8C2638D34CF130F88954B6AF1A9C950CE7AB134E6"
+                  },
+                  {
+                      "path":  "functions/src/mappings.ts",
+                      "size":  3402,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8898759Z",
+                      "sha256":  "73C397D0C8C4D16CE7AAA5A7A4565EC2343A6BDE6F51AE5A0DFD67DDB1B0B0EB"
+                  },
+                  {
+                      "path":  "functions/src/types.ts",
+                      "size":  1104,
+                      "lastWriteTimeUtc":  "2026-03-08T15:54:37.4443535Z",
+                      "sha256":  "21419E2CDDDB41B75C7ED28A8F5A36CF832A0CFFB52CF99C8FFBAFA94655DAFC"
+                  },
+                  {
+                      "path":  "functions/src/callables/checkIntegrationStatusManual.ts",
+                      "size":  5990,
+                      "lastWriteTimeUtc":  "2026-03-19T12:53:21.8834096Z",
+                      "sha256":  "83C25AF9EEAFB42F8E42D0F1821B4135427544AB1EF29ECC5DF90FE96457987F"
+                  },
+                  {
+                      "path":  "functions/src/callables/cleanupExpiredData.ts",
+                      "size":  2315,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8848766Z",
+                      "sha256":  "748701E4E44DE53FD8E1B8CABE278E95E4B34945123B1AFC7B55400146DC1F4E"
+                  },
+                  {
+                      "path":  "functions/src/callables/createUserSecurely.ts",
+                      "size":  3592,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8858750Z",
+                      "sha256":  "3B1CDC4285D01B3A86029D80D205D850A2550A46C96DCAB4BA22D27962DD393C"
+                  },
+                  {
+                      "path":  "functions/src/callables/deleteCredentialsSecurely.ts",
+                      "size":  2455,
+                      "lastWriteTimeUtc":  "2026-03-08T15:54:37.4473531Z",
+                      "sha256":  "57FC6861E15A9EA6925E783DFC68F751E4F8784D40DDDF8923BC77E3F0B51616"
+                  },
+                  {
+                      "path":  "functions/src/callables/externalDataQualityCallable.ts",
+                      "size":  11246,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8858750Z",
+                      "sha256":  "27F426724379320169AE0397EA8FE0EDD142EDC79F5F828DDE0E786F99B22108"
+                  },
+                  {
+                      "path":  "functions/src/callables/fiscalRuleVersionCallable.ts",
+                      "size":  11700,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8858750Z",
+                      "sha256":  "F59E4931F2433B56CBD0ABE2FE4BB3620B7F1AB3A0F83FE526614277DF1500D6"
+                  },
+                  {
+                      "path":  "functions/src/callables/getJsonContent.ts",
+                      "size":  2992,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8868750Z",
+                      "sha256":  "D6ED45DFD859D4081847CE4428D7CE868483195259169FC6E78E8E58023B9EA7"
+                  },
+                  {
+                      "path":  "functions/src/callables/getSignedUrl.ts",
+                      "size":  2583,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8868750Z",
+                      "sha256":  "A8E1B09DE0A1F45463EB13D6B8933792108FC5F1A34116D36D54E8D5F73C8565"
+                  },
+                  {
+                      "path":  "functions/src/callables/linkUserToClientsCallable.ts",
+                      "size":  3216,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8868750Z",
+                      "sha256":  "1BFDE2E85287E42FECA94C70AB68345A8323C40926F41775263AC342A0F46702"
+                  },
+                  {
+                      "path":  "functions/src/callables/logsQueryCallable.ts",
+                      "size":  6251,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8868750Z",
+                      "sha256":  "DFA8853934592047CA8E88029ED5DAFC9E1936330EFC98429DDC8BE50CC12B8A"
+                  },
+                  {
+                      "path":  "functions/src/callables/manageRetention.ts",
+                      "size":  3305,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8878743Z",
+                      "sha256":  "8CB3C28822CEF55A172319CF409C09F33698BE083525F1F3B6B7B3C1C7432E57"
+                  },
+                  {
+                      "path":  "functions/src/callables/mappingPluginsCallable.ts",
+                      "size":  5558,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8878743Z",
+                      "sha256":  "17A0EB135F1F7A97AFAE174BFF609431D4BC2D6B4E0469583CC638CD7AE969AB"
+                  },
+                  {
+                      "path":  "functions/src/callables/processPollingTask.ts",
+                      "size":  14336,
+                      "lastWriteTimeUtc":  "2026-03-19T12:53:21.8834096Z",
+                      "sha256":  "F08D9E2DB71F182E282DF1B8CD19493F42FD52AB397A15141AE28E4E966588B5"
+                  },
+                  {
+                      "path":  "functions/src/callables/processXMLDirect.ts",
+                      "size":  17844,
+                      "lastWriteTimeUtc":  "2026-03-19T21:09:49.4081092Z",
+                      "sha256":  "F92E4A669EBF9077760802722293ED758C79CFB24EC9D7484F4ED79220BB662C"
+                  },
+                  {
+                      "path":  "functions/src/callables/processXMLManual.example.ts.disabled",
+                      "size":  6207,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8888761Z",
+                      "sha256":  "DE2AB28143BAD2B302CF89B42D778EE4039B9DBFAFCBFF33997BE589A97D69E9"
+                  },
+                  {
+                      "path":  "functions/src/callables/saveCredentialsSecurely.ts",
+                      "size":  3326,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8888761Z",
+                      "sha256":  "CB38CC725585F607ACE1CA8AA409093CB08106E928955E6029BB1F72BFDC9B0A"
+                  },
+                  {
+                      "path":  "functions/src/callables/uploadTenantTaxCodeMappingsExcel.ts",
+                      "size":  9280,
+                      "lastWriteTimeUtc":  "2026-03-19T21:48:41.6837766Z",
+                      "sha256":  "9531EAC3148DC147B029E3971A7AE51C6A328D11A76BFB367F4AC92CB16F480A"
+                  },
+                  {
+                      "path":  "functions/src/services/auditLogger.ts",
+                      "size":  8799,
+                      "lastWriteTimeUtc":  "2026-03-25T23:59:41.0059745Z",
+                      "sha256":  "71349F57C70E3BDBBFD2940B7B43D067A27323F5719B311D7EF37A1EC4952CE9"
+                  },
+                  {
+                      "path":  "functions/src/services/avalaraFiscalService.ts",
+                      "size":  6427,
+                      "lastWriteTimeUtc":  "2026-03-19T12:53:21.8834096Z",
+                      "sha256":  "12BF9CFC510C7CBC261CB805AD3EA51280256579FA3FB92FA174461528D40A5E"
+                  },
+                  {
+                      "path":  "functions/src/services/avalaraTokenManager.ts",
+                      "size":  2769,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8908753Z",
+                      "sha256":  "EE5D76757533DE74F47DA7B5F79B0CAD944DC2C08713E71ED76899C580763735"
+                  },
+                  {
+                      "path":  "functions/src/services/credentialsHelper.ts",
+                      "size":  4389,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8918755Z",
+                      "sha256":  "8782EC411C191B748F0FB78C146E7AF3A7A898169A7AFCB8EE93900D2EEF98B7"
+                  },
+                  {
+                      "path":  "functions/src/services/eleraMapping.ts",
+                      "size":  13732,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8918755Z",
+                      "sha256":  "80804B8EC10BD09B9C24B611386E42F5640375AF9D4F16C573CA1A0F65D2FC02"
+                  },
+                  {
+                      "path":  "functions/src/services/externalDataQualityValidator.ts",
+                      "size":  15550,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8918755Z",
+                      "sha256":  "F6A7BCC5DC570128D126A79AD7DF15435A6789483232FD9268A53AB1EE3DD04C"
+                  },
+                  {
+                      "path":  "functions/src/services/fiscalRuleVersionManager.ts",
+                      "size":  11939,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8918755Z",
+                      "sha256":  "15643C747E0ECB692668E30975426AC74B282D552855ECEF3B74ED4F255CD328"
+                  },
+                  {
+                      "path":  "functions/src/services/idempotencyManager.ts",
+                      "size":  6107,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8928753Z",
+                      "sha256":  "26B0399E95C06DB2346702EEBD9BB8FCC9923096057A3BDB4CFF0C9783B9834B"
+                  },
+                  {
+                      "path":  "functions/src/services/index.ts",
+                      "size":  490,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8928753Z",
+                      "sha256":  "BD630BAB0261B243E869313B851BF299EDE604092F5AF5EAEE79C26ABA20C718"
+                  },
+                  {
+                      "path":  "functions/src/services/integrationLogManager.ts",
+                      "size":  3766,
+                      "lastWriteTimeUtc":  "2026-03-25T23:59:41.0059745Z",
+                      "sha256":  "928D421F6199329379DF3E8C3A94A30C99ABD3A1BC5FBDD0DAA01A8C041A7271"
+                  },
+                  {
+                      "path":  "functions/src/services/lifecycleManager.ts",
+                      "size":  11015,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8938771Z",
+                      "sha256":  "DC78611480DE562CEBBD320597638B10533DC5777B259503FC0BE583EEA9F502"
+                  },
+                  {
+                      "path":  "functions/src/services/logNormalizerService.ts",
+                      "size":  8315,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8948755Z",
+                      "sha256":  "C6EA709EA081EABC984683F61BB20C954EF5B8815C8C4A5FCF2AFF4B73E22BA9"
+                  },
+                  {
+                      "path":  "functions/src/services/logQueryService.ts",
+                      "size":  10096,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8948755Z",
+                      "sha256":  "7BF6EF17A34D62180F00A56ABF70634A08E398A34D39AC199644F219AE58F174"
+                  },
+                  {
+                      "path":  "functions/src/services/mappingPlugin.ts",
+                      "size":  2595,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8948755Z",
+                      "sha256":  "53C10AD6AFF2FF9E3633AB9535288E10FAE9A50DAB503473FBB09C615A7BD4D4"
+                  },
+                  {
+                      "path":  "functions/src/services/mappingPluginManager.ts",
+                      "size":  7651,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8958762Z",
+                      "sha256":  "E6618666CA79EEB93D6A6CCE05ACE4B034CEDF99E2B257FE3DB8E50E0566A414"
+                  },
+                  {
+                      "path":  "functions/src/services/mappingPluginRegistry.ts",
+                      "size":  4649,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8958762Z",
+                      "sha256":  "322E6E8BC8A61D898885CC73C168FBD82FC4838707754B3E3B12BEC6FE79BF36"
+                  },
+                  {
+                      "path":  "functions/src/services/mappingPlugins.ts",
+                      "size":  7755,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8958762Z",
+                      "sha256":  "7FCD1FEB4649AE9A1485B4998A9EBCF44A3ABEC6B95E242F982D8E9A31C8F292"
+                  },
+                  {
+                      "path":  "functions/src/services/rateLimiter.ts",
+                      "size":  8022,
+                      "lastWriteTimeUtc":  "2026-03-13T22:43:10.4824039Z",
+                      "sha256":  "9A36167F216E8395DC217D439943616C07FCAD30839815C0CFCD473D4674D744"
+                  },
+                  {
+                      "path":  "functions/src/services/secretManager.ts",
+                      "size":  4714,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8968760Z",
+                      "sha256":  "25B39A255BF85C5917C41869BBC50E1B5C329F69F40DD9253A27E8C860FBA537"
+                  },
+                  {
+                      "path":  "functions/src/services/stateManager.ts",
+                      "size":  10900,
+                      "lastWriteTimeUtc":  "2026-03-25T23:59:41.0059745Z",
+                      "sha256":  "F5B70E98FFDC82661FEAF4DCDAC4C661A8BFF45AEAA6650599BE47367A83728F"
+                  },
+                  {
+                      "path":  "functions/src/services/storageService.ts",
+                      "size":  2398,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8980060Z",
+                      "sha256":  "4FAFF4E338D01A584BF5F2527BE3BFBFD254BCBFD73C780A32038074A68A5F51"
+                  },
+                  {
+                      "path":  "functions/src/services/taskQueueManager.ts",
+                      "size":  11323,
+                      "lastWriteTimeUtc":  "2026-03-08T15:54:37.4518086Z",
+                      "sha256":  "9B7120BD3199B5BEFDED8691CC1A3A366A698FC4F385067E83CFC43FFFD446E0"
+                  },
+                  {
+                      "path":  "functions/src/services/tenantAccess.ts",
+                      "size":  2293,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8990063Z",
+                      "sha256":  "243A7EA7C28681476A02DB87DE8D646B79237D2DA9CE8DF9A22750838204C755"
+                  },
+                  {
+                      "path":  "functions/src/services/tenantTaxCodeService.ts",
+                      "size":  1120,
+                      "lastWriteTimeUtc":  "2026-03-19T21:08:55.2175048Z",
+                      "sha256":  "A6C1A58B638FA7A1BCC8365E8E2A666A7DA4AA45F3E29955F1B690B8EFEB3A35"
+                  },
+                  {
+                      "path":  "functions/src/services/xmlToJsonConverter.ts",
+                      "size":  44819,
+                      "lastWriteTimeUtc":  "2026-03-26T10:43:40.4303629Z",
+                      "sha256":  "0FD20D205F34CE3FE897714AB7F42B9140B6D3298213EFD96BBCCBB4032644EB"
+                  },
+                  {
+                      "path":  "functions/src/services/xmlValidator.ts",
+                      "size":  15042,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8990063Z",
+                      "sha256":  "D42BF8BBB4BF5795E819E5D27D0D5F51AA3A5713FA3F33D55067C01238AFA04E"
+                  },
+                  {
+                      "path":  "hosting/.env.development",
+                      "size":  154,
+                      "lastWriteTimeUtc":  "2026-03-13T22:35:57.0376834Z",
+                      "sha256":  "8F6A749813D686A62D9043F5A32D0ADDD01CD2955BEE43EFDA2B8E932AC2C92F"
+                  },
+                  {
+                      "path":  "hosting/.env.production",
+                      "size":  362,
+                      "lastWriteTimeUtc":  "2026-03-20T12:01:35.8604021Z",
+                      "sha256":  "D3E3637F8E2607B24898D1847B738BA4027D1261F42C03E77C59B23F1F4453E8"
+                  },
+                  {
+                      "path":  "hosting/.env.qa",
+                      "size":  365,
+                      "lastWriteTimeUtc":  "2026-03-20T12:01:35.7461624Z",
+                      "sha256":  "A819CE667850220DA60F979CD0DEEE0C4F51AA1F9BB6AD82CAC2A20C6DAA54BF"
+                  },
+                  {
+                      "path":  "hosting/eslint.config.js",
+                      "size":  639,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9010064Z",
+                      "sha256":  "74BCB49FEC61D75EF30542FBFE41F2498961F72A028A827C2091622B06D6921E"
+                  },
+                  {
+                      "path":  "hosting/index.html",
+                      "size":  578,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9020065Z",
+                      "sha256":  "C2E93E8435DC75314D68DD2B54432CE5D638D093608AC0421125E08CB1736FD7"
+                  },
+                  {
+                      "path":  "hosting/package-lock.json",
+                      "size":  116693,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9030346Z",
+                      "sha256":  "F7C8DBD7C9C03FDE639210F69BD22FE6C7C87BB90773F6C23A325D6D69998B3B"
+                  },
+                  {
+                      "path":  "hosting/package.json",
+                      "size":  1055,
+                      "lastWriteTimeUtc":  "2026-03-20T12:11:36.5612641Z",
+                      "sha256":  "2F2753AFEA7BF1B51809F8AECD71CE12D54A013D19C8C7A5A542EBD1736F85D3"
+                  },
+                  {
+                      "path":  "hosting/postcss.config.js",
+                      "size":  97,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9040069Z",
+                      "sha256":  "3BAE3B38A671927BD3E5C1DBA32C1CAC708D1D9D4B12FDBCCC4B6B4184611273"
+                  },
+                  {
+                      "path":  "hosting/README.md",
+                      "size":  2628,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9010064Z",
+                      "sha256":  "2428C4C18F14C5809F8E18E24BB7A1A4C7CCEDF238406D9BD901364E47AE4206"
+                  },
+                  {
+                      "path":  "hosting/tailwind.config.js",
+                      "size":  622,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9360065Z",
+                      "sha256":  "23668499EE2EB40BAB1D4131E077CD78F95EF5EA666784AAA3A33AE139986FA7"
+                  },
+                  {
+                      "path":  "hosting/tsconfig.app.json",
+                      "size":  797,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9370088Z",
+                      "sha256":  "42BBEE919BAD02438F38B2A8F41B826F1EF5C71BD8653B8808059CB371368C4A"
+                  },
+                  {
+                      "path":  "hosting/tsconfig.json",
+                      "size":  126,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9370088Z",
+                      "sha256":  "AD28D132EE48D6E23917CF5827CACE785D0FC01A44CA68B0DDA51CC8C3FD3F52"
+                  },
+                  {
+                      "path":  "hosting/tsconfig.node.json",
+                      "size":  679,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9370088Z",
+                      "sha256":  "A6D49D645590CAC21C235A0548605D867321B2E1750E99176D2153D702DFA842"
+                  },
+                  {
+                      "path":  "hosting/vite.config.ts",
+                      "size":  168,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9370088Z",
+                      "sha256":  "5CABB639B6B62E19064337ABC9F5B4FDA0F83E50A47396CA9A3BBA388ABFDD13"
+                  },
+                  {
+                      "path":  "hosting/XML-UPLOAD-GUIDE.md",
+                      "size":  7539,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9010064Z",
+                      "sha256":  "558A25E431EBED0420B15BE5A0AA6415147812084E714C5CF11A8138BD13F95A"
+                  },
+                  {
+                      "path":  "hosting/dist/index.html",
+                      "size":  676,
+                      "lastWriteTimeUtc":  "2026-03-19T21:21:30.7427969Z",
+                      "sha256":  "7D53C960949E96782AA6C09AA760B1982F7B39137FFAA9B43031FE17491B3339"
+                  },
+                  {
+                      "path":  "hosting/dist/assets/index-BnfrKOBd.css",
+                      "size":  54975,
+                      "lastWriteTimeUtc":  "2026-03-19T21:21:30.7427969Z",
+                      "sha256":  "4B6EFF430525CF97B4EADACBFFB487407677729A733D54443B1EF2513E45DB65"
+                  },
+                  {
+                      "path":  "hosting/dist/assets/index-D6T9AjPS.js",
+                      "size":  611170,
+                      "lastWriteTimeUtc":  "2026-03-19T21:21:30.7427969Z",
+                      "sha256":  "A954D9DB833E843BD1C13CA570E16460C3E97B7C1CEC81C7E4634C5318D2CAFC"
+                  },
+                  {
+                      "path":  "hosting/dist/assets/LogsPage-CR2d1hKq.js",
+                      "size":  20785,
+                      "lastWriteTimeUtc":  "2026-03-19T21:21:30.7427969Z",
+                      "sha256":  "65C12AB7BE63D974C59AA6A00DE1AA95B766D4F7F9944011E0AF24A7DC8C02EB"
+                  },
+                  {
+                      "path":  "hosting/dist/assets/MainPage-DObkOn9J.js",
+                      "size":  20904,
+                      "lastWriteTimeUtc":  "2026-03-19T21:21:30.7427969Z",
+                      "sha256":  "A97F3059B47766AE10FA3867FDBDE17A60E24EF0E30BFBB10B313D4D74D6A3C4"
+                  },
+                  {
+                      "path":  "hosting/dist/assets/SettingsPage-BeLv0iKi.js",
+                      "size":  33158,
+                      "lastWriteTimeUtc":  "2026-03-19T21:21:30.7437324Z",
+                      "sha256":  "AF6D5D2B421132551999BCE773C8DD3E82826F43B774ADB84A648574584491AF"
+                  },
+                  {
+                      "path":  "hosting/dist/templates/modelo-parametrizacao-tax-compliance.xlsx",
+                      "size":  18709,
+                      "lastWriteTimeUtc":  "2026-03-19T21:20:45.8715149Z",
+                      "sha256":  "8F9CB7BDA26D68BE20D4D9D550C84A5C761D9EAF249A17589EA178AD80FDF9BA"
+                  },
+                  {
+                      "path":  "hosting/public/templates/modelo-parametrizacao-tax-compliance.xlsx",
+                      "size":  18709,
+                      "lastWriteTimeUtc":  "2026-03-19T21:20:45.8715149Z",
+                      "sha256":  "8F9CB7BDA26D68BE20D4D9D550C84A5C761D9EAF249A17589EA178AD80FDF9BA"
+                  },
+                  {
+                      "path":  "hosting/src/App.css",
+                      "size":  11113,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9040069Z",
+                      "sha256":  "5C7F4C22CEC201EA681C9B8423ADA8919A61A51478D7572ACD9DC281C7F5037D"
+                  },
+                  {
+                      "path":  "hosting/src/App.tsx",
+                      "size":  550,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9040069Z",
+                      "sha256":  "7197914122C27346132C83061A2D9058891D76C04974278F556BD44602248F41"
+                  },
+                  {
+                      "path":  "hosting/src/AppContent.tsx",
+                      "size":  3600,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9050072Z",
+                      "sha256":  "AAD58B3976D387C1BD63D9914B24635352910F273D3BEA1EC75B67B4381CEFA3"
+                  },
+                  {
+                      "path":  "hosting/src/firebase-config.ts",
+                      "size":  3812,
+                      "lastWriteTimeUtc":  "2026-03-20T12:11:36.5664080Z",
+                      "sha256":  "B8E9DBCBF96F153527D4D883C3A65851F5FE16ABC5DA02700B3CD585716BA4DC"
+                  },
+                  {
+                      "path":  "hosting/src/index.css",
+                      "size":  14137,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9210067Z",
+                      "sha256":  "3E61DCA6CE027E75C7409BFBDA4A56461CA213EE2602FAF03BD20DDB8BB71DA5"
+                  },
+                  {
+                      "path":  "hosting/src/main.tsx",
+                      "size":  240,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9210067Z",
+                      "sha256":  "484F93F3048565A86A47E308F5A12EE27AA12F5291F3B52A4BB5DC03D887DBC7"
+                  },
+                  {
+                      "path":  "hosting/src/assets/react.svg",
+                      "size":  4126,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9050072Z",
+                      "sha256":  "35EF61ED53B323AE94A16A8EC659B3D0AF3880698791133F23B084085AB1C2E5"
+                  },
+                  {
+                      "path":  "hosting/src/components/AdminPanel-new.tsx",
+                      "size":  15581,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9060069Z",
+                      "sha256":  "40D15A3D1E3A75AB9018B9FBD4934508856427AD07A0177E2D5B9335D913EF31"
+                  },
+                  {
+                      "path":  "hosting/src/components/AdminPanel-old-design.tsx",
+                      "size":  25862,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9060069Z",
+                      "sha256":  "71187092DC156564426CBCF353E2259EEEA8C0715F8776185F058852C41FD45C"
+                  },
+                  {
+                      "path":  "hosting/src/components/AdminPanel-old.tsx",
+                      "size":  29756,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9070051Z",
+                      "sha256":  "3E062125B9EEAABE4A406F05D61D237B1D31EF933FA5887744E469CC09BC5F03"
+                  },
+                  {
+                      "path":  "hosting/src/components/AdminPanel.tsx",
+                      "size":  32841,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9070051Z",
+                      "sha256":  "11C103116A691ECB98B24A88742CF7E78E2FC8754CCD66DA0F39CDF66D548B7C"
+                  },
+                  {
+                      "path":  "hosting/src/components/AdminUserManagement-old.tsx",
+                      "size":  24968,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9070051Z",
+                      "sha256":  "44BD003BE93392485C843C8BA432A88FC6C4490E58EDA0BEF217DBAA2D051B72"
+                  },
+                  {
+                      "path":  "hosting/src/components/AdminUserManagement.tsx",
+                      "size":  43542,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9080068Z",
+                      "sha256":  "569E77BEDEFCE803982D0329356F66FE6A8A5FD341C95D76A5A991DE9BF2E5F3"
+                  },
+                  {
+                      "path":  "hosting/src/components/AppLayout.tsx",
+                      "size":  678,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9080068Z",
+                      "sha256":  "1889E842A7F238CC83008683166D8F4D9E3DDECA761ED2B68B4E6421D40D9C47"
+                  },
+                  {
+                      "path":  "hosting/src/components/CredentialsForm.tsx",
+                      "size":  9290,
+                      "lastWriteTimeUtc":  "2026-03-08T15:54:37.4503543Z",
+                      "sha256":  "1BD0158E527F65F2B1EECA419FE60E4D92CBF0C5E2212F21D7CEB35B5A677156"
+                  },
+                  {
+                      "path":  "hosting/src/components/DensityToggle.css",
+                      "size":  1573,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9090071Z",
+                      "sha256":  "DE63B6707047F47C9206885F5A370D607536587AA9F28BD460FF35063D0474D5"
+                  },
+                  {
+                      "path":  "hosting/src/components/DensityToggle.tsx",
+                      "size":  1516,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9090071Z",
+                      "sha256":  "BE447ECFCFD85592F9C4D76D22696CA8014B2EA0A17C19A35DBBC2F78DCE8D69"
+                  },
+                  {
+                      "path":  "hosting/src/components/DetailedLogsPanel.tsx",
+                      "size":  9612,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9090071Z",
+                      "sha256":  "E67CE534984A78956023F3E6918E18697D09D1F9529658BA18B04131FE0B8FA4"
+                  },
+                  {
+                      "path":  "hosting/src/components/EmptyState.tsx",
+                      "size":  2155,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9090071Z",
+                      "sha256":  "222A89D06A0D4FA8C96077A1CB2DBB6C31FD3EFABFDD9945A6B83E375AF2AB0F"
+                  },
+                  {
+                      "path":  "hosting/src/components/ExecutionDetailsDrawer.tsx",
+                      "size":  11457,
+                      "lastWriteTimeUtc":  "2026-03-19T11:00:08.1399729Z",
+                      "sha256":  "0642D27A1DB7C4A2F863BA6912A357C5FB571555F15A4FFACE7C30B155E1B497"
+                  },
+                  {
+                      "path":  "hosting/src/components/ExecutionPanel.tsx",
+                      "size":  6046,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9100067Z",
+                      "sha256":  "7172B4092EE2E5200F2EAF7427FFBC3769E8B3CF8AF71782A16F4CFF45E1F34F"
+                  },
+                  {
+                      "path":  "hosting/src/components/GroupsManagement.tsx",
+                      "size":  13189,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9100067Z",
+                      "sha256":  "4283D35817CEE7A5A420FCC09587A755E633F414BD3A530CF780A2EA98471E25"
+                  },
+                  {
+                      "path":  "hosting/src/components/LogDetail.tsx",
+                      "size":  16153,
+                      "lastWriteTimeUtc":  "2026-03-08T18:00:41.9288992Z",
+                      "sha256":  "EBD43DEE82C16C76D3E11E13DCA4E85B34D8166D080CBDF74F8D5A0CB66F5ABE"
+                  },
+                  {
+                      "path":  "hosting/src/components/Login.tsx",
+                      "size":  3282,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9110057Z",
+                      "sha256":  "E387E5E9DACB2867B31758FAD1FB7E621591F9F3B10364B8E741C67C70680090"
+                  },
+                  {
+                      "path":  "hosting/src/components/LogsList.tsx",
+                      "size":  9284,
+                      "lastWriteTimeUtc":  "2026-03-19T20:42:12.6565053Z",
+                      "sha256":  "07880AA672354315E5B3962832F966071A0D0E56A0D101C69FA2841F08820C7B"
+                  },
+                  {
+                      "path":  "hosting/src/components/LogsPanel.tsx",
+                      "size":  27299,
+                      "lastWriteTimeUtc":  "2026-03-08T18:01:17.0509154Z",
+                      "sha256":  "4A199ADA96D3689733D99DAC255525C2FA7495CE543FCC126761BCA09FBA67F9"
+                  },
+                  {
+                      "path":  "hosting/src/components/NavBar.tsx",
+                      "size":  9201,
+                      "lastWriteTimeUtc":  "2026-03-20T12:11:57.1526836Z",
+                      "sha256":  "A763F6120822E6C66A369964FBFABDC7D11C35C9407F44DF5B40F75716D256EC"
+                  },
+                  {
+                      "path":  "hosting/src/components/Onboarding.tsx",
+                      "size":  6069,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9120068Z",
+                      "sha256":  "0B9DD5BC00D33E7B49EF2C53E272431555F3C052C5A65D307F1C6A9F7366954B"
+                  },
+                  {
+                      "path":  "hosting/src/components/ProcessingModeSelector.tsx",
+                      "size":  3812,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9120068Z",
+                      "sha256":  "85D4F8F4ED99A89295E35977F210CC8FC3F8241DE8366F40C02835F942356863"
+                  },
+                  {
+                      "path":  "hosting/src/components/ProcessingTimeline.tsx",
+                      "size":  12147,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9130057Z",
+                      "sha256":  "507E1D0CB778312EEE227078E7F9834731C438D4C2005AFD40891D1137672164"
+                  },
+                  {
+                      "path":  "hosting/src/components/ProgressBar.tsx",
+                      "size":  3981,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9130057Z",
+                      "sha256":  "9B814AF24ED0FE30EA919F116AA9DF171FCC633BD11219B3FCD2639043829F5E"
+                  },
+                  {
+                      "path":  "hosting/src/components/ReadinessChecklist.tsx",
+                      "size":  6762,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9130057Z",
+                      "sha256":  "3ECCBD1B62AC01B5704A8D517FD68CDC2B7A921988FFA9FF110AA2D22ED41F02"
+                  },
+                  {
+                      "path":  "hosting/src/components/Sidebar.tsx",
+                      "size":  7011,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9140067Z",
+                      "sha256":  "6017337F4E51FC2E3D4769E7F7EAD2C84977D2194A69B8410BAE1F8FBDC47D9B"
+                  },
+                  {
+                      "path":  "hosting/src/components/SimpleProgressFeedback.tsx",
+                      "size":  1956,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9140067Z",
+                      "sha256":  "E379D3190AA7836F6593F25CFA7B40A6EAD71AC1DC3C5051567E706DD3D5250C"
+                  },
+                  {
+                      "path":  "hosting/src/components/SkeletonLoader.css",
+                      "size":  2383,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9140067Z",
+                      "sha256":  "68A0BE573A31C98E6351DF5EBEFF0CE1F08FF3161E177429EDB2B37F700727E2"
+                  },
+                  {
+                      "path":  "hosting/src/components/SkeletonLoader.tsx",
+                      "size":  2158,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9140067Z",
+                      "sha256":  "34FE607C6CD6719A8581571858C194EAC23B65676C6CB62D2AA29F182C1A4C07"
+                  },
+                  {
+                      "path":  "hosting/src/components/StepFlow.tsx",
+                      "size":  3460,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9150074Z",
+                      "sha256":  "79C7D65609BDC5F3397CC0EC391364D95E7B07BFBAE45D19CAECD2D12160468D"
+                  },
+                  {
+                      "path":  "hosting/src/components/ThemeToggle.css",
+                      "size":  1549,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9150074Z",
+                      "sha256":  "E853F47E79DFFCCC20407F901680B27E1878E0E6EB5CFB59E752DF8675F15E0B"
+                  },
+                  {
+                      "path":  "hosting/src/components/ThemeToggle.tsx",
+                      "size":  1505,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9150074Z",
+                      "sha256":  "D7EC77532209C42D8BFE50DD3D40CFBD30D8B9EA826D72FD10A25EBA4F9AEA1B"
+                  },
+                  {
+                      "path":  "hosting/src/components/UploadQueue.tsx",
+                      "size":  15088,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9150074Z",
+                      "sha256":  "897565860EABB04FE787F6E4C60A7F5911EAA694B71F1D7DF1D3FEA68ACA2EED"
+                  },
+                  {
+                      "path":  "hosting/src/components/XMLUploadPanel.tsx",
+                      "size":  19516,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9160064Z",
+                      "sha256":  "687FC06CF15995B0EFCC9594E43F1FD38C4CF289D96B2C3E1E5253937D674C9C"
+                  },
+                  {
+                      "path":  "hosting/src/context/AppContext.tsx",
+                      "size":  2692,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9160064Z",
+                      "sha256":  "366A30E53A54E4E662DC09CC21B133E7716B87692320217F00A7D3B51D4E54AC"
+                  },
+                  {
+                      "path":  "hosting/src/context/AppProvider.tsx",
+                      "size":  31554,
+                      "lastWriteTimeUtc":  "2026-03-13T22:41:33.0065741Z",
+                      "sha256":  "4E7D35F906C3141A2B94E136741E67A6D902C24991F8C8A6C7E1E9F33CB782CE"
+                  },
+                  {
+                      "path":  "hosting/src/context/index.ts",
+                      "size":  269,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9170068Z",
+                      "sha256":  "545D462F9EF4D9FCE73D7790F5A11F9E39DD279A4FC824C2DAEF75C187BE2563"
+                  },
+                  {
+                      "path":  "hosting/src/context/useAppHooks.ts",
+                      "size":  5652,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9170068Z",
+                      "sha256":  "D5AF7AEB6988FA28A0BF6715A5E8977E8C45B9F2EFBD195067616B5A9092924F"
+                  },
+                  {
+                      "path":  "hosting/src/hooks/index.ts",
+                      "size":  335,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9180063Z",
+                      "sha256":  "3E5B3C858A08714BFA2A7749D9B030D4738ECEB807D8BC258A9EE04CB54036DB"
+                  },
+                  {
+                      "path":  "hosting/src/hooks/useAuth.ts",
+                      "size":  1955,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9180063Z",
+                      "sha256":  "1FA9407BCE5111949CA10F4202557F53AFEAF41178ABADCCE20D238819EE7048"
+                  },
+                  {
+                      "path":  "hosting/src/hooks/useClients.ts",
+                      "size":  1720,
+                      "lastWriteTimeUtc":  "2026-03-08T15:54:37.4503543Z",
+                      "sha256":  "D58EA3266138081C9BA06A497F599EC0F42EC3AE4FCE7CAC6FB5D4863F07959A"
+                  },
+                  {
+                      "path":  "hosting/src/hooks/useCredentials.ts",
+                      "size":  3979,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9190082Z",
+                      "sha256":  "872DC0C7ED7A61B65684EABEDAF0CED897A6C3F321661B394F2012BF2A421546"
+                  },
+                  {
+                      "path":  "hosting/src/hooks/useDensity.ts",
+                      "size":  496,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9190082Z",
+                      "sha256":  "0D4D875E68BEA20C478BA46BEF6393F240EE89709BEA7AEF138C0471046D63C2"
+                  },
+                  {
+                      "path":  "hosting/src/hooks/useFileProcessing.ts",
+                      "size":  2413,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9200091Z",
+                      "sha256":  "0983EAF5B9EF5A6B1E2F2FC6D4723CBDE77121FEB159E9CB8353AEE023D0A4B1"
+                  },
+                  {
+                      "path":  "hosting/src/hooks/useLogs.ts",
+                      "size":  644,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9200091Z",
+                      "sha256":  "6160F2010C7BE99041956F690721EC4405D29DEF9D39B552F4888FC0A7E92430"
+                  },
+                  {
+                      "path":  "hosting/src/hooks/useProcessingMode.ts",
+                      "size":  361,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9200091Z",
+                      "sha256":  "12E037EABFF48259D7EDA3EAF16F3F677793C4445D171FC8105818068F3DEACB"
+                  },
+                  {
+                      "path":  "hosting/src/hooks/useTheme.ts",
+                      "size":  1232,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9200091Z",
+                      "sha256":  "CD73768B13D3F70CA1D0880FE812A33C55B40A99421327AD695F6E46FE6A4ECF"
+                  },
+                  {
+                      "path":  "hosting/src/pages/AdminPage.tsx",
+                      "size":  9911,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9220091Z",
+                      "sha256":  "2EB729995EC3CD907E67EB522048A07FCA278D2739156296554CFE5823F20AF1"
+                  },
+                  {
+                      "path":  "hosting/src/pages/LogsPage.tsx",
+                      "size":  13373,
+                      "lastWriteTimeUtc":  "2026-03-19T20:41:54.2618628Z",
+                      "sha256":  "596278710C2DAE65813F3650111E5A6B25E8B92F8612F96EB7B254091A8E2FD4"
+                  },
+                  {
+                      "path":  "hosting/src/pages/MainPage.tsx",
+                      "size":  13673,
+                      "lastWriteTimeUtc":  "2026-03-13T22:41:33.0005741Z",
+                      "sha256":  "3E881F7EFA178C9322566E4BA82557D6B7A9B0201D6B4CEA44BDA2B54FCB0087"
+                  },
+                  {
+                      "path":  "hosting/src/pages/SettingsPage.tsx",
+                      "size":  65190,
+                      "lastWriteTimeUtc":  "2026-03-19T21:20:54.0502848Z",
+                      "sha256":  "37F5022F007E436DDFAE7C7156D3CCB58FC444B3723541F023FD4A50BCDFB18D"
+                  },
+                  {
+                      "path":  "hosting/src/services/authService.ts",
+                      "size":  26064,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9230059Z",
+                      "sha256":  "63500D18B72D8EC35C69614FD9C642C33328533D766B8F1E6C7E63DFA3B6FE79"
+                  },
+                  {
+                      "path":  "hosting/src/services/preferencesService.ts",
+                      "size":  2103,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9230059Z",
+                      "sha256":  "CB27DAB683A652F08BFAA3BBD1B2D1F376AD0067C7F9B07954370D81BE6B9A3D"
+                  },
+                  {
+                      "path":  "hosting/src/services/securityHardening.ts",
+                      "size":  4726,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9240064Z",
+                      "sha256":  "F7992AE0EAE65D11118919A3E17CD97F57FF7CDBA59B1385DA30A305AD1D4E41"
+                  },
+                  {
+                      "path":  "hosting/src/services/userManagementService.ts",
+                      "size":  711,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9240064Z",
+                      "sha256":  "1B14020693ED59DA8D451691683226B1B889314A0E7A345874736FCB78517189"
+                  },
+                  {
+                      "path":  "hosting/src/services/xmlService.ts",
+                      "size":  14785,
+                      "lastWriteTimeUtc":  "2026-03-19T13:10:42.4057132Z",
+                      "sha256":  "F58E196CD4979A531C4FD91B398E91FDD08DB749992EF40740AE1D0CB9A8EF4B"
+                  },
+                  {
+                      "path":  "hosting/src/styles/admin-panel-additions.css",
+                      "size":  3343,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9260066Z",
+                      "sha256":  "D2A6262D6B10DE4DE8037CE0441A411EAFCDC123DB377789BF03B0C651F8C6CE"
+                  },
+                  {
+                      "path":  "hosting/src/styles/admin-panel-improved.css",
+                      "size":  11437,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9270082Z",
+                      "sha256":  "4B364BF03EFB8B9D4AEE3F34D4F107AD12235FDFF32BBEFCBB255950B709B36C"
+                  },
+                  {
+                      "path":  "hosting/src/styles/admin-panel-tabs.css",
+                      "size":  11766,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9280079Z",
+                      "sha256":  "0415404FC71AAC623B27051D20C1C21BDF7D8FB7B6E5245194A070AFCFC09F00"
+                  },
+                  {
+                      "path":  "hosting/src/styles/admin-panel.css",
+                      "size":  7984,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9280079Z",
+                      "sha256":  "842E29092D044C38FA888ACA58D1A4941470F75FE6511EA14243858B2F1E4BD3"
+                  },
+                  {
+                      "path":  "hosting/src/styles/admin.css",
+                      "size":  8797,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9290095Z",
+                      "sha256":  "89F32E3F0478AF5C94726631EE4690FC26D784308F5D28752F2069D9EA86172E"
+                  },
+                  {
+                      "path":  "hosting/src/styles/App.css",
+                      "size":  6286,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9260066Z",
+                      "sha256":  "0AB4C3D7CE30E891A63F4BED29F5D364D5960D23410EDA08A87CB833F075F3E3"
+                  },
+                  {
+                      "path":  "hosting/src/styles/confirm-production.css",
+                      "size":  3409,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9290095Z",
+                      "sha256":  "609CBE1378A32F74EF113C987BE38FCBE90240D5696B54546780DC1295468485"
+                  },
+                  {
+                      "path":  "hosting/src/styles/empty-state.css",
+                      "size":  3514,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9300067Z",
+                      "sha256":  "4A138135B0EAB1CDB32D433934A01468162E0D6726DFB79F71021D92D2C87413"
+                  },
+                  {
+                      "path":  "hosting/src/styles/groups-management.css",
+                      "size":  6137,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9300067Z",
+                      "sha256":  "0D82B8B44831AF99840AB378345CD0110C93FC6BA61852A1292CD9ED4AFE4664"
+                  },
+                  {
+                      "path":  "hosting/src/styles/login.css",
+                      "size":  3594,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9300067Z",
+                      "sha256":  "1B2875913E298475B4C372667A5611C52F6EFEA6DB0A22CC454319E428DA53DE"
+                  },
+                  {
+                      "path":  "hosting/src/styles/progress-bar.css",
+                      "size":  7556,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9310088Z",
+                      "sha256":  "55BD79F3247D239A0F7312A8610F36C1D1FBE312DDB5EFF67CA67EAD2E6F3794"
+                  },
+                  {
+                      "path":  "hosting/src/styles/sidebar.css",
+                      "size":  8309,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9320087Z",
+                      "sha256":  "3BA190A845F8E1E5CDC341DBC66E692CD4C9D03C3A76B6C2F4A93AA51E36858A"
+                  },
+                  {
+                      "path":  "hosting/src/styles/step-flow.css",
+                      "size":  4463,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9330080Z",
+                      "sha256":  "0D163CEBAA527A9B7CE90A3356190CDD2ACB2B77F340DFFBA9A8732632DED237"
+                  },
+                  {
+                      "path":  "hosting/src/types/auth.ts",
+                      "size":  1336,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9340097Z",
+                      "sha256":  "CCA8B1F1BD20E6B98D116B893C556812AD63F535AAC3D46DF4585E8294E13CA4"
+                  },
+                  {
+                      "path":  "hosting/src/types/common.ts",
+                      "size":  434,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9340097Z",
+                      "sha256":  "08D2B38AECF686FD76562E1E6927855735E9308E59CF870D4343053612F02148"
+                  },
+                  {
+                      "path":  "hosting/src/types/preferences.ts",
+                      "size":  588,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9350067Z",
+                      "sha256":  "A0269FCA9948E4A7332017FE2A1AEF2D93C6ADDA6D59321E5E5A58AB759BC0D9"
+                  },
+                  {
+                      "path":  "hosting/src/utils/cache.ts",
+                      "size":  1251,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9350067Z",
+                      "sha256":  "7D247F508845840A075D659224EA47275E194176476316709A8850E704C3C941"
+                  },
+                  {
+                      "path":  "hosting/src/utils/fileProcessing.ts",
+                      "size":  6889,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9360065Z",
+                      "sha256":  "76EF94A0D325B0AD25E26833722BB05E060D0068567EE543CD17AE7D69C09958"
+                  },
+                  {
+                      "path":  "hosting/src/utils/index.ts",
+                      "size":  298,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9360065Z",
+                      "sha256":  "5A8E9F6E99D9D1D095E4FC066AABE1139B0B51CCCD6CE08EBCBAAFC8B096E0B3"
+                  },
+                  {
+                      "path":  "hosting/src/utils/productionConfirm.ts",
+                      "size":  1001,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9360065Z",
+                      "sha256":  "72EB94114F6BBE79A728895DC8F360360F3F068EA4F5C499A5947902C3860500"
+                  },
+                  {
+                      "path":  "Mapping/35250961838884000142550040000090011005490610-procNFe (2).xml",
+                      "size":  7514,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8558715Z",
+                      "sha256":  "9100F56D15D2BB13B27289BEA79209B7AC44E548DA413F0622EFECA9462FC57C"
+                  },
+                  {
+                      "path":  "Mapping/Json de mapeamento de campo.json",
+                      "size":  4556,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8558715Z",
+                      "sha256":  "37C6FD0FB30B9E386F3CF15EED46310223933D0ADBBE5D4622FE30E5BFFBD023"
+                  },
+                  {
+                      "path":  "Mapping/JSON-CONVERTIDO-ANEXO.json",
+                      "size":  341221,
+                      "lastWriteTimeUtc":  "2026-03-18T11:24:28.4048941Z",
+                      "sha256":  "0C4DDE112F7D7B2761494165BFFF768CBC96E299A4582C862D009736B8B37B72"
+                  },
+                  {
+                      "path":  "Mapping/JSON-CONVERTIDO.json",
+                      "size":  4414,
+                      "lastWriteTimeUtc":  "2026-03-18T11:19:39.7329718Z",
+                      "sha256":  "04EE1807B232E11FEB0BC47BDA16B5A6FB9A2C88860C9D837465343D729BDBA5"
+                  },
+                  {
+                      "path":  "Mapping/RESPOSTA-AVALARA-2026-01-28.json",
+                      "size":  38,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.8568704Z",
+                      "sha256":  "4EE95E5369B15E8A03771E628EEAE4E4E996C82C66C93A6C412744675373597A"
+                  },
+                  {
+                      "path":  "migration-backups/clients-backup-2026-02-16T15-04-37-604Z.json",
+                      "size":  903,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9400070Z",
+                      "sha256":  "24BB494C72330F76A8D8BB8D1C3FE358F9850CB88313069570BB720390D932AA"
+                  },
+                  {
+                      "path":  "migration-backups/users-backup-2026-02-16T15-04-37-604Z.json",
+                      "size":  2614,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9400070Z",
+                      "sha256":  "4B1C8FD7B627911D4D62DB9BC29CDD3E0404EA8B64D6127B4B2D742571B65710"
+                  },
+                  {
+                      "path":  "reports/benchmark-1770938912017.json",
+                      "size":  1421,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9430066Z",
+                      "sha256":  "F47933B0F7D81363A1E1A8C6E3A0292012C8F758A33733CD2F10847515A6B645"
+                  },
+                  {
+                      "path":  "reports/benchmark-1770939134357.json",
+                      "size":  1419,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9430066Z",
+                      "sha256":  "41B6BF6ACCE9C82791D79385CB80C0D331CC092B9B3D28649041059E6FCE2CD3"
+                  },
+                  {
+                      "path":  "reports/migration-1770938977056.json",
+                      "size":  16680,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9440069Z",
+                      "sha256":  "F3A22F86BB0E5C9F986E87745B8402825CE07189AD60A5239CE7306077027386"
+                  },
+                  {
+                      "path":  "reports/migration-1770939024406.json",
+                      "size":  16678,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9440069Z",
+                      "sha256":  "92B5C999DEEA1467E60A5331DF93250E1A399A31635AE7BB60869E8047849C7A"
+                  },
+                  {
+                      "path":  "reports/post-migration-validation-1770939106763.json",
+                      "size":  371,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9450065Z",
+                      "sha256":  "621A2A3D22BF2B81D167C04BB404C8A6D241169895C46A919AC98B9FBF5C3982"
+                  },
+                  {
+                      "path":  "scripts/backfill-allowed-client-ids.js",
+                      "size":  2708,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9450065Z",
+                      "sha256":  "4CE5813FE4494BCDF1B2096C834BBC42949DF76D481895C7D9EA6C380642B699"
+                  },
+                  {
+                      "path":  "scripts/benchmark-queries.js",
+                      "size":  9498,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9450065Z",
+                      "sha256":  "93EB3620BA6BEB885F1570DE9202003D2AB3B025A977799F43522A949E43EA8A"
+                  },
+                  {
+                      "path":  "scripts/clear-integration-logs.js",
+                      "size":  1438,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9460067Z",
+                      "sha256":  "59A5924831AAA141A8A52FEF73285BFD1046E24AB64B771EA9B670B31A364625"
+                  },
+                  {
+                      "path":  "scripts/delete-user-by-email.js",
+                      "size":  2773,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9460067Z",
+                      "sha256":  "40C5E72306B192462C90371ACF23569F50DB9DD75ED25A094F312178AD811EDF"
+                  },
+                  {
+                      "path":  "scripts/migrate-global-to-tenant.js",
+                      "size":  12563,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9470070Z",
+                      "sha256":  "04C379E5D8E3C8F5CB1AC5CFA90CDE9F2244BF7688326881D245324274B1A7B1"
+                  },
+                  {
+                      "path":  "scripts/migrate-secrets-to-secret-manager.js",
+                      "size":  5357,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9470070Z",
+                      "sha256":  "3703ADEB911FBB5E1ED4C58F88B999A73DF4DD67BBCA6B7226BC654531D3D707"
+                  },
+                  {
+                      "path":  "scripts/migrate-to-tenants.js",
+                      "size":  8406,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9470070Z",
+                      "sha256":  "CEF95C7D307A39D7AD4297676569AD3F7FC8663A03A2B3A1C0B0EADBA6FA7E58"
+                  },
+                  {
+                      "path":  "scripts/post-migration-validation.js",
+                      "size":  11358,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9470070Z",
+                      "sha256":  "B33B642FE6C2E7E5B696982A2044429CB8DC329FC2B81587EF51203917573265"
+                  },
+                  {
+                      "path":  "scripts/test-lifecycle-p1.js",
+                      "size":  4429,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9480074Z",
+                      "sha256":  "EA8CD694323C24FFD64BB7A500833D5DE8DDB3F7FBC0B0D38699CDB560DEB07B"
+                  },
+                  {
+                      "path":  "scripts/test-logs-indexing-p2.js",
+                      "size":  6399,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9480074Z",
+                      "sha256":  "C8E85732846417165E9B3D5D125F5A896891DF30666887B51CF11B702FF7943B"
+                  },
+                  {
+                      "path":  "scripts/validate-multi-tenant-coverage.js",
+                      "size":  9154,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9490059Z",
+                      "sha256":  "31E45B65ED959579007249068D1E81F941F42201967F536FC1456DF5C0786A00"
+                  },
+                  {
+                      "path":  "shared/mappings/index.d.ts",
+                      "size":  2209,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9520072Z",
+                      "sha256":  "B21EC20F40C8C751CAD968EB2DFB40DC24CD89B6C3359463BAF3CA4EB4DF58CB"
+                  },
+                  {
+                      "path":  "shared/mappings/index.d.ts.map",
+                      "size":  254,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9520072Z",
+                      "sha256":  "79FB05B7BDAAAA5F6B6482323A6721103A5AE3FFAD14E39DDCD9719218543DB2"
+                  },
+                  {
+                      "path":  "shared/mappings/index.js",
+                      "size":  1933,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9520072Z",
+                      "sha256":  "4016C33A523F0B86FBE2AF21D9DBE83FFB1E0478363FAD1DDE3D4FA281162DE5"
+                  },
+                  {
+                      "path":  "shared/mappings/index.js.map",
+                      "size":  1555,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9530075Z",
+                      "sha256":  "A96EC10A3EE5F65F175CA705FCB9B5B5ABE10D1D656CCB0DE97F22CD4ACD63FB"
+                  },
+                  {
+                      "path":  "shared/mappings/index.ts",
+                      "size":  5885,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9530075Z",
+                      "sha256":  "A259FAB3DF8BBDD164BB4967C2ED2EE55A213EA0471D0B8E25E33B0D9302A0F9"
+                  },
+                  {
+                      "path":  "shared/types/index.d.ts",
+                      "size":  858,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9540060Z",
+                      "sha256":  "39017D131C03E3E7529915176CB7C39D76CF9852EEDC0CADE82D4FBFB1741C76"
+                  },
+                  {
+                      "path":  "shared/types/index.d.ts.map",
+                      "size":  948,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9540060Z",
+                      "sha256":  "509BF19D3351F6D16F237A7767A484D3CCBAB217AC55615EFF02247DD58A7D79"
+                  },
+                  {
+                      "path":  "shared/types/index.js",
+                      "size":  164,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9540060Z",
+                      "sha256":  "69465243C8ABDBC7EA9F138D450B309D180B7073A423FC5A2B096386AFAEC398"
+                  },
+                  {
+                      "path":  "shared/types/index.js.map",
+                      "size":  107,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9550078Z",
+                      "sha256":  "3A5E1D38B95C7B93C2F0E3B70289185741A4E58189D3AD1B42652A7201B819FA"
+                  },
+                  {
+                      "path":  "shared/types/index.ts",
+                      "size":  837,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9550078Z",
+                      "sha256":  "9D1204B2D6563D44A9314DF5EF68BFD0734CA3893B6A50D4911D7683121A5D74"
+                  },
+                  {
+                      "path":  "src/App.css",
+                      "size":  598,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9560070Z",
+                      "sha256":  "363D456ADDCB3F9E9C14441FD5D1AADD01CA4A8BDA52940AC4BCD1EF16BDB41C"
+                  },
+                  {
+                      "path":  "src/index.css",
+                      "size":  7957,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9650072Z",
+                      "sha256":  "E1B379872C466C742A645BA5B775A2B9DC675AA5F78D8ED60CB385D0C29DDE50"
+                  },
+                  {
+                      "path":  "src/components/Acessos.tsx",
+                      "size":  24985,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9560070Z",
+                      "sha256":  "7638897896FAEA2050BD7D14F2913E7C7EFD25890D11B81A6BE9A7EE28F8D396"
+                  },
+                  {
+                      "path":  "src/components/AcessosClientes.tsx",
+                      "size":  90,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9570070Z",
+                      "sha256":  "4EC9E4BC892550562E763AFF309E625929933C87E3175DCA11D67288C407510B"
+                  },
+                  {
+                      "path":  "src/components/ClientDropdown.tsx",
+                      "size":  9831,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9570070Z",
+                      "sha256":  "8423EA8D24D2713F91EE231C53971F656A447C03793D891B7AF98EC65BB32D76"
+                  },
+                  {
+                      "path":  "src/components/ClientSidebar.tsx",
+                      "size":  7543,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9580071Z",
+                      "sha256":  "6AEAD024436164FD6901132B48C7F37812FE6A4725B56CD396D56615B452E85A"
+                  },
+                  {
+                      "path":  "src/components/DashboardGeral.tsx",
+                      "size":  33701,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9580071Z",
+                      "sha256":  "884CA1E9843855FD5835A0583FBE51C2DE0896B1A30B1BB1F17DC1025E855E90"
+                  },
+                  {
+                      "path":  "src/components/GestaoGrupos.tsx",
+                      "size":  39865,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9590059Z",
+                      "sha256":  "9DD46B35C0C3BBE20BB7375BA4D4153A43193B4B65F850833A464A6ED675DADB"
+                  },
+                  {
+                      "path":  "src/components/HomeProdutos.tsx",
+                      "size":  20862,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9590059Z",
+                      "sha256":  "0B912A75ED0A745F90C52C4AFC980EC51894099BF96E5A10C6D95B4650F0AED1"
+                  },
+                  {
+                      "path":  "src/components/ImportarCargaJDMS.tsx",
+                      "size":  12027,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9600065Z",
+                      "sha256":  "AA67C89EB68A97DDFB57C4A0B348BD477E0913A8C5785AA2E8A8AE16FFC88736"
+                  },
+                  {
+                      "path":  "src/components/Login.tsx",
+                      "size":  7785,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9600065Z",
+                      "sha256":  "E0A20EC1EB6AF3178EF8175DE57E63295C4450FA15AE05A2606E2890A4E29F11"
+                  },
+                  {
+                      "path":  "src/components/MigracaoDados.tsx",
+                      "size":  90576,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9610069Z",
+                      "sha256":  "C6FE9A22AFB253CB69593F5367B2CCE1E78AD07CA5C00ED4327AD3500B6F8CD3"
+                  },
+                  {
+                      "path":  "src/components/PerfilMenu.tsx",
+                      "size":  3033,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9620074Z",
+                      "sha256":  "288FA850E0225259C54CE4B18E5611F4182E8B7F074B1E3709AEE46DF029A664"
+                  },
+                  {
+                      "path":  "src/components/ProductPanel.tsx",
+                      "size":  21505,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9620074Z",
+                      "sha256":  "E683DCFE22296EAEFBA68E5063F0B87A0C863E0259923F5640A250A77E3BE3CD"
+                  },
+                  {
+                      "path":  "src/components/ProdutosView.tsx",
+                      "size":  0,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9620074Z",
+                      "sha256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+                  },
+                  {
+                      "path":  "src/components/ProjectDashboard.tsx",
+                      "size":  70053,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9630090Z",
+                      "sha256":  "C9489C6240B41E53D330136D67D3D9C63C4D43BFBCCC19220FC2EA6771FD6E00"
+                  },
+                  {
+                      "path":  "src/components/RelatorioGeral.tsx",
+                      "size":  5281,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9630090Z",
+                      "sha256":  "67F193CB7FCAA9FE47DC24D6D99925A7F06EDC1F4171AE391DD6E0E37484FA1F"
+                  },
+                  {
+                      "path":  "src/components/ResetPassword.tsx",
+                      "size":  6010,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9640067Z",
+                      "sha256":  "3E751BA4633DE924A9DA4EB6D6BE2D4AA47D8BC7F025751BF8E8744C191FCCA2"
+                  },
+                  {
+                      "path":  "src/components/SubtarefaItem.tsx",
+                      "size":  12895,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9640067Z",
+                      "sha256":  "FF53B28DB2EA6E10BFD4C729D22B50D5DD1BE053858B2256CE201FBAFAB892E0"
+                  },
+                  {
+                      "path":  "src/components/ToggleSwitch.tsx",
+                      "size":  1072,
+                      "lastWriteTimeUtc":  "2026-03-06T20:55:42.9650072Z",
+                      "sha256":  "064AC4158773F8D6B6C1EA5DFE787EF74E5C611910D960650FF116A465ECDC9A"
+                  }
+              ],
+    "gitStatus":  [
+                      " M .firebaserc",
+                      " M .gitignore",
+                      " M Mapping/JSON-CONVERTIDO.json",
+                      " M firebase.json",
+                      " M functions/src/callables/processPollingTask.ts",
+                      " M functions/src/callables/processXMLDirect.ts",
+                      " M functions/src/index.ts",
+                      " M functions/src/services/auditLogger.ts",
+                      " M functions/src/services/avalaraFiscalService.ts",
+                      " M functions/src/services/integrationLogManager.ts",
+                      " M functions/src/services/rateLimiter.ts",
+                      " M functions/src/services/stateManager.ts",
+                      " M functions/src/services/taskQueueManager.ts",
+                      " M functions/src/services/xmlToJsonConverter.ts",
+                      " M hosting/package.json",
+                      " M hosting/src/components/ExecutionDetailsDrawer.tsx",
+                      " M hosting/src/components/LogDetail.tsx",
+                      " M hosting/src/components/LogsList.tsx",
+                      " M hosting/src/components/LogsPanel.tsx",
+                      " M hosting/src/components/NavBar.tsx",
+                      " M hosting/src/context/AppProvider.tsx",
+                      " M hosting/src/firebase-config.ts",
+                      " M hosting/src/pages/LogsPage.tsx",
+                      " M hosting/src/pages/MainPage.tsx",
+                      " M hosting/src/pages/SettingsPage.tsx",
+                      " M hosting/src/services/xmlService.ts",
+                      " M package.json",
+                      "?? 35260244737358000258550020000001001513182993-procNFe-convertido.json",
+                      "?? 35260244737358000258550020000001001513182993-procNFe.xml",
+                      "?? \"Integra\\303\\247\\303\\243o XML - Ajustes para leitura de XML.xlsx\"",
+                      "?? converter-xml-novo.js",
+                      "?? functions/src/callables/checkIntegrationStatusManual.ts",
+                      "?? functions/src/callables/uploadTenantTaxCodeMappingsExcel.ts",
+                      "?? functions/src/services/tenantTaxCodeService.ts",
+                      "?? hosting/public/"
+                  ]
+}

@@ -1,5 +1,7 @@
 {
   "projects": {
-    "default": "integrador-xml"
+    "default": "integrador-xml-qa",
+    "qa": "integrador-xml-qa",
+    "prod": "integrador-xml"
   }
 }

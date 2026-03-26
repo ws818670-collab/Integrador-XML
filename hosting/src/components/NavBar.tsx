@@ -1,5 +1,6 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth, useClients, useCredentials } from '../context';
+import { appEnvironment } from '../firebase-config';
 
 /**
  * NavBar: Navegação principal entre páginas
@@ -30,8 +31,26 @@ export function NavBar() {
       borderBottom: 'none',
       gap: '24px',
     }}>
-      {/* Logo/Home */}
-      <div style={{ display: 'flex', gap: '12px', flex: 1 }}>
+        {/* Badge QA */}
+        {appEnvironment === 'qa' && (
+          <div style={{
+            background: '#f59e0b',
+            color: '#1c1917',
+            padding: '5px 12px',
+            borderRadius: '8px',
+            fontSize: '12px',
+            fontWeight: '800',
+            letterSpacing: '1px',
+            textTransform: 'uppercase',
+            whiteSpace: 'nowrap',
+            boxShadow: '0 0 0 2px rgba(245, 158, 11, 0.5)',
+          }}>
+            🧪 QA
+          </div>
+        )}
+
+        {/* Logo/Home */}
+        <div style={{ display: 'flex', gap: '12px', flex: 1 }}>
         <button
           onClick={() => navigate('/')}
           style={{
