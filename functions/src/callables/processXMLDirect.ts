@@ -84,12 +84,8 @@ export const processXMLDirect = functions.https.onCall(async (request) => {
     if (idempotency.found && idempotency.data) {
       logs.push(`♻️  XML já processado anteriormente`);
       logs.push(`⏰ Último processamento em: ${idempotency.data.createdAt.toDate().toISOString()}`);
-      logs.push(`🔁 Reprocessando documento com fluxo completo...`);
 
-      // Increment retry count
       await IdempotencyManager.incrementRetryCount(tenantId, hash);
-
-      // Register idempotent retry attempt in audit log
       await AuditLogger.logIdempotentRetry(
         tenantId,
         request.auth.uid,
@@ -97,6 +93,22 @@ export const processXMLDirect = functions.https.onCall(async (request) => {
         hash,
         idempotency.data.status
       );
+
+      // Retornar resultado anterior sem re-submeter ao Avalara
+      if (idempotency.data.status === 'success') {
+        logs.push(`✅ Resultado idempotente retornado (já confirmado)`);
+        return {
+          success: true,
+          isIdempotent: true,
+          integrationId: idempotency.data.result?.integrationId || idempotency.data.result,
+          status: 'confirmed',
+          message: 'XML já processado anteriormente com sucesso.',
+          logs,
+          json: idempotency.data.result?.json || {}
+        };
+      }
+      // Se falhou anteriormente, continua o fluxo completo para reprocessar
+      logs.push(`🔁 Processamento anterior com falha — reprocessando...`);
     }
 
     // Criar log no início
@@ -198,7 +210,11 @@ export const processXMLDirect = functions.https.onCall(async (request) => {
     if (clientName || clientId) {
       logs.push(`🏛️ Cliente: ${clientName || clientId}`);
     }
-    const taxCodeOverride = await getTenantTaxCodeOverride(tenantId, environment);
+    const taxCodeOverride = await getTenantTaxCodeOverride(tenantId, environment, {
+      xmlContent,
+      modelo,
+      operacao,
+    });
     if (taxCodeOverride?.codigoEmpresa || taxCodeOverride?.codigoContribuinte) {
       logs.push(
         `🏷️ Parametrizacao ativa (${environment.toUpperCase()}): ` +
@@ -337,58 +353,16 @@ export const processXMLDirect = functions.https.onCall(async (request) => {
     // ✅ Armazenar avalaraId no State para polling assíncrono
     await StateManager.setAvalaraId(tenantId, logId, avalaraId);
 
-    // Aguardar 10s antes de consultar o status (Avalara precisa de tempo para processar)
-    await new Promise((resolve) => setTimeout(resolve, 10000));
-
-    // Consultar status da integração via GET direto
-    let finalStatus: 'pending_polling' | 'confirmed' | 'rejected' = 'pending_polling';
-    let finalMessage = 'XML enviado com sucesso.';
+    // Enfileirar polling assíncrono via Cloud Tasks (não bloqueia a função)
+    const finalStatus: 'pending_polling' = 'pending_polling';
+    let finalMessage = 'XML enviado com sucesso. A confirmação será atualizada automaticamente em segundo plano.';
 
     try {
-      const pollingEndpoint = environment === 'sandbox'
-        ? `https://api-taxcompliance.sandbox.avalarabrasil.com.br/v2/integration/${avalaraId}`
-        : `https://api-taxcompliance.avalarabrasil.com.br/v2/integration/${avalaraId}`;
-      const statusResponse = await axios.get(pollingEndpoint, {
-        validateStatus: (status) => (status >= 200 && status < 300) || status === 204,
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-
-      if (statusResponse.status === 204 || !statusResponse.data) {
-        finalStatus = 'pending_polling';
-        finalMessage = 'XML enviado com sucesso. Status ainda pendente — consulte manualmente para acompanhar.';
-        logs.push('📡 Status da integração: HTTP 204 | PENDING');
-      } else {
-        const effectiveHttpStatus = Number(statusResponse.data?.httpStatusCode || statusResponse.status || 200);
-        const normalizedStatus = String(
-          statusResponse.data?.status
-          || statusResponse.data?.integrationStatus
-          || (effectiveHttpStatus >= 400 ? 'REJECTED' : 'CONFIRMED')
-        ).toUpperCase();
-        const details = statusResponse.data?.message
-          || statusResponse.data?.result?.title
-          || (statusResponse.data?.result?.errors ? JSON.stringify(statusResponse.data.result.errors) : undefined);
-
-        logs.push(`📡 Status da integração: HTTP ${effectiveHttpStatus} | ${normalizedStatus}`);
-        if (details && effectiveHttpStatus !== 204) {
-          logs.push(`💬 Mensagem: ${details}`);
-        }
-
-        if (normalizedStatus === 'CONFIRMED' || normalizedStatus === 'APROVED') {
-          finalStatus = 'confirmed';
-          finalMessage = 'XML enviado e confirmado.';
-        } else if (normalizedStatus === 'REJECTED' || normalizedStatus === 'DENIED') {
-          finalStatus = 'rejected';
-          finalMessage = `Documento rejeitado: ${details || 'Sem detalhes'}`;
-          logs.push(`❌ ${finalMessage}`);
-        } else {
-          finalStatus = 'pending_polling';
-          finalMessage = 'XML enviado com sucesso. Status ainda pendente — consulte manualmente para acompanhar.';
-        }
-      }
-    } catch (statusError: any) {
-      logs.push(`⚠️ Não foi possível consultar o status da integração: ${statusError.message || String(statusError)}`);
-      finalStatus = 'pending_polling';
-      finalMessage = 'XML enviado com sucesso, mas status não pôde ser consultado agora.';
+      await TaskQueueManager.enqueuePollingTask(tenantId, logId, modelo, undefined, 1);
+      logs.push('⏳ Polling assíncrono agendado para acompanhar o retorno da Avalara.');
+    } catch (enqueueError: any) {
+      logs.push(`⚠️ Não foi possível agendar o polling automático: ${enqueueError.message || String(enqueueError)}`);
+      finalMessage = 'XML enviado com sucesso, mas o acompanhamento automático não foi agendado. Use a consulta manual para verificar o status.';
     }
 
     // ✅ IDEMPOTÊNCIA: Salvar resultado para futuras tentativas
@@ -399,7 +373,7 @@ export const processXMLDirect = functions.https.onCall(async (request) => {
     });
 
     return {
-      success: finalStatus !== 'rejected',
+      success: true,
       integrationId: avalaraId,
       status: finalStatus,
       message: finalMessage,

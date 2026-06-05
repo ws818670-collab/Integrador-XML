@@ -42,11 +42,15 @@ export const deleteIntegrationLogs = functions.https.onCall(async (request) => {
 
   await requireTenantAccess(tenantId, request.auth);
 
-  const batch = db.batch();
-  for (const logId of logIds) {
-    batch.delete(tenantCollection(tenantId, 'integration_logs').doc(logId));
+  const BATCH_SIZE = 500;
+  for (let i = 0; i < logIds.length; i += BATCH_SIZE) {
+    const chunk = logIds.slice(i, i + BATCH_SIZE);
+    const batch = db.batch();
+    for (const logId of chunk) {
+      batch.delete(tenantCollection(tenantId, 'integration_logs').doc(logId));
+    }
+    await batch.commit();
   }
-  await batch.commit();
 
   await AuditLogger.logLogsDeleted(request.auth.uid, tenantId, logIds.length, request);
 
@@ -171,15 +175,15 @@ export const clearOldLogs = functions.https.onCall(async (request) => {
 
     await requireTenantAccess(data.tenantId, request.auth);
 
-    // Deletar todos os logs do tenant
+    // Deletar todos os logs do tenant em chunks de 500 (limite do Firestore)
     const snapshot = await tenantCollection(data.tenantId, 'integration_logs').get();
-    const batch = db.batch();
-    
-    snapshot.docs.forEach((doc) => {
-      batch.delete(doc.ref);
-    });
-
-    await batch.commit();
+    const BATCH_SIZE = 500;
+    for (let i = 0; i < snapshot.docs.length; i += BATCH_SIZE) {
+      const chunk = snapshot.docs.slice(i, i + BATCH_SIZE);
+      const batch = db.batch();
+      chunk.forEach((doc) => batch.delete(doc.ref));
+      await batch.commit();
+    }
 
     // 📋 Registrar auditoria
     await AuditLogger.logLogsDeleted(
@@ -481,7 +485,11 @@ export const processXMLManual = functions.https.onCall(
           logs.push(`🏛️ Cliente: ${clientName || clientId}`);
         }
 
-        const taxCodeOverride = await getTenantTaxCodeOverride(tenantId, environment);
+        const taxCodeOverride = await getTenantTaxCodeOverride(tenantId, environment, {
+          xmlContent,
+          modelo,
+          operacao,
+        });
         if (taxCodeOverride?.codigoEmpresa || taxCodeOverride?.codigoContribuinte) {
           logs.push(
             `🏷️ Parametrizacao ativa (${environment.toUpperCase()}): ` +
@@ -567,42 +575,21 @@ export const processXMLManual = functions.https.onCall(
           logs.push(`⚠️ Erro ao salvar Response: ${saveError instanceof Error ? saveError.message : String(saveError)}`);
         }
 
-        // Aguardar 10s antes de consultar o status (Avalara precisa de tempo para processar)
-        await new Promise((resolve) => setTimeout(resolve, 10000));
-
-        // Consultar status da integração via GET direto
+        // Polling assíncrono em background para não bloquear a UX de nota única.
         let finalStatus: 'pending_polling' | 'confirmed' | 'rejected' = 'pending_polling';
-        let finalMessage = 'XML enviado com sucesso.';
+        let finalMessage = 'XML enviado com sucesso. A confirmação será atualizada automaticamente em segundo plano.';
         let finalError: string | undefined;
 
         if (integrationId) {
           try {
-            const statusResponse = await fiscalService.getIntegrationStatus(integrationId);
-            const normalizedStatus = String(statusResponse.status || 'UNKNOWN').toUpperCase();
-            const httpStatus = statusResponse.httpStatus || 200;
-
-            logs.push(`📡 Status da integração: HTTP ${httpStatus} | ${normalizedStatus}`);
-            if (statusResponse.message && httpStatus !== 204) {
-              logs.push(`💬 Mensagem: ${statusResponse.message}`);
-            }
-
-            if (normalizedStatus === 'CONFIRMED' || normalizedStatus === 'APROVED') {
-              finalStatus = 'confirmed';
-              finalMessage = 'XML enviado e confirmado.';
-            } else if (normalizedStatus === 'REJECTED' || normalizedStatus === 'DENIED') {
-              finalStatus = 'rejected';
-              finalError = `Documento rejeitado: ${statusResponse.message || 'Sem detalhes'}`;
-              finalMessage = finalError;
-              logs.push(`❌ ${finalError}`);
-            } else {
-              finalStatus = 'pending_polling';
-              finalMessage = 'XML enviado com sucesso. Status ainda pendente — consulte manualmente para acompanhar.';
-            }
-          } catch (statusError: any) {
-            logs.push(`⚠️ Não foi possível consultar o status da integração: ${statusError.message || String(statusError)}`);
-            finalStatus = 'pending_polling';
-            finalMessage = 'XML enviado com sucesso, mas status não pôde ser consultado agora.';
+            await TaskQueueManager.enqueuePollingTask(tenantId, logId, modelo, 2, 1);
+            logs.push('⏳ Polling assíncrono agendado para acompanhar o retorno da Avalara.');
+          } catch (enqueueError: any) {
+            logs.push(`⚠️ Não foi possível agendar o polling automático: ${enqueueError.message || String(enqueueError)}`);
+            finalMessage = 'XML enviado com sucesso, mas o acompanhamento automático não foi agendado. Use a consulta manual para verificar o status.';
           }
+        } else {
+          finalMessage = 'XML enviado com sucesso, mas sem ID de integração para acompanhamento automático.';
         }
 
         // ✅ IDEMPOTÊNCIA: Salvar resposta inicial para futuras respostas
@@ -618,9 +605,9 @@ export const processXMLManual = functions.https.onCall(
           }
         );
 
-        // Atualizar log como sucesso (processamento completado com sucesso)
+        // Atualizar log como pendente aguardando retorno assíncrono da Avalara.
         await logManager.updateLog(tenantId, logId, {
-          status: finalStatus === 'rejected' ? 'failed' : 'success',
+          status: 'pending',
           integrationId,
           error: finalError,
           processLogs: logs,
@@ -629,10 +616,10 @@ export const processXMLManual = functions.https.onCall(
           responseFileName: responseFileName || undefined
         });
 
-        logs.push(`✅ XML ENVIADO COM SUCESSO - INTEGRAÇÃO CONCLUÍDA`);
+        logs.push('✅ XML enviado com sucesso - aguardando confirmação assíncrona da Avalara');
 
         return {
-          success: finalStatus !== 'rejected',
+          success: true,
           integrationId,
           status: finalStatus,
           message: finalMessage,
@@ -756,6 +743,7 @@ export const getLogs = functions.https.onCall(async (request) => {
       modelo?: string;
       status?: string;
       environment?: 'sandbox' | 'production';
+      limit?: number;
     };
     if (!data?.tenantId) {
       throw new Error('tenantId é obrigatório');
@@ -767,6 +755,7 @@ export const getLogs = functions.https.onCall(async (request) => {
       modelo: data.modelo,
       status: data.status,
       environment: data.environment,
+      limit: data.limit,
       userId: isAdmin ? undefined : request.auth.uid // Admin vê tudo, user vê apenas seus logs
     });
 
@@ -831,7 +820,11 @@ export const reprocessIntegration = functions.https.onCall(
       }
 
       // Converter e enviar novamente
-      const taxCodeOverride = await getTenantTaxCodeOverride(data.tenantId, data.environment);
+      const taxCodeOverride = await getTenantTaxCodeOverride(data.tenantId, data.environment, {
+        xmlContent,
+        modelo: log.modelo,
+        operacao: typeof log?.operacao === 'number' ? log.operacao : undefined,
+      });
       const jsonDocument =
         log.modelo === '55'
           ? await converter.convertNFe55(xmlContent, {
@@ -1073,11 +1066,16 @@ export const createTenant = functions.https.onCall(async (request) => {
     const data = request.data as {
       name: string;
       cnpj?: string;
+      cnpjs?: string[];
       description?: string;
       enabledModels?: string[];
     };
 
-    console.log('[createTenant] Dados recebidos:', { name: data?.name, cnpj: data?.cnpj });
+    console.log('[createTenant] Dados recebidos:', {
+      name: data?.name,
+      cnpj: data?.cnpj,
+      cnpjs: Array.isArray(data?.cnpjs) ? data.cnpjs.length : 0,
+    });
 
     if (!data?.name) {
       throw new functions.https.HttpsError(
@@ -1118,10 +1116,24 @@ export const createTenant = functions.https.onCall(async (request) => {
       }
     }
 
+    const normalizedCnpjs = Array.from(
+      new Set(
+        [
+          ...(Array.isArray(data.cnpjs) ? data.cnpjs : []),
+          data.cnpj || '',
+        ]
+          .map((item) => String(item || '').replace(/\D/g, ''))
+          .filter(Boolean)
+      )
+    );
+
+    const primaryCnpj = normalizedCnpjs[0] || null;
+
     // Criar tenant
     const tenantData = {
       name: data.name,
-      cnpj: data.cnpj || null,
+      cnpj: primaryCnpj,
+      cnpjs: normalizedCnpjs,
       description: data.description || '',
       enabledModels: data.enabledModels || ['55', '57'],
       createdBy: request.auth.uid,

@@ -114,7 +114,7 @@ export const checkIntegrationStatusManual = functions.https.onCall(async (reques
   const parsed = extractStatusFromAvalaraResponse(pollingResponse.status, pollingResponse.data);
   const integrationStatus = parsed.integrationStatus;
 
-  if (integrationStatus === 'CONFIRMED' || integrationStatus === 'APROVED') {
+  if (integrationStatus === 'CONFIRMED' || integrationStatus === 'APPROVED') {
     await logRef.update({
       status: 'success',
       processLogs: admin.firestore.FieldValue.arrayUnion(
