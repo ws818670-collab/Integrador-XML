@@ -8,6 +8,7 @@
 
 import * as admin from 'firebase-admin';
 import * as functions from 'firebase-functions';
+import { removeUndefinedRecursive } from '../utils/firestoreUtils';
 
 export interface AuditLog {
   action: string; // 'CREDENTIALS_SAVED', 'CREDENTIALS_UPDATED', 'USER_CREATED', 'PRODUCTION_EXECUTED', etc
@@ -31,35 +32,6 @@ export interface AuditLog {
 
 function getDb() {
   return admin.firestore();
-}
-
-function removeUndefinedRecursive(value: any): any {
-  if (value === undefined) {
-    return undefined;
-  }
-
-  if (value === null) {
-    return null;
-  }
-
-  if (Array.isArray(value)) {
-    return value
-      .map((item) => removeUndefinedRecursive(item))
-      .filter((item) => item !== undefined);
-  }
-
-  if (typeof value === 'object') {
-    const cleaned: Record<string, any> = {};
-    for (const [key, nestedValue] of Object.entries(value)) {
-      const normalized = removeUndefinedRecursive(nestedValue);
-      if (normalized !== undefined) {
-        cleaned[key] = normalized;
-      }
-    }
-    return cleaned;
-  }
-
-  return value;
 }
 
 export class AuditLogger {

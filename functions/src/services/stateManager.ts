@@ -23,38 +23,10 @@
 
 import * as admin from 'firebase-admin';
 import { tenantDoc, tenantCollection } from './tenantAccess';
+import { removeUndefinedRecursive } from '../utils/firestoreUtils';
 
 function getDb() {
   return admin.firestore();
-}
-
-function removeUndefinedRecursive(value: any): any {
-  if (value === undefined) {
-    return undefined;
-  }
-
-  if (value === null) {
-    return null;
-  }
-
-  if (Array.isArray(value)) {
-    return value
-      .map((item) => removeUndefinedRecursive(item))
-      .filter((item) => item !== undefined);
-  }
-
-  if (typeof value === 'object') {
-    const cleaned: Record<string, any> = {};
-    for (const [key, nestedValue] of Object.entries(value)) {
-      const normalized = removeUndefinedRecursive(nestedValue);
-      if (normalized !== undefined) {
-        cleaned[key] = normalized;
-      }
-    }
-    return cleaned;
-  }
-
-  return value;
 }
 
 export type IntegrationState = 'PENDING' | 'PROCESSING' | 'SENT' | 'CONFIRMED' | 'FAILED' | 'RETRYING';

@@ -626,8 +626,6 @@ export const processXMLManual = functions.https.onCall(
           logs,
           correlationId
         };
-          {
-        };
       } catch (error) {
         const errorMsg = error instanceof Error ? error.message : String(error);
         
@@ -804,10 +802,10 @@ export const reprocessIntegration = functions.https.onCall(
 
       const log = logDoc.data() as any;
 
-      // Obter credenciais do usuário
-      const credDoc = await tenantDoc(data.tenantId, 'credentials', data.environment).get();
-      if (!credDoc.exists) {
-        throw new Error('Credenciais não configuradas');
+      // Buscar credenciais completas (Firestore + Secret Manager)
+      const credentials = await getCompleteCredentials(data.tenantId, data.environment);
+      if (!credentials || !credentials.clientSecret) {
+        throw new Error('Credenciais não encontradas ou incompletas. Configure-as primeiro.');
       }
 
       // Reprocessar o XML
@@ -836,8 +834,7 @@ export const reprocessIntegration = functions.https.onCall(
               taxCodeOverride,
             });
 
-      const cred = credDoc.data() as AvalaraCredentials;
-      const fiscalService = new AvalaraFiscalService(cred);
+      const fiscalService = new AvalaraFiscalService(credentials);
       const integrationResponse = await fiscalService.sendFiscalDocument(jsonDocument as any);
 
       // Polling de status
@@ -950,9 +947,15 @@ export const avalaraAuthTest = functions.https.onCall(async (request) => {
 
     await requireTenantAccess(data.tenantId, request.auth);
 
-    // Se for teste (credenciais contêm 'test'), retornar sucesso direto
+    // Modo teste: disponível apenas no emulador local
     if (data.clientId.toLowerCase().includes('test') || data.clientSecret.toLowerCase().includes('test')) {
-      console.log('🧪 Modo teste ativado - credenciais mockadas');
+      if (process.env.FUNCTIONS_EMULATOR !== 'true') {
+        throw new functions.https.HttpsError(
+          'failed-precondition',
+          'Credenciais de teste não são permitidas em produção. Use credenciais reais da Avalara.'
+        );
+      }
+      console.log('🧪 Modo teste ativado - credenciais mockadas (emulador)');
       
       await tenantDoc(data.tenantId, 'credentials', data.environment).set({
         clientId: data.clientId,

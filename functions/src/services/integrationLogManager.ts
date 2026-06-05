@@ -2,32 +2,7 @@
 
 import * as admin from 'firebase-admin';
 import { IntegrationLog } from '../types';
-
-/**
- * Remove recursivamente todos os campos undefined de um objeto
- * (não apenas ao nível superior)
- */
-function removeUndefinedRecursive(obj: any): any {
-  if (obj === null || obj === undefined) {
-    return obj;
-  }
-
-  if (Array.isArray(obj)) {
-    return obj.map(removeUndefinedRecursive).filter(item => item !== undefined);
-  }
-
-  if (typeof obj === 'object') {
-    const cleaned: Record<string, any> = {};
-    for (const [key, value] of Object.entries(obj)) {
-      if (value !== undefined) {
-        cleaned[key] = removeUndefinedRecursive(value);
-      }
-    }
-    return cleaned;
-  }
-
-  return obj;
-}
+import { removeUndefinedRecursive } from '../utils/firestoreUtils';
 
 export class IntegrationLogManager {
   private db: FirebaseFirestore.Firestore;
@@ -81,15 +56,17 @@ export class IntegrationLogManager {
       modelo?: string;
       userId?: string;
       environment?: 'sandbox' | 'production';
+      limit?: number;
     }
   ): Promise<IntegrationLog[]> {
     let query: FirebaseFirestore.Query = this.getLogsCollection(tenantId);
+    const limit = Math.max(1, Math.min(filters?.limit ?? 100, 5000));
 
     // Aplicar filtros na ordem: userId primeiro (mais seletivo), depois outros
     if (filters?.userId) {
       query = query.where('userId', '==', filters.userId);
       // Se houver userId, ordenar por createdAt (sem filtros adicionais para evitar índice composto)
-      const snapshot = await query.orderBy('createdAt', 'desc').limit(100).get();
+      const snapshot = await query.orderBy('createdAt', 'desc').limit(limit).get();
       
       // Se houver outros filtros, aplicá-los em memória
       let docs = snapshot.docs.map((doc) => ({
@@ -119,7 +96,7 @@ export class IntegrationLogManager {
       query = query.where('modelo', '==', filters.modelo);
     }
 
-    const snapshot = await query.orderBy('createdAt', 'desc').limit(100).get();
+    const snapshot = await query.orderBy('createdAt', 'desc').limit(limit).get();
 
     let docs = snapshot.docs.map((doc) => ({
       id: doc.id,

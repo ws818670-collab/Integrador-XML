@@ -153,6 +153,11 @@ export const uploadTenantTaxCodeMappingsExcel = functions.https.onCall(async (re
     if (name) tenantsByName.set(name, doc);
     const cnpj = String(doc.data().cnpj || '').replace(/\D/g, '');
     if (cnpj) tenantsByCnpj.set(cnpj, doc);
+    const cnpjs = Array.isArray(doc.data().cnpjs) ? doc.data().cnpjs : [];
+    cnpjs.forEach((item: unknown) => {
+      const normalized = String(item || '').replace(/\D/g, '');
+      if (normalized) tenantsByCnpj.set(normalized, doc);
+    });
   });
 
   const parsedRows: ParsedRow[] = [];
@@ -213,10 +218,11 @@ export const uploadTenantTaxCodeMappingsExcel = functions.https.onCall(async (re
     });
   });
 
-  const batch = admin.firestore().batch();
+  const entries = Array.from(byTenant.entries());
   const updatedTenants: string[] = [];
+  const BATCH_SIZE = 500;
 
-  byTenant.forEach((row, tenantId) => {
+  const buildUpdatePayload = (row: ParsedRow): Record<string, unknown> => {
     const updatePayload: Record<string, unknown> = {
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       'taxComplianceCodes.updatedBy': request.auth!.uid,
@@ -243,11 +249,16 @@ export const uploadTenantTaxCodeMappingsExcel = functions.https.onCall(async (re
     applyEnv('sandbox', row.sandbox);
     applyEnv('production', row.production);
 
-    batch.update(admin.firestore().collection('tenants').doc(tenantId), updatePayload);
-    updatedTenants.push(tenantId);
-  });
+    return updatePayload;
+  };
 
-  if (updatedTenants.length > 0) {
+  for (let i = 0; i < entries.length; i += BATCH_SIZE) {
+    const chunk = entries.slice(i, i + BATCH_SIZE);
+    const batch = admin.firestore().batch();
+    for (const [tenantId, row] of chunk) {
+      batch.update(admin.firestore().collection('tenants').doc(tenantId), buildUpdatePayload(row));
+      updatedTenants.push(tenantId);
+    }
     await batch.commit();
   }
 
