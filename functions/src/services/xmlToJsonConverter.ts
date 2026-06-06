@@ -26,6 +26,7 @@ export interface AvalaraDocumento {
     cep: string;
     paisCodigoIBGE: string | number;
     municipioCodigoIBGE: string | number | null;
+    inscricaoEstadual?: string;
     ddd?: string;
     telefone?: string;
     email: string;
@@ -41,7 +42,6 @@ export interface AvalaraDocumento {
   chaveNFe: string;
   operacaoConsumidorFinal?: number;
   presencaComprador?: number;
-  inscricaoEstadualDestinatario?: string;
   indIntermediario?: number;
   informacoesAdicionais?: {
     informacaoComplementar?: {
@@ -207,7 +207,7 @@ export interface AvalaraDocumento {
         situacaoTributariaTabB?: string;
         aliquotaICMS: string | number;
         valorICMS: string | number;
-        baseCalculoICMS: string | number;
+        valorBaseICMS: string | number;
         aliquotaReducaoICMS: number;
         valorBaseTributadoICMS: string | number;
         valorReduzidoICMS: number;
@@ -377,6 +377,7 @@ export class XMLToJsonConverter {
     // Regras de importacao: considerar apenas evidencias fiscais de importacao.
     // Nao usamos destinatario estrangeiro como gatilho para evitar classificar exportacoes como importacao.
     const isImportacao = hasItemWithDI || hasImportacaoCFOP;
+    const operacao = this.determineOperacaoFromDetalhesCFOP(detalhes);
 
     // Código do parceiro: prioriza CNPJ/CPF; se não houver, usa exatamente o idEstrangeiro do XML.
     const codigoParceiro = cnpjParceiro || idEstrangeiro || '';
@@ -392,6 +393,7 @@ export class XMLToJsonConverter {
     const localDespacho = this.extractValue(exporta, 'xLocDespacho');
 
     // Parceiro simplificado (apenas campos necessários)
+    const inscricaoEstadual = this.extractValue(dest, 'IE') || undefined;
     const parceiro = {
       codigo: codigoParceiro,
       nome: nomeDestinatario,
@@ -401,6 +403,7 @@ export class XMLToJsonConverter {
       cep: this.extractValue(enderDest, 'CEP'),
       paisCodigoIBGE: isParceiroEstrangeiro ? (Number(this.extractValue(enderDest, 'cPais')) || 1058) : (Number(this.extractValue(enderDest, 'cPais')) || this.extractValue(enderDest, 'cPais')),
       municipioCodigoIBGE: isParceiroEstrangeiro ? 9999999 : this.extractValue(enderDest, 'cMun') || '0',
+      ...(inscricaoEstadual ? { inscricaoEstadual } : {}),
       ddd: this.extractValue(dest, 'fone')?.substring(0, 2) || '00',
       telefone: this.extractValue(dest, 'fone')?.substring(2) || '',
       email: this.extractValue(dest, 'email') || ''
@@ -426,15 +429,14 @@ export class XMLToJsonConverter {
       dataEntradaSaida: this.extractValue(ide, 'dhSaiEnt') || this.extractValue(ide, 'dSaiEnt') || dhEmi,
       periodoEscrituracao: dhEmi,
       
-      operacao: isImportacao ? 0 : 1,
-      emitidaContribuinte: isImportacao ? 0 : 1,
+      operacao,
+      emitidaContribuinte: operacao,
       finalidadeNotaFiscal: Number(this.extractValue(ide, 'finNFe') || '1'),
       subserie: this.extractValue(ide, 'subserie') || '',
       situacao: this.determinaSituacao(ide),
       chaveNFe: protNFe?.chNFe || this.extractValue(infNFe, 'Id')?.replace('NFe', '') || '',
       operacaoConsumidorFinal: this.safeToNumber(this.extractValue(ide, 'indFinal'), 0),
       presencaComprador: this.safeToNumber(this.extractValue(ide, 'indPres'), 0),
-      inscricaoEstadualDestinatario: this.extractValue(dest, 'IE') || '',
       informacoesAdicionais: descricaoInformacaoComplementar
         ? {
             informacaoComplementar: {
@@ -517,11 +519,11 @@ export class XMLToJsonConverter {
       indIntermediario: this.safeToNumber(this.extractValue(ide, 'indIntermed'), 0)
     };
 
-    // Regra de consistencia: base tributada de ICMS acompanha a base de calculo
+    // Regra de consistencia: base tributada de ICMS acompanha o valorBaseICMS do item
     documento.itens = documento.itens.map((item) => {
-      const baseCalculoICMS = item.imposto?.icms?.baseCalculoICMS;
-      if (baseCalculoICMS !== undefined) {
-        item.imposto.icms.valorBaseTributadoICMS = baseCalculoICMS;
+      const valorBaseICMS = item.imposto?.icms?.valorBaseICMS;
+      if (valorBaseICMS !== undefined) {
+        item.imposto.icms.valorBaseTributadoICMS = valorBaseICMS;
       }
       return item;
     });
@@ -601,7 +603,9 @@ export class XMLToJsonConverter {
     }
 
     const valorTPrest = this.extractValue(vPrest, 'vTPrest') || '0';
-    const operacao = options.operacao === 0 ? 0 : 1;
+    const cfopFromXml = this.extractValue(ide, 'CFOP');
+    const cfopBase = eleraMapping?.cfop ? String(eleraMapping.cfop) : cfopFromXml;
+    const operacao = cfopBase ? this.determineOperacaoFromCfop(cfopBase) : (options.operacao === 0 ? 0 : 1);
     
     // **MAPEAMENTO DE CNPJ → codigoEmpresa/codigoEstabelecimento**
     let codigoEmpresa: string;
@@ -665,8 +669,7 @@ export class XMLToJsonConverter {
       codigoEstabelecimento = cnpjParaMapeamento;
     }
     
-    const cfopFromXml = this.extractValue(ide, 'CFOP');
-    const cfop = eleraMapping?.cfop ? String(eleraMapping.cfop) : this.normalizeCTeCfop(cfopFromXml, operacao);
+    const cfop = this.normalizeCTeCfop(cfopBase, operacao);
     const natOp = this.extractValue(ide, 'natOp') || 'Prestacao de servico de transporte';
     const vBCOutraUF = this.extractValue(icms, 'vBCOutraUF') || '0';
 
@@ -818,6 +821,23 @@ export class XMLToJsonConverter {
     return icmsKey ? icms[icmsKey] : {};
   }
 
+  private determineOperacaoFromDetalhesCFOP(detalhes: any[]): 0 | 1 {
+    const cfops = detalhes
+      .map((det: any) => this.extractValue(det?.prod || {}, 'CFOP').trim())
+      .filter(Boolean);
+
+    if (cfops.length === 0) {
+      return 1;
+    }
+
+    return cfops.some((cfop) => this.determineOperacaoFromCfop(cfop) === 0) ? 0 : 1;
+  }
+
+  private determineOperacaoFromCfop(cfop: string): 0 | 1 {
+    const normalized = (cfop || '').trim();
+    return /^[123]/.test(normalized) ? 0 : 1;
+  }
+
   private normalizeCTeCfop(cfop: string, operacao: 0 | 1): string {
     if (operacao !== 0) return cfop;
 
@@ -837,8 +857,9 @@ export class XMLToJsonConverter {
   private mapTipoPagamentoNFeToTco(tipoPagamento: string): string {
     const normalized = (tipoPagamento || '').trim();
 
-    // TCO usa 9 para "sem pagamento", enquanto NF-e usa 90 (tPag)
-    if (normalized === '90') {
+    // TCO usa 9 para "sem pagamento"; no XML podemos receber 90 (sem pagamento)
+    // e casos legados com 15 que tambem devem ser tratados como sem pagamento.
+    if (normalized === '90' || normalized === '15') {
       return '9';
     }
 
@@ -1032,9 +1053,9 @@ export class XMLToJsonConverter {
           situacaoTributariaICMSTabB: this.extractValue(icms, 'CST') || this.extractValue(icms, 'CSOSN') || '10',
           aliquotaICMS: this.extractValue(icms, 'pICMS') || '0',
           valorICMS: this.extractValue(icms, 'vICMS') || '0',
-          baseCalculoICMS,
+          valorBaseICMS: baseCalculoICMS,
           aliquotaReducaoICMS: 0,
-          // Regra: base tributada deve refletir a base de calculo de ICMS
+          // Regra: base tributada deve refletir o valorBaseICMS do item
           valorBaseTributadoICMS: baseCalculoICMS,
           valorReduzidoICMS: 0,
           valorBaseIsentoICMS: 0,
