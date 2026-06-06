@@ -1,14 +1,74 @@
-// Utilitário para gerenciar tokens de autenticação Avalara
-
 import axios from 'axios';
-import { AvalaraCredentials, TokenResponse } from '../types';
+import * as admin from 'firebase-admin';
+import { AvalaraCredentials } from '../types';
+import { getCompleteCredentials } from './credentialsHelper';
 
 const SANDBOX_AUTH_URL = 'https://api-gateway.sandbox.avalarabrasil.com.br/oauth/token';
-const PROD_AUTH_URL = 'https://api-gateway.avalarabrasil.com.br/oauth/token';
+const PROD_AUTH_URL    = 'https://api-gateway.avalarabrasil.com.br/oauth/token';
+const BUFFER_MS        = 5 * 60 * 1000; // renovar 5 min antes de expirar
 
+/**
+ * Retorna um access token válido para o tenant/ambiente.
+ * Usa Firestore como cache entre instâncias de Cloud Functions.
+ * Autentica com a Avalara apenas quando o token expirar.
+ */
+export async function getAvalaraToken(
+  tenantId: string,
+  environment: 'sandbox' | 'production'
+): Promise<string> {
+  const db = admin.firestore();
+  const cacheRef = db
+    .collection('tenants').doc(tenantId)
+    .collection('auth_cache').doc(environment);
+
+  const cached = await cacheRef.get();
+  if (cached.exists) {
+    const { accessToken, expiresAt } = cached.data() as {
+      accessToken: string;
+      expiresAt: admin.firestore.Timestamp;
+    };
+    if (expiresAt.toMillis() - Date.now() > BUFFER_MS) {
+      return accessToken;
+    }
+  }
+
+  // Cache miss ou expirado — autentica
+  const credentials = await getCompleteCredentials(tenantId, environment);
+  if (!credentials?.clientId || !credentials?.clientSecret) {
+    throw new Error(`Credenciais não encontradas para ${tenantId}/${environment}`);
+  }
+
+  const authUrl = environment === 'sandbox' ? SANDBOX_AUTH_URL : PROD_AUTH_URL;
+  const response = await axios.post(
+    authUrl,
+    new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_id: credentials.clientId,
+      client_secret: credentials.clientSecret,
+    }),
+    { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
+  );
+
+  const accessToken: string = response.data.access_token;
+  const expiresIn: number   = response.data.expires_in ?? 86400;
+
+  await cacheRef.set({
+    accessToken,
+    expiresAt: admin.firestore.Timestamp.fromMillis(Date.now() + expiresIn * 1000),
+    refreshedAt: admin.firestore.Timestamp.now(),
+  });
+
+  console.log(`🔑 Token Avalara renovado para ${tenantId}/${environment} (válido por ${expiresIn}s)`);
+  return accessToken;
+}
+
+/**
+ * @deprecated Use getAvalaraToken(tenantId, environment) — cache em Firestore.
+ * Mantida para compatibilidade com AvalaraFiscalService.
+ */
 export class AvalaraTokenManager {
   private credentials: AvalaraCredentials;
-  private currentToken: TokenResponse | null = null;
+  private currentToken: string | null = null;
   private tokenExpiry: number = 0;
 
   constructor(credentials: AvalaraCredentials) {
@@ -16,61 +76,22 @@ export class AvalaraTokenManager {
   }
 
   async getAccessToken(): Promise<string> {
-    // Verificar se token ainda é válido (com 5 min de margem)
     if (this.currentToken && this.tokenExpiry > Date.now() + 5 * 60 * 1000) {
-      return this.currentToken.access_token;
+      return this.currentToken;
     }
-
-    // Obter novo token
     const authUrl = this.credentials.environment === 'sandbox' ? SANDBOX_AUTH_URL : PROD_AUTH_URL;
-
-    console.log('🔑 Tentando autenticar no Avalara:', {
-      environment: this.credentials.environment,
+    const response = await axios.post(
       authUrl,
-      clientId: this.credentials.clientId?.substring(0, 8) + '...',
-      hasClientSecret: !!this.credentials.clientSecret
-    });
-
-    try {
-      // Preparar dados em formato URL-encoded
-      const params = new URLSearchParams();
-      params.append('grant_type', 'client_credentials');
-      params.append('client_id', this.credentials.clientId);
-      params.append('client_secret', this.credentials.clientSecret);
-
-      const response = await axios.post<TokenResponse>(
-        authUrl,
-        params.toString(),
-        {
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded'
-          }
-        }
-      );
-
-      this.currentToken = response.data;
-      this.tokenExpiry = Date.now() + response.data.expires_in * 1000;
-
-      return this.currentToken.access_token;
-    } catch (error: any) {
-      console.error('❌ Erro ao autenticar no Avalara:', {
-        message: error.message,
-        response: error.response?.data,
-        status: error.response?.status,
-        statusText: error.response?.statusText,
-        config: {
-          url: error.config?.url,
-          clientId: this.credentials.clientId?.substring(0, 8) + '...',
-          environment: this.credentials.environment
-        }
-      });
-      
-      const errorDetails = error.response?.data 
-        ? JSON.stringify(error.response.data)
-        : error.message;
-      
-      throw new Error(`Falha ao autenticar no Avalara: ${errorDetails}`);
-    }
+      new URLSearchParams({
+        grant_type: 'client_credentials',
+        client_id: this.credentials.clientId,
+        client_secret: this.credentials.clientSecret,
+      }),
+      { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
+    );
+    this.currentToken = response.data.access_token;
+    this.tokenExpiry = Date.now() + response.data.expires_in * 1000;
+    return this.currentToken!;
   }
 
   setCredentials(credentials: AvalaraCredentials): void {

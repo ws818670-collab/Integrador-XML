@@ -13,6 +13,7 @@ import { AuditLogger } from '../services/auditLogger';
 import { IntegrationLogManager } from '../services/integrationLogManager';
 import { tenantCollection } from '../services/tenantAccess';
 import { getCompleteCredentials } from '../services/credentialsHelper';
+import { getAvalaraToken } from '../services/avalaraTokenManager';
 
 const logManager = new IntegrationLogManager();
 const maxPollingAttempts = 5;
@@ -160,31 +161,11 @@ export const processPollingTask = functions.https.onRequest(async (req, res) => 
       `Polling em progresso (tentativa ${attempt}/${maxPollingAttempts})`
     );
 
-    // Recuperar credenciais completas (metadata do Firestore + secret do Secret Manager)
-    const credentials = await getCompleteCredentials(tenantId, environment);
-    if (!credentials?.clientSecret) {
-      throw new Error(`❌ Credenciais completas não encontradas para ${tenantId}/${environment}`);
-    }
-
-    // Autenticar com Avalara
-    const authEndpoint = credentials.environment === 'sandbox'
-      ? 'https://api-gateway.sandbox.avalarabrasil.com.br/oauth/token'
-      : 'https://api-gateway.avalarabrasil.com.br/oauth/token';
-
-    const authResponse = await axios.post(
-      authEndpoint,
-      new URLSearchParams({
-        grant_type: 'client_credentials',
-        client_id: credentials.clientId,
-        client_secret: credentials.clientSecret
-      }),
-      { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
-    );
-
-    const accessToken = authResponse.data.access_token;
+    // Obter token (cache Firestore — autentica só quando necessário)
+    const accessToken = await getAvalaraToken(tenantId, environment);
 
     // Fazer polling
-    const pollingEndpoint = credentials.environment === 'sandbox'
+    const pollingEndpoint = environment === 'sandbox'
       ? `https://api-taxcompliance.sandbox.avalarabrasil.com.br/v2/integration/${avalaraId}`
       : `https://api-taxcompliance.avalarabrasil.com.br/v2/integration/${avalaraId}`;
 

@@ -7,6 +7,7 @@
 import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
 import axios from 'axios';
+import { getAvalaraToken } from '../services/avalaraTokenManager';
 import { XMLToJsonConverter } from '../services/xmlToJsonConverter';
 import { IntegrationLogManager } from '../services/integrationLogManager';
 import { requireTenantAccess, tenantCollection, tenantDoc } from '../services/tenantAccess';
@@ -290,27 +291,10 @@ export const processXMLDirect = functions.https.onCall(async (request) => {
     logs.push(`✅ Validações de estrutura: OK`);
     logs.push(`📊 JSON estrutura flat verificada`);
 
-    // 3. Autenticar com Avalara
-    logs.push(`🔑 Autenticando com Avalara...`);
-    
-    const authEndpoint = credentials.environment === 'sandbox'
-      ? 'https://api-gateway.sandbox.avalarabrasil.com.br/oauth/token'
-      : 'https://api-gateway.avalarabrasil.com.br/oauth/token';
-
-    const authResponse = await axios.post(
-      authEndpoint,
-      new URLSearchParams({
-        grant_type: 'client_credentials',
-        client_id: credentials.clientId,
-        client_secret: credentials.clientSecret
-      }),
-      {
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-      }
-    );
-
-    const accessToken = authResponse.data.access_token;
-    logs.push(`✅ Token obtido (expira em ${authResponse.data.expires_in}s)`);
+    // 3. Obter token (cache Firestore — autentica só quando necessário)
+    logs.push(`🔑 Obtendo token Avalara...`);
+    const accessToken = await getAvalaraToken(tenantId, environment);
+    logs.push(`✅ Token obtido`);
 
     // ✅ MÁQUINA DE ESTADOS: Transicionar para SENT
     await StateManager.transitionState(tenantId, logId, 'SENT', 'XML enviado para Avalara');

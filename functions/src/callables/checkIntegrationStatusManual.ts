@@ -1,7 +1,7 @@
 import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
 import axios from 'axios';
-import { getCompleteCredentials } from '../services/credentialsHelper';
+import { getAvalaraToken } from '../services/avalaraTokenManager';
 import { requireTenantAccess, tenantCollection } from '../services/tenantAccess';
 
 function normalizeStatus(value: unknown): string {
@@ -64,27 +64,8 @@ export const checkIntegrationStatusManual = functions.https.onCall(async (reques
     throw new functions.https.HttpsError('failed-precondition', 'ID de integração não encontrado no log');
   }
 
-  const credentials = await getCompleteCredentials(data.tenantId, environment);
-  if (!credentials) {
-    throw new functions.https.HttpsError('failed-precondition', 'Credenciais não encontradas para consulta manual');
-  }
-
-  const authEndpoint = credentials.environment === 'sandbox'
-    ? 'https://api-gateway.sandbox.avalarabrasil.com.br/oauth/token'
-    : 'https://api-gateway.avalarabrasil.com.br/oauth/token';
-
-  const authResponse = await axios.post(
-    authEndpoint,
-    new URLSearchParams({
-      grant_type: 'client_credentials',
-      client_id: credentials.clientId,
-      client_secret: credentials.clientSecret,
-    }),
-    { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
-  );
-
-  const accessToken = authResponse.data.access_token;
-  const pollingEndpoint = credentials.environment === 'sandbox'
+  const accessToken = await getAvalaraToken(data.tenantId, environment);
+  const pollingEndpoint = environment === 'sandbox'
     ? `https://api-taxcompliance.sandbox.avalarabrasil.com.br/v2/integration/${avalaraId}`
     : `https://api-taxcompliance.avalarabrasil.com.br/v2/integration/${avalaraId}`;
 
