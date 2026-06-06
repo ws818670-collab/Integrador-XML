@@ -169,8 +169,9 @@ export function LogsPage() {
     const header = ['Numero', 'Serie', 'Modelo', 'Chave Acesso', 'Ticket Avalara', 'Status', 'Ambiente', 'Data Envio'];
     const rows = filteredLogs.map((log) => {
       const numero = log.numero || extractNoteNumber(log) || '';
-      const serie = log.serie || '';
       const chave = log.chaveAcesso || extractNoteKey(log) || '';
+      const serieFromChave = chave.length === 44 ? String(parseInt(chave.substring(22, 25), 10)) : '';
+      const serie = log.serie || serieFromChave || '';
       const ticket = log.integrationId || '';
       const statusLabel = log.status === 'success' ? 'Sucesso'
         : log.status === 'failed' ? 'Falha'

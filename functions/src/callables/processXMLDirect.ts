@@ -184,10 +184,12 @@ export const processXMLDirect = functions.https.onCall(async (request) => {
 
     // Persistir campos estruturados do documento para relatórios
     if (fullValidation.details) {
+      const chave = fullValidation.details.chave || '';
+      const serieFromChave = chave.length === 44 ? String(parseInt(chave.substring(22, 25), 10)) : '';
       await logManager.updateLog(tenantId, logId, {
         numero: fullValidation.details.numero || undefined,
-        serie: fullValidation.details.serie || undefined,
-        chaveAcesso: fullValidation.details.chave || undefined,
+        serie: fullValidation.details.serie || serieFromChave || undefined,
+        chaveAcesso: chave || undefined,
       });
     }
 
