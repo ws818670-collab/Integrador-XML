@@ -1,8 +1,8 @@
-import { useNavigate } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { LogsList } from '../components/LogsList';
 import { LogDetail } from '../components/LogDetail';
 import { useLogs, useClients } from '../context';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { deleteIntegrationLogs, type IntegrationLog } from '../services/xmlService';
 
 /**
@@ -12,7 +12,7 @@ import { deleteIntegrationLogs, type IntegrationLog } from '../services/xmlServi
  * Lado direito: detalhes do log selecionado
  */
 export function LogsPage() {
-  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { refreshLogs, integrationLogs } = useLogs();
   const { clients, selectedClientId } = useClients();
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -21,10 +21,40 @@ export function LogsPage() {
   const [periodEnd, setPeriodEnd] = useState('');
   const [noteNumber, setNoteNumber] = useState('');
   const [noteKey, setNoteKey] = useState('');
+  const [filtersExpanded, setFiltersExpanded] = useState(true);
   const [statusFilter, setStatusFilter] = useState<'all' | 'success' | 'failed' | 'pending' | 'processing'>('all');
   const [selectedLogIds, setSelectedLogIds] = useState<Set<string>>(new Set());
   const [isDeletingLogs, setIsDeletingLogs] = useState(false);
   const selectedClientName = clients.find((client) => client.id === selectedClientId)?.name;
+
+  useEffect(() => {
+    const statusParam = searchParams.get('status');
+    const periodParam = searchParams.get('period');
+
+    if (statusParam && ['all', 'success', 'failed', 'pending', 'processing'].includes(statusParam)) {
+      setStatusFilter(statusParam as 'all' | 'success' | 'failed' | 'pending' | 'processing');
+    }
+
+    if (periodParam === 'today') {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      setExecutionDay(`${y}-${m}-${d}`);
+    }
+
+    if (periodParam === '7d' || periodParam === '30d') {
+      const now = new Date();
+      const days = periodParam === '7d' ? 7 : 30;
+      const start = new Date(now.getTime() - (days - 1) * 24 * 60 * 60 * 1000);
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const toDateTimeLocal = (date: Date) => {
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T00:00`;
+      };
+      setPeriodStart(toDateTimeLocal(start));
+      setPeriodEnd(toDateTimeLocal(now));
+    }
+  }, [searchParams]);
 
   const toLocalDateStr = (value: string | Date) => {
     const d = new Date(value);
@@ -135,6 +165,33 @@ export function LogsPage() {
     });
   }, [integrationLogs, executionDay, periodStart, periodEnd, noteNumber, noteKey, statusFilter]);
 
+  const exportCSV = () => {
+    const header = ['Numero', 'Serie', 'Modelo', 'Chave Acesso', 'Ticket Avalara', 'Status', 'Ambiente', 'Data Envio'];
+    const rows = filteredLogs.map((log) => {
+      const numero = log.numero || extractNoteNumber(log) || '';
+      const serie = log.serie || '';
+      const chave = log.chaveAcesso || extractNoteKey(log) || '';
+      const ticket = log.integrationId || '';
+      const statusLabel = log.status === 'success' ? 'Sucesso'
+        : log.status === 'failed' ? 'Falha'
+        : log.status === 'pending' ? 'Pendente'
+        : 'Processando';
+      const ambiente = log.environment === 'production' ? 'Produção' : 'Sandbox';
+      const data = new Date(log.createdAt).toLocaleString('pt-BR');
+      return [numero, serie, log.modelo, chave, ticket, statusLabel, ambiente, data]
+        .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+        .join(';');
+    });
+    const csv = [header.join(';'), ...rows].join('\r\n');
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `integracao_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const clearFilters = () => {
     setExecutionDay('');
     setPeriodStart('');
@@ -143,6 +200,24 @@ export function LogsPage() {
     setNoteKey('');
     setStatusFilter('all');
   };
+
+  const hasActiveFilters = Boolean(
+    executionDay ||
+    periodStart ||
+    periodEnd ||
+    noteNumber.trim() ||
+    noteKey.trim() ||
+    statusFilter !== 'all'
+  );
+
+  const activeFiltersCount = [
+    executionDay,
+    periodStart,
+    periodEnd,
+    noteNumber.trim(),
+    noteKey.trim(),
+    statusFilter !== 'all' ? statusFilter : '',
+  ].filter(Boolean).length;
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -173,14 +248,14 @@ export function LogsPage() {
   };
 
   return (
-    <div style={{
+    <div className="logs-page-shell" style={{
       display: 'flex',
       flexDirection: 'column',
       height: '100%',
       width: '100%',
     }}>
       {/* Header */}
-      <div style={{
+      <div className="reveal-section reveal-delay-1 logs-header-surface" style={{
         padding: '16px 20px',
         borderBottom: '1px solid #e2e8f0',
         backgroundColor: 'white',
@@ -192,7 +267,7 @@ export function LogsPage() {
           <h1 style={{ margin: 0, fontSize: '20px', fontWeight: '600', color: '#0f172a' }}>
             📋 Histórico de Logs
           </h1>
-          <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#64748b' }}>
+          <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#475569' }}>
             {selectedClientName
               ? `Exibindo apenas integrações do cliente selecionado: ${selectedClientName}`
               : 'Selecione um cliente no topo para filtrar os logs'}
@@ -200,11 +275,36 @@ export function LogsPage() {
         </div>
         
         <button
+          onClick={exportCSV}
+          disabled={filteredLogs.length === 0}
+          style={{
+            padding: '10px 20px',
+            backgroundColor: filteredLogs.length === 0 ? '#9ca3af' : '#16a34a',
+            color: 'white',
+            border: 'none',
+            borderRadius: '6px',
+            fontSize: '14px',
+            fontWeight: '600',
+            cursor: filteredLogs.length === 0 ? 'not-allowed' : 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            transition: 'all 0.2s',
+          }}
+          onMouseEnter={(e) => { if (filteredLogs.length > 0) e.currentTarget.style.backgroundColor = '#15803d'; }}
+          onMouseLeave={(e) => { if (filteredLogs.length > 0) e.currentTarget.style.backgroundColor = '#16a34a'; }}
+          title={`Exportar ${filteredLogs.length} registro(s) para CSV`}
+        >
+          📥 Exportar CSV
+        </button>
+
+        <button
+          className="experience-action-btn"
           onClick={handleRefresh}
           disabled={isRefreshing}
           style={{
             padding: '10px 20px',
-            backgroundColor: isRefreshing ? '#6b7280' : '#4169e1',
+            backgroundColor: isRefreshing ? '#6b7280' : '#3f48cc',
             color: 'white',
             border: 'none',
             borderRadius: '6px',
@@ -219,12 +319,12 @@ export function LogsPage() {
           }}
           onMouseEnter={(e) => {
             if (!isRefreshing) {
-              e.currentTarget.style.backgroundColor = '#3557c1';
+              e.currentTarget.style.backgroundColor = '#343cb0';
             }
           }}
           onMouseLeave={(e) => {
             if (!isRefreshing) {
-              e.currentTarget.style.backgroundColor = '#4169e1';
+              e.currentTarget.style.backgroundColor = '#3f48cc';
             }
           }}
         >
@@ -239,6 +339,7 @@ export function LogsPage() {
 
         {selectedLogIds.size > 0 && (
           <button
+            className="experience-danger-btn"
             onClick={handleDeleteSelected}
             disabled={isDeletingLogs}
             style={{
@@ -246,81 +347,131 @@ export function LogsPage() {
               alignItems: 'center',
               gap: '6px',
               padding: '8px 16px',
-              backgroundColor: isDeletingLogs ? '#9ca3af' : '#dc2626',
+              backgroundColor: isDeletingLogs ? '#6b7280' : '#dc2626',
               color: '#fff',
               border: 'none',
               borderRadius: '8px',
               fontSize: '13px',
               fontWeight: 600,
               cursor: isDeletingLogs ? 'not-allowed' : 'pointer',
-              opacity: isDeletingLogs ? 0.7 : 1,
+              opacity: isDeletingLogs ? 0.9 : 1,
               transition: 'background-color 0.2s',
             }}
           >
-            🗑️ {isDeletingLogs ? 'Apagando...' : `Apagar (${selectedLogIds.size})`}
+            {isDeletingLogs ? '⏳ Apagando...' : `🗑️ Apagar (${selectedLogIds.size})`}
           </button>
         )}
       </div>
 
       {/* Filtros */}
-      <div style={{
+      <div className="reveal-section reveal-delay-2 logs-filter-surface" style={{
         padding: '12px 20px',
         borderBottom: '1px solid #e2e8f0',
         backgroundColor: '#f8fafc',
-        display: 'grid',
-        gridTemplateColumns: 'repeat(7, minmax(120px, 1fr))',
+        display: 'flex',
+        flexDirection: 'column',
         gap: '10px',
-        alignItems: 'end',
       }}>
-        <div>
-          <label style={{ fontSize: '12px', color: '#475569', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Dia</label>
-          <input type="date" value={executionDay} onChange={(e) => setExecutionDay(e.target.value)} style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12px' }} />
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <button
+              type="button"
+              onClick={() => setFiltersExpanded((prev) => !prev)}
+              style={{
+                padding: '8px 10px',
+                border: '1px solid #cbd5e1',
+                backgroundColor: '#ffffff',
+                color: '#334155',
+                borderRadius: '6px',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+              title={filtersExpanded ? 'Recolher filtros' : 'Expandir filtros'}
+            >
+              🔎 Filtros {filtersExpanded ? '▲' : '▼'}
+            </button>
+            {activeFiltersCount > 0 && (
+              <span style={{ fontSize: '12px', color: '#475569', fontWeight: 600 }}>
+                {activeFiltersCount} ativo(s)
+              </span>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <button
+              type="button"
+              onClick={clearFilters}
+              style={{
+                padding: '8px 10px',
+                border: hasActiveFilters ? '1px solid #fca5a5' : '1px solid #cbd5e1',
+                backgroundColor: hasActiveFilters ? '#fff1f2' : 'white',
+                color: hasActiveFilters ? '#b91c1c' : '#334155',
+                borderRadius: '6px',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+              title="Remove todos os filtros ativos"
+            >
+              🧹 Limpar Filtros
+            </button>
+            <span style={{ fontSize: '12px', color: '#334155', fontWeight: 600 }}>
+              {filteredLogs.length} resultado(s)
+            </span>
+          </div>
         </div>
-        <div>
-          <label style={{ fontSize: '12px', color: '#475569', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Periodo inicio</label>
-          <input type="datetime-local" value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12px' }} />
-        </div>
-        <div>
-          <label style={{ fontSize: '12px', color: '#475569', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Periodo fim</label>
-          <input type="datetime-local" value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12px' }} />
-        </div>
-        <div>
-          <label style={{ fontSize: '12px', color: '#475569', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Numero da nota</label>
-          <input type="text" value={noteNumber} onChange={(e) => setNoteNumber(e.target.value)} placeholder="Ex: 12345" style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12px' }} />
-        </div>
-        <div>
-          <label style={{ fontSize: '12px', color: '#475569', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Chave da nota</label>
-          <input type="text" value={noteKey} onChange={(e) => setNoteKey(e.target.value)} placeholder="44 digitos" style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12px' }} />
-        </div>
-        <div>
-          <label style={{ fontSize: '12px', color: '#475569', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Status</label>
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as 'all' | 'success' | 'failed' | 'pending' | 'processing')} style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12px', backgroundColor: '#fff' }}>
-            <option value="all">Todos</option>
-            <option value="success">Sucesso</option>
-            <option value="failed">Falha</option>
-            <option value="pending">Pendente</option>
-            <option value="processing">Processando</option>
-          </select>
-        </div>
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'flex-end' }}>
-          <button type="button" onClick={clearFilters} style={{ padding: '8px 10px', border: '1px solid #cbd5e1', backgroundColor: 'white', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }}>
-            Limpar
-          </button>
-          <span style={{ fontSize: '12px', color: '#334155', fontWeight: 600 }}>
-            {filteredLogs.length} resultado(s)
-          </span>
-        </div>
+
+        {filtersExpanded && (
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+            gap: '12px',
+            alignItems: 'end',
+          }}>
+            <div>
+              <label style={{ fontSize: '12px', color: '#475569', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Dia</label>
+              <input type="date" value={executionDay} onChange={(e) => setExecutionDay(e.target.value)} style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12px' }} />
+            </div>
+            <div>
+              <label style={{ fontSize: '12px', color: '#475569', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Periodo inicio</label>
+              <input type="datetime-local" value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12px' }} />
+            </div>
+            <div>
+              <label style={{ fontSize: '12px', color: '#475569', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Periodo fim</label>
+              <input type="datetime-local" value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12px' }} />
+            </div>
+            <div>
+              <label style={{ fontSize: '12px', color: '#475569', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Numero da nota</label>
+              <input type="text" value={noteNumber} onChange={(e) => setNoteNumber(e.target.value)} placeholder="Ex: 12345" style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12px' }} />
+            </div>
+            <div>
+              <label style={{ fontSize: '12px', color: '#475569', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Chave da nota</label>
+              <input type="text" value={noteKey} onChange={(e) => setNoteKey(e.target.value)} placeholder="44 digitos" style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12px' }} />
+            </div>
+            <div>
+              <label style={{ fontSize: '12px', color: '#475569', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Status</label>
+              <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as 'all' | 'success' | 'failed' | 'pending' | 'processing')} style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12px', backgroundColor: '#fff' }}>
+                <option value="all">Todos</option>
+                <option value="success">Sucesso</option>
+                <option value="failed">Falha</option>
+                <option value="pending">Pendente</option>
+                <option value="processing">Processando</option>
+              </select>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Master-Detail Layout */}
-      <div style={{
+      <div className="reveal-section reveal-delay-3 logs-master-detail" style={{
         display: 'flex',
         flex: 1,
         minHeight: 0,
         overflow: 'hidden',
       }}>
         {/* Left Panel - List */}
-        <div style={{
+        <div className="logs-list-panel" style={{
           width: '520px',
           borderRight: '1px solid #e2e8f0',
           backgroundColor: 'white',
@@ -338,7 +489,7 @@ export function LogsPage() {
         </div>
 
         {/* Right Panel - Detail */}
-        <div style={{
+        <div className="logs-detail-panel" style={{
           flex: 1,
           overflow: 'hidden',
         }}>

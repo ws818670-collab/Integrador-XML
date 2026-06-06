@@ -29,6 +29,9 @@ export interface IntegrationLog {
   userId: string;
   integrationId?: string;
   correlationId?: string;
+  numero?: string;
+  serie?: string;
+  chaveAcesso?: string;
   error?: string;
   processLogs?: string[];
   jsonFileName?: string;

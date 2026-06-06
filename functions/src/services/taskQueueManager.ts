@@ -24,8 +24,8 @@ export class TaskQueueManager {
   private projectId: string = process.env.GCLOUD_PROJECT || 'integrador-xml';
   private queueName: string = 'polling-queue';
   private location: string = 'us-central1';
-  // Agenda fixa solicitada: 10s, 1m, 3m, 5m e 10m
-  private pollingScheduleSeconds: number[] = [10, 60, 180, 300, 600];
+  // Agenda fixa: 10s, 20s, 30s, 45s, 10min
+  private pollingScheduleSeconds: number[] = [10, 20, 30, 45, 600];
   private maxAttempts: number = this.pollingScheduleSeconds.length;
 
   private constructor() {}

@@ -182,6 +182,15 @@ export const processXMLDirect = functions.https.onCall(async (request) => {
       logs.push(`  ⚠️  ${warning}`);
     }
 
+    // Persistir campos estruturados do documento para relatórios
+    if (fullValidation.details) {
+      await logManager.updateLog(tenantId, logId, {
+        numero: fullValidation.details.numero || undefined,
+        serie: fullValidation.details.serie || undefined,
+        chaveAcesso: fullValidation.details.chave || undefined,
+      });
+    }
+
     // ✅ MÁQUINA DE ESTADOS: Criar estado PENDING
     await StateManager.createIntegrationState(tenantId, logId, modelo);
     
