@@ -26,21 +26,21 @@ export interface RateLimitConfig {
 export const RATE_LIMITS: Record<string, RateLimitConfig> = {
   upload: {
     action: 'upload',
-    maxPerHour: 100,
+    maxPerHour: 1000,
     errorCode: 'resource-exhausted',
-    errorMessage: 'Limite de upload excedido: máximo 100 uploads por hora'
+    errorMessage: 'Limite de upload excedido: máximo 1000 uploads por hora'
   },
   process: {
     action: 'process',
-    maxPerHour: 50,
+    maxPerHour: 1000,
     errorCode: 'resource-exhausted',
-    errorMessage: 'Limite de processamento excedido: máximo 50 processamentos por hora'
+    errorMessage: 'Limite de processamento excedido: máximo 1000 processamentos por hora'
   },
   reprocess: {
     action: 'reprocess',
-    maxPerHour: 20,
+    maxPerHour: 200,
     errorCode: 'resource-exhausted',
-    errorMessage: 'Limite de reprocessamento excedido: máximo 20 reprocessamentos por hora'
+    errorMessage: 'Limite de reprocessamento excedido: máximo 200 reprocessamentos por hora'
   }
 };
 
