@@ -108,21 +108,30 @@ export function LogsPage() {
     return keyMatch?.[0] || '';
   };
 
-  const extractNoteNumber = (log: IntegrationLog): string => {
-    const fromJson = findStringByKeys(log.jsonData, [
-      'nNF',
-      'nCT',
-      'numeroNota',
-      'numero',
-      'invoiceNumber',
-    ]);
+  const extractNfNumeroFromChave = (chave: string): string => {
+    if (chave.length !== 44) return '';
+    return String(parseInt(chave.substring(25, 34), 10));
+  };
 
-    if (fromJson) return fromJson.replace(/\D/g, '');
+  const extractNoteNumber = (log: IntegrationLog): string => {
+    // log.numero é o campo estruturado salvo pelo backend — fonte mais confiável
+    if (log.numero) return log.numero;
+
+    // Fallback 1: extrai nNF da chave de acesso (posições 26-34 base 1)
+    const chave = log.chaveAcesso || extractNoteKey(log);
+    if (chave.length === 44) return extractNfNumeroFromChave(chave);
+
+    // Fallback 2: busca em jsonData, mas limita a 9 dígitos (max nNF)
+    const fromJson = findStringByKeys(log.jsonData, ['nNF', 'nCT', 'numeroNota', 'invoiceNumber']);
+    if (fromJson) {
+      const digits = fromJson.replace(/\D/g, '');
+      if (digits.length > 0 && digits.length <= 9) return digits;
+    }
 
     const byName = [log.fileName, log.jsonFileName, log.responseFileName]
       .filter(Boolean)
       .join(' ')
-      .match(/(?:nota|nfe|nf|numero|num)[^\d]{0,4}(\d{1,12})/i);
+      .match(/(?:nota|nfe|nf|numero|num)[^\d]{0,4}(\d{1,9})/i);
 
     return byName?.[1] || '';
   };
@@ -168,7 +177,7 @@ export function LogsPage() {
   const exportCSV = () => {
     const header = ['Numero', 'Serie', 'Modelo', 'Chave Acesso', 'Ticket Avalara', 'Status', 'Ambiente', 'Data Envio'];
     const rows = filteredLogs.map((log) => {
-      const numero = log.numero || extractNoteNumber(log) || '';
+      const numero = extractNoteNumber(log);
       const chave = log.chaveAcesso || extractNoteKey(log) || '';
       const serieFromChave = chave.length === 44 ? String(parseInt(chave.substring(22, 25), 10)) : '';
       const serie = log.serie || serieFromChave || '';
