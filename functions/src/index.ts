@@ -9,7 +9,6 @@ import { requireTenantAccess, tenantCollection, tenantDoc } from './services/ten
 import { getCompleteCredentials } from './services/credentialsHelper';
 import { SecretManagerService } from './services/secretManager';
 import { AuditLogger } from './services/auditLogger';
-import { RateLimiter } from './services/rateLimiter';
 import { IdempotencyManager } from './services/idempotencyManager';
 import { StateManager } from './services/stateManager';
 import TaskQueueManager from './services/taskQueueManager';
@@ -337,9 +336,6 @@ export const processXMLManual = functions.https.onCall(
       currentLogId = await logManager.createLog(tenantId, filePath, modelo, 'processing', request.auth.uid);
       correlationId = currentLogId;
       await logManager.updateLog(tenantId, currentLogId, { correlationId, environment });
-
-      // ⏱️ Verificar rate limit: máximo 50 processamentos/hora
-      await RateLimiter.checkAndIncrement(request.auth.uid, tenantId, 'process');
 
       // Buscar credenciais completas (Firestore + Secret Manager)
       const credentials = await getCompleteCredentials(tenantId, environment);
@@ -701,9 +697,6 @@ export const uploadXML = functions.https.onCall(async (request) => {
 
     await requireTenantAccess(data.tenantId, request.auth);
 
-    // ⏱️ Verificar rate limit: máximo 100 uploads/hora
-    await RateLimiter.checkAndIncrement(request.auth.uid, data.tenantId, 'upload');
-
     const safeName = data.fileName.replace(/[\\/:*?"<>|]/g, '_');
     const stampedName = `${Date.now()}-${safeName}`;
 
@@ -789,9 +782,6 @@ export const reprocessIntegration = functions.https.onCall(
       }
 
       await requireTenantAccess(data.tenantId, request.auth);
-
-      // ⏱️ Verificar rate limit: máximo 20 reprocessamentos/hora
-      await RateLimiter.checkAndIncrement(request.auth.uid, data.tenantId, 'reprocess');
 
       const logRef = tenantCollection(data.tenantId, 'integration_logs').doc(data.logId);
       const logDoc = await logRef.get();
