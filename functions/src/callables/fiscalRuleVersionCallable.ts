@@ -13,6 +13,7 @@
 import * as functions from 'firebase-functions';
 import { FiscalRuleVersionManager } from '../services/fiscalRuleVersionManager';
 import { AuditLogger } from '../services/auditLogger';
+import { requireTenantAccess } from '../services/tenantAccess';
 
 const ruleManager = new FiscalRuleVersionManager();
 
@@ -60,6 +61,8 @@ export const createFiscalRuleVersion = functions.https.onCall(async (request) =>
         'modelo deve ser "55" ou "57"'
       );
     }
+
+    await requireTenantAccess(tenantId, request.auth);
 
     const newVersion = await ruleManager.createRuleVersion(
       tenantId,
@@ -133,6 +136,8 @@ export const activateFiscalRuleVersion = functions.https.onCall(async (request) 
       );
     }
 
+    await requireTenantAccess(tenantId, request.auth);
+
     await ruleManager.activateRuleVersion(tenantId, modelo, version, request.auth.uid);
 
     // Audit logging
@@ -187,6 +192,8 @@ export const listFiscalRuleVersions = functions.https.onCall(async (request) => 
       );
     }
 
+    await requireTenantAccess(tenantId, request.auth);
+
     const versions = await ruleManager.listVersions(tenantId, modelo);
 
     return {
@@ -238,6 +245,8 @@ export const recordRuleApplication = functions.https.onCall(async (request) => {
         'tenantId, integrationId, modelo e ruleVersion são obrigatórios'
       );
     }
+
+    await requireTenantAccess(tenantId, request.auth);
 
     await ruleManager.recordRuleApplication(tenantId, {
       integrationId,
@@ -306,6 +315,8 @@ export const requestFiscalRollback = functions.https.onCall(async (request) => {
       );
     }
 
+    await requireTenantAccess(tenantId, request.auth);
+
     const result = await ruleManager.requestRollback(tenantId, {
       integrationId,
       fromVersion,
@@ -373,6 +384,8 @@ export const getFiscalRuleStats = functions.https.onCall(async (request) => {
       );
     }
 
+    await requireTenantAccess(tenantId, request.auth);
+
     const stats = await ruleManager.getVersionStats(tenantId, modelo);
 
     return {
@@ -422,6 +435,8 @@ export const deprecateFiscalRuleVersion = functions.https.onCall(async (request)
         'tenantId, modelo e version são obrigatórios'
       );
     }
+
+    await requireTenantAccess(tenantId, request.auth);
 
     await ruleManager.deprecateVersion(
       tenantId,

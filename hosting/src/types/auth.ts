@@ -21,6 +21,7 @@ export interface Client {
   id: string;
   name: string;
   cnpj?: string;
+  cnpjs?: string[];
   createdBy: string; // uid do admin que criou
   createdAt: Date;
   updatedAt: Date;

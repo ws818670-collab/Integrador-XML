@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { UserProfile, Client } from '../types/auth';
 
 interface SidebarProps {
@@ -38,8 +38,24 @@ export function Sidebar({
 }: SidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 1100px)');
+    const applyResponsiveCollapse = (matches: boolean) => {
+      setIsCollapsed(matches);
+    };
+
+    applyResponsiveCollapse(media.matches);
+
+    const onChange = (event: MediaQueryListEvent) => {
+      applyResponsiveCollapse(event.matches);
+    };
+
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+
   return (
-    <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''}`}>
+    <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''} ${currentEnvironment === 'production' ? 'sidebar-production' : ''}`}>
       {/* Header */}
       <div className="sidebar-header">
         <div className="sidebar-logo">
@@ -90,14 +106,20 @@ export function Sidebar({
 
       <div className="sidebar-divider"></div>
 
+      {!isCollapsed && currentEnvironment === 'production' && (
+        <div className="sidebar-production-warning" role="alert" aria-live="polite">
+          ⚠ Ambiente de PRODUCAO ativo
+        </div>
+      )}
+
       {/* Client Selection */}
       {clients.length > 0 && (
-        <div className="sidebar-section">
+        <div className={`sidebar-section sidebar-context-section ${selectedClientId ? 'has-selection' : ''}`}>
           {!isCollapsed && <h3 className="sidebar-section-title">Cliente</h3>}
           <select
             value={selectedClientId || ''}
             onChange={(e) => onClientChange(e.target.value)}
-            className="sidebar-select"
+            className={`sidebar-select ${selectedClientId ? 'selected' : ''}`}
             title={!isCollapsed ? '' : 'Selecione um cliente'}
           >
             <option value="">
@@ -167,7 +189,7 @@ export function Sidebar({
               {logsCount > 0 && <span className="menu-badge">{logsCount}</span>}
             </button>
             {currentEnvironment && onEnvironmentToggle && (
-              <button onClick={onEnvironmentToggle} className="sidebar-menu-item env-toggle">
+              <button onClick={onEnvironmentToggle} className={`sidebar-menu-item env-toggle ${currentEnvironment === 'production' ? 'env-production' : 'env-sandbox'}`}>
                 <span className="menu-icon">{currentEnvironment === 'production' ? '🔴' : '🟡'}</span>
                 <span className="menu-text">Ambiente: {currentEnvironment === 'production' ? 'Produção' : 'Sandbox'}</span>
               </button>

@@ -31,17 +31,45 @@ async function deleteCollectionBatch(collectionRef, batchSize = 500) {
 }
 
 async function clearIntegrationLogs() {
-  console.log('🧹 Limpando collection integration_logs...');
-  let totalDeleted = 0;
+  console.log('🧹 Limpando logs de integração no Firestore...');
+  let totalDeletedLegacy = 0;
+  let totalDeletedTenants = 0;
 
+  // 1) Coleção legada (raiz)
+  console.log('\n📦 Coleção legada: integration_logs');
   while (true) {
     const deleted = await deleteCollectionBatch(db.collection('integration_logs'));
-    totalDeleted += deleted;
+    totalDeletedLegacy += deleted;
     if (deleted === 0) break;
-    console.log(`✅ Apagados ${deleted} logs...`);
+    console.log(`✅ Legado: apagados ${deleted} logs neste lote...`);
   }
 
-  console.log(`✅ Concluído. Total apagado: ${totalDeleted}`);
+  // 2) Subcoleções por tenant
+  console.log('\n🏢 Subcoleções por tenant: tenants/{tenantId}/integration_logs');
+  const tenantsSnap = await db.collection('tenants').get();
+  console.log(`🔎 Tenants encontrados: ${tenantsSnap.size}`);
+
+  for (const tenantDoc of tenantsSnap.docs) {
+    const tenantId = tenantDoc.id;
+    const logsRef = db.collection('tenants').doc(tenantId).collection('integration_logs');
+    let deletedByTenant = 0;
+
+    while (true) {
+      const deleted = await deleteCollectionBatch(logsRef);
+      deletedByTenant += deleted;
+      if (deleted === 0) break;
+    }
+
+    totalDeletedTenants += deletedByTenant;
+    console.log(`✅ Tenant ${tenantId}: ${deletedByTenant} log(s) apagado(s)`);
+  }
+
+  const totalDeleted = totalDeletedLegacy + totalDeletedTenants;
+  console.log('\n✅ Limpeza concluída com sucesso!');
+  console.log(`   - Legado (integration_logs): ${totalDeletedLegacy}`);
+  console.log(`   - Tenants (tenants/*/integration_logs): ${totalDeletedTenants}`);
+  console.log(`   - Total geral apagado: ${totalDeleted}`);
+
   process.exit(0);
 }
 

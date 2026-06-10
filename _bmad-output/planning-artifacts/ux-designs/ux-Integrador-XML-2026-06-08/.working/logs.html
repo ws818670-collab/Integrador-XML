@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Logs — Integrador-XML</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:            #0F172A;
+    --bg-raised:     #1E293B;
+    --bg-sunken:     #0B1120;
+    --fg:            #F1F5F9;
+    --fg-muted:      #94A3B8;
+    --border:        #334155;
+    --primary:       #3B82F6;
+    --primary-hover: #2563EB;
+    --primary-sub:   #1E3A5F;
+    --status-pending: #F59E0B;     --status-pending-bg: #1C1407;
+    --status-processing: #3B82F6; --status-processing-bg: #0C1B3F;
+    --status-sent: #8B5CF6;        --status-sent-bg: #1A0D33;
+    --status-confirmed: #10B981;   --status-confirmed-bg: #061A10;
+    --status-rejected: #EF4444;    --status-rejected-bg: #1F0707;
+    --status-failed: #EF4444;      --status-failed-bg: #1F0707;
+    --env-sandbox: #10B981; --env-sandbox-bg: #061A10; --env-sandbox-border: #065F46;
+    --env-prod: #EF4444;    --env-prod-bg: #1F0707;    --env-prod-border: #7F1D1D;
+    --sidebar-w: 240px; --topbar-h: 56px;
+    --r-sm: 4px; --r-md: 6px; --r-lg: 8px; --r-xl: 12px;
+  }
+
+  body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+         background: var(--bg); color: var(--fg); font-size: 14px; line-height: 1.5;
+         display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+  /* ── Topbar ── */
+  .topbar {
+    height: var(--topbar-h); background: var(--bg); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 20px; gap: 12px;
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  }
+  .topbar-logo { font-weight: 700; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .topbar-logo span { color: var(--primary); }
+  .topbar-divider { width: 1px; height: 24px; background: var(--border); }
+  .tenant-selector {
+    display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+    background: var(--bg-raised); border: 1px solid var(--border); border-radius: var(--r-md);
+    cursor: pointer; font-size: 13px;
+  }
+  .tenant-dot { width: 8px; height: 8px; background: var(--primary); border-radius: 50%; }
+  .chevron { color: var(--fg-muted); font-size: 11px; }
+  .topbar-spacer { flex: 1; }
+  .env-badge { display: flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 9999px;
+               font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+               border: 1px solid; cursor: pointer; }
+  .env-badge.sandbox { color: var(--env-sandbox); background: var(--env-sandbox-bg); border-color: var(--env-sandbox-border); }
+  .env-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .theme-toggle { width: 32px; height: 32px; border-radius: var(--r-md); background: var(--bg-raised);
+                  border: 1px solid var(--border); cursor: pointer; display: flex; align-items: center;
+                  justify-content: center; color: var(--fg-muted); }
+  .user-badge { display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px;
+                background: var(--bg-raised); border: 1px solid var(--border); border-radius: var(--r-md); cursor: pointer; font-size: 13px; }
+  .avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--primary);
+            display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 11px; color: white; }
+
+  /* ── Layout ── */
+  .layout { display: flex; margin-top: var(--topbar-h); height: calc(100vh - var(--topbar-h)); }
+
+  /* ── Sidebar ── */
+  .sidebar { width: var(--sidebar-w); background: var(--bg-raised); border-right: 1px solid var(--border);
+             display: flex; flex-direction: column; padding: 16px 12px; flex-shrink: 0; overflow-y: auto; }
+  .sidebar-section-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+                            color: var(--fg-muted); padding: 0 8px; margin: 12px 0 4px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: var(--r-md);
+              cursor: pointer; font-size: 14px; color: var(--fg-muted); }
+  .nav-item:hover { background: var(--bg-sunken); color: var(--fg); }
+  .nav-item.active { background: var(--primary-sub); color: var(--primary); font-weight: 500; }
+  .nav-icon { width: 18px; text-align: center; font-size: 15px; flex-shrink: 0; }
+  .sidebar-bottom { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); }
+  .sidebar-user { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: var(--r-md); cursor: pointer; }
+  .sidebar-user-name { font-size: 13px; font-weight: 500; }
+  .sidebar-user-email { font-size: 11px; color: var(--fg-muted); }
+
+  /* ── Content ── */
+  .content { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+  .content-header { padding: 28px 32px 0; }
+  .page-title { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 4px; }
+  .page-subtitle { color: var(--fg-muted); font-size: 14px; }
+
+  /* ── Stats bar ── */
+  .stats-bar { display: flex; gap: 12px; padding: 20px 32px; }
+  .stat-card {
+    flex: 1; padding: 14px 16px; background: var(--bg-raised); border: 1px solid var(--border);
+    border-radius: var(--r-lg); display: flex; flex-direction: column; gap: 4px;
+  }
+  .stat-value { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+  .stat-label { font-size: 12px; color: var(--fg-muted); }
+  .stat-card.confirmed .stat-value { color: var(--status-confirmed); }
+  .stat-card.failed .stat-value    { color: var(--status-failed); }
+  .stat-card.pending .stat-value   { color: var(--status-pending); }
+  .stat-card.total .stat-value     { color: var(--fg); }
+
+  /* ── Filters ── */
+  .filters { display: flex; gap: 8px; align-items: center; padding: 0 32px 16px; }
+  .filter-select {
+    padding: 7px 10px; background: var(--bg-raised); border: 1px solid var(--border);
+    border-radius: var(--r-md); color: var(--fg); font-size: 13px; cursor: pointer; outline: none;
+  }
+  .filter-select:focus { border-color: var(--primary); }
+  .filter-input {
+    padding: 7px 12px; background: var(--bg-sunken); border: 1px solid var(--border);
+    border-radius: var(--r-md); color: var(--fg); font-size: 13px; outline: none; width: 200px;
+  }
+  .filter-input::placeholder { color: var(--fg-muted); }
+  .filter-input:focus { border-color: var(--primary); }
+  .filters-spacer { flex: 1; }
+  .btn-ghost-sm { padding: 7px 12px; background: transparent; color: var(--fg-muted); border: 1px solid var(--border);
+                  border-radius: var(--r-md); font-size: 13px; cursor: pointer; }
+  .btn-ghost-sm:hover { color: var(--fg); border-color: var(--fg-muted); }
+
+  /* ── Table ── */
+  .table-wrap { flex: 1; padding: 0 32px 32px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; background: var(--bg-raised);
+          border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; }
+  thead th { padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 600;
+             letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-muted);
+             background: var(--bg-raised); border-bottom: 1px solid var(--border); white-space: nowrap; }
+  tbody tr { border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(30, 41, 59, 0.6); }
+  tbody tr.expanded { background: var(--bg-sunken); }
+  td { padding: 12px 14px; font-size: 13px; vertical-align: middle; }
+  .td-file { max-width: 260px; }
+  .file-name-cell { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-hash { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 11px;
+               color: var(--fg-muted); margin-top: 2px; }
+
+  /* ── Status badge ── */
+  .status-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px;
+                  border-radius: 9999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .status-badge.pending    { color: var(--status-pending);    background: var(--status-pending-bg); }
+  .status-badge.processing { color: var(--status-processing); background: var(--status-processing-bg); }
+  .status-badge.sent       { color: var(--status-sent);       background: var(--status-sent-bg); }
+  .status-badge.confirmed  { color: var(--status-confirmed);  background: var(--status-confirmed-bg); }
+  .status-badge.rejected   { color: var(--status-rejected);   background: var(--status-rejected-bg); }
+  .status-badge.failed     { color: var(--status-failed);     background: var(--status-failed-bg); }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  /* ── Env badge mini ── */
+  .env-mini { display: inline-block; padding: 2px 7px; border-radius: 9999px; font-size: 11px; font-weight: 600;
+              letter-spacing: 0.04em; text-transform: uppercase; border: 1px solid; }
+  .env-mini.sandbox { color: var(--env-sandbox); background: var(--env-sandbox-bg); border-color: var(--env-sandbox-border); }
+  .env-mini.prod    { color: var(--env-prod);    background: var(--env-prod-bg);    border-color: var(--env-prod-border); }
+
+  .td-muted { color: var(--fg-muted); }
+  .model-pill { display: inline-block; padding: 2px 8px; background: var(--bg-sunken);
+                border: 1px solid var(--border); border-radius: var(--r-sm); font-size: 12px;
+                font-family: 'JetBrains Mono', monospace; color: var(--fg-muted); }
+
+  /* ── Row actions ── */
+  .row-actions { display: flex; gap: 6px; opacity: 0; transition: opacity 0.15s; }
+  tr:hover .row-actions { opacity: 1; }
+  .action-btn { padding: 4px 8px; border-radius: var(--r-sm); font-size: 12px; cursor: pointer;
+                background: var(--bg-sunken); border: 1px solid var(--border); color: var(--fg-muted); }
+  .action-btn:hover { color: var(--fg); border-color: var(--fg-muted); }
+  .action-btn.danger:hover { color: var(--status-failed); border-color: var(--status-failed); background: var(--status-failed-bg); }
+
+  /* ── Expanded detail ── */
+  .detail-row td { padding: 0; }
+  .detail-panel {
+    padding: 20px 20px 20px 48px; background: var(--bg-sunken); border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;
+  }
+  .detail-field { display: flex; flex-direction: column; gap: 3px; }
+  .detail-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-muted); }
+  .detail-value { font-size: 13px; }
+  .detail-value.mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--fg-muted);
+                       word-break: break-all; line-height: 1.4; }
+  .detail-actions { grid-column: 1 / -1; display: flex; gap: 8px; padding-top: 8px;
+                    border-top: 1px solid var(--border); margin-top: 4px; }
+  .btn-reprocess { padding: 7px 14px; background: var(--status-failed-bg); border: 1px solid var(--status-failed);
+                   border-radius: var(--r-md); color: var(--status-failed); font-size: 13px; font-weight: 500;
+                   cursor: pointer; }
+  .btn-reprocess:hover { background: rgba(239,68,68,0.2); }
+  .btn-detail { padding: 7px 14px; background: var(--bg-raised); border: 1px solid var(--border);
+                border-radius: var(--r-md); color: var(--fg-muted); font-size: 13px; cursor: pointer; }
+  .btn-detail:hover { color: var(--fg); }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="topbar-logo">Integrador<span>XML</span></div>
+  <div class="topbar-divider"></div>
+  <div class="tenant-selector">
+    <div class="tenant-dot"></div>
+    Empresa Exemplo Ltda
+    <span class="chevron">▾</span>
+  </div>
+  <div class="topbar-spacer"></div>
+  <div class="env-badge sandbox">
+    <div class="env-dot"></div>
+    Sandbox
+  </div>
+  <div class="theme-toggle">☀</div>
+  <div class="user-badge">
+    <div class="avatar">WS</div>
+    William Santos
+    <span class="chevron">▾</span>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-section-label">Menu</div>
+    <div class="nav-item"><span class="nav-icon">⬛</span> Dashboard</div>
+    <div class="nav-item"><span class="nav-icon">⬆</span> Upload XML</div>
+    <div class="nav-item active"><span class="nav-icon">☰</span> Logs</div>
+
+    <div class="sidebar-section-label">Administração</div>
+    <div class="nav-item"><span class="nav-icon">🏢</span> Tenants</div>
+    <div class="nav-item"><span class="nav-icon">👥</span> Usuários</div>
+
+    <div class="sidebar-section-label">Configurações</div>
+    <div class="nav-item"><span class="nav-icon">🔑</span> Credenciais</div>
+    <div class="nav-item"><span class="nav-icon">📐</span> Regras Fiscais</div>
+    <div class="nav-item"><span class="nav-icon">🏷</span> Tax Codes</div>
+    <div class="nav-item"><span class="nav-icon">🗄</span> Retenção</div>
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-user">
+        <div class="avatar">WS</div>
+        <div>
+          <div class="sidebar-user-name">William Santos</div>
+          <div class="sidebar-user-email">ws818670@gmail.com</div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="content">
+    <div class="content-header">
+      <h1 class="page-title">Logs de Integração</h1>
+      <p class="page-subtitle">Acompanhe em tempo real o status de cada integração com o Avalara</p>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-bar">
+      <div class="stat-card total">
+        <div class="stat-value">47</div>
+        <div class="stat-label">Total hoje</div>
+      </div>
+      <div class="stat-card confirmed">
+        <div class="stat-value">44</div>
+        <div class="stat-label">Confirmados</div>
+      </div>
+      <div class="stat-card pending">
+        <div class="stat-value">2</div>
+        <div class="stat-label">Em andamento</div>
+      </div>
+      <div class="stat-card failed">
+        <div class="stat-value">1</div>
+        <div class="stat-label">Falhas</div>
+      </div>
+    </div>
+
+    <!-- FILTERS -->
+    <div class="filters">
+      <select class="filter-select">
+        <option>Todos os status</option>
+        <option>confirmed</option>
+        <option>PENDING</option>
+        <option>PROCESSING</option>
+        <option>SENT</option>
+        <option>FAILED</option>
+        <option>rejected</option>
+      </select>
+      <select class="filter-select">
+        <option>Todos os modelos</option>
+        <option>NF-e 55</option>
+        <option>CT-e 57</option>
+      </select>
+      <select class="filter-select">
+        <option>Hoje</option>
+        <option>Últimos 7 dias</option>
+        <option>Últimos 30 dias</option>
+        <option>Período customizado</option>
+      </select>
+      <input class="filter-input" type="text" placeholder="Buscar por arquivo ou chave…">
+      <div class="filters-spacer"></div>
+      <button class="btn-ghost-sm">↻ Atualizar</button>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Status</th>
+            <th>Arquivo</th>
+            <th>Modelo</th>
+            <th>Ambiente</th>
+            <th>Data/Hora</th>
+            <th>Usuário</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+
+          <!-- CONFIRMED row -->
+          <tr>
+            <td><span class="status-badge confirmed"><span class="status-dot"></span>confirmed</span></td>
+            <td class="td-file">
+              <div class="file-name-cell">NFe_35260512345678000195550010000001231234567890.xml</div>
+              <div class="file-hash">3526...7890 · v2.1.0</div>
+            </td>
+            <td><span class="model-pill">NF-e 55</span></td>
+            <td><span class="env-mini sandbox">sandbox</span></td>
+            <td class="td-muted">08/06/2026 14:32</td>
+            <td class="td-muted">joao.fiscal</td>
+            <td><div class="row-actions"><button class="action-btn">Ver detalhe</button></div></td>
+          </tr>
+
+          <!-- CONFIRMED row 2 -->
+          <tr>
+            <td><span class="status-badge confirmed"><span class="status-dot"></span>confirmed</span></td>
+            <td class="td-file">
+              <div class="file-name-cell">NFe_35260512345678000195550010000001241234567891.xml</div>
+              <div class="file-hash">3526...7891 · v2.1.0</div>
+            </td>
+            <td><span class="model-pill">NF-e 55</span></td>
+            <td><span class="env-mini sandbox">sandbox</span></td>
+            <td class="td-muted">08/06/2026 14:32</td>
+            <td class="td-muted">joao.fiscal</td>
+            <td><div class="row-actions"><button class="action-btn">Ver detalhe</button></div></td>
+          </tr>
+
+          <!-- PROCESSING row (live) -->
+          <tr>
+            <td><span class="status-badge processing"><span class="status-dot"></span>PROCESSING</span></td>
+            <td class="td-file">
+              <div class="file-name-cell">CTe_35260598765432000122570010000000561111111111.xml</div>
+              <div class="file-hash">3526...1111 · v1.3.2</div>
+            </td>
+            <td><span class="model-pill">CT-e 57</span></td>
+            <td><span class="env-mini sandbox">sandbox</span></td>
+            <td class="td-muted">08/06/2026 14:38</td>
+            <td class="td-muted">joao.fiscal</td>
+            <td><div class="row-actions"><button class="action-btn">Ver detalhe</button></div></td>
+          </tr>
+
+          <!-- SENT row (live) -->
+          <tr>
+            <td><span class="status-badge sent"><span class="status-dot"></span>SENT</span></td>
+            <td class="td-file">
+              <div class="file-name-cell">NFe_35260587654321000156550010000000781234500099.xml</div>
+              <div class="file-hash">3526...0099 · v2.1.0</div>
+            </td>
+            <td><span class="model-pill">NF-e 55</span></td>
+            <td><span class="env-mini sandbox">sandbox</span></td>
+            <td class="td-muted">08/06/2026 14:37</td>
+            <td class="td-muted">maria.ops</td>
+            <td><div class="row-actions"><button class="action-btn">Ver detalhe</button></div></td>
+          </tr>
+
+          <!-- FAILED row (expanded) -->
+          <tr class="expanded">
+            <td><span class="status-badge failed"><span class="status-dot"></span>FAILED</span></td>
+            <td class="td-file">
+              <div class="file-name-cell">NFe_35260511111111000172550010000000990987654321.xml</div>
+              <div class="file-hash">3526...4321 · v2.1.0</div>
+            </td>
+            <td><span class="model-pill">NF-e 55</span></td>
+            <td><span class="env-mini sandbox">sandbox</span></td>
+            <td class="td-muted">08/06/2026 11:14</td>
+            <td class="td-muted">joao.fiscal</td>
+            <td><div class="row-actions"><button class="action-btn">Fechar</button></div></td>
+          </tr>
+          <tr class="detail-row">
+            <td colspan="7">
+              <div class="detail-panel">
+                <div class="detail-field">
+                  <div class="detail-label">Mensagem de erro</div>
+                  <div class="detail-value" style="color: var(--status-failed)">Documento já existente no Avalara com status diferente. Verifique a chave de acesso.</div>
+                </div>
+                <div class="detail-field">
+                  <div class="detail-label">Tentativas</div>
+                  <div class="detail-value">1 de 3</div>
+                </div>
+                <div class="detail-field">
+                  <div class="detail-label">Versão de regra</div>
+                  <div class="detail-value">v2.1.0</div>
+                </div>
+                <div class="detail-field">
+                  <div class="detail-label">Chave de acesso</div>
+                  <div class="detail-value mono">35260511111111000172550010000000990987654321</div>
+                </div>
+                <div class="detail-field">
+                  <div class="detail-label">ID Avalara</div>
+                  <div class="detail-value mono td-muted">—</div>
+                </div>
+                <div class="detail-field">
+                  <div class="detail-label">Timestamps</div>
+                  <div class="detail-value" style="font-size:12px; color: var(--fg-muted)">
+                    PENDING: 11:14:02<br>
+                    PROCESSING: 11:14:05<br>
+                    FAILED: 11:14:08
+                  </div>
+                </div>
+                <div class="detail-actions">
+                  <button class="btn-reprocess">↻ Reprocessar</button>
+                  <button class="btn-detail">Fechar</button>
+                </div>
+              </div>
+            </td>
+          </tr>
+
+          <!-- More confirmed rows -->
+          <tr>
+            <td><span class="status-badge confirmed"><span class="status-dot"></span>confirmed</span></td>
+            <td class="td-file">
+              <div class="file-name-cell">NFe_35260543210987000134550010000000120000000012.xml</div>
+              <div class="file-hash">3526...0012 · v2.1.0</div>
+            </td>
+            <td><span class="model-pill">NF-e 55</span></td>
+            <td><span class="env-mini sandbox">sandbox</span></td>
+            <td class="td-muted">08/06/2026 09:05</td>
+            <td class="td-muted">maria.ops</td>
+            <td><div class="row-actions"><button class="action-btn">Ver detalhe</button></div></td>
+          </tr>
+
+          <tr>
+            <td><span class="status-badge rejected"><span class="status-dot"></span>rejected</span></td>
+            <td class="td-file">
+              <div class="file-name-cell">CTe_35260565432100000145570010000000071234512345.xml</div>
+              <div class="file-hash">3526...2345 · v1.3.2</div>
+            </td>
+            <td><span class="model-pill">CT-e 57</span></td>
+            <td><span class="env-mini sandbox">sandbox</span></td>
+            <td class="td-muted">07/06/2026 17:22</td>
+            <td class="td-muted">joao.fiscal</td>
+            <td><div class="row-actions"><button class="action-btn">Ver detalhe</button><button class="action-btn danger">↻ Reprocessar</button></div></td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+</div>
+</body>
+</html>

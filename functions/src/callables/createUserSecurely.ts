@@ -3,8 +3,8 @@ import * as admin from 'firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { AuditLogger } from '../services/auditLogger';
 
-const db = admin.firestore();
-const auth = admin.auth();
+const getDb = () => admin.firestore();
+const getAuth = () => admin.auth();
 
 /**
  * Cloud Function para criar usuários de forma segura (sem fazer login automático)
@@ -54,17 +54,17 @@ export const createUserSecurely = functions.https.onCall(async (request) => {
     }
 
     // Criar usuário no Firebase Auth (NÃO faz login automático quando feito via Admin SDK)
-    const userRecord = await auth.createUser({
+    const userRecord = await getAuth().createUser({
       email,
       password,
       displayName: name,
     });
 
     // Definir custom claim 'role' no Firebase Auth (necessário para Firestore Rules)
-    await auth.setCustomUserClaims(userRecord.uid, { role });
+    await getAuth().setCustomUserClaims(userRecord.uid, { role });
 
     // Criar perfil no Firestore
-    await db.collection('users').doc(userRecord.uid).set({
+    await getDb().collection('users').doc(userRecord.uid).set({
       email,
       name,
       role,

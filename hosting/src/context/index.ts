@@ -9,4 +9,5 @@ export {
   useLogs,
   useUI,
   useExecutionDetails,
+  usePreferences,
 } from './useAppHooks';

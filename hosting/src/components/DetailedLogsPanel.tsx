@@ -210,11 +210,6 @@ export function DetailedLogsPanel({ batchResults, isProcessing = false }: Detail
                           : 'Aguardando processamento'
                         : getStatusLabel(result.status) + (result.technicalLogs?.length ? ` (${result.technicalLogs.length} log(s))` : '')}
                     </p>
-                    {viewMode === 'technical' && result.correlationId && (
-                      <p style={{ fontSize: '11px', color: '#64748b', margin: '4px 0 0 0' }}>
-                        CorrelationId: {result.correlationId}
-                      </p>
-                    )}
                   </div>
                 </div>
 

@@ -3,7 +3,7 @@ import { LogsList } from '../components/LogsList';
 import { LogDetail } from '../components/LogDetail';
 import { useLogs, useClients } from '../context';
 import { useEffect, useMemo, useState } from 'react';
-import { deleteIntegrationLogs, type IntegrationLog } from '../services/xmlService';
+import { deleteIntegrationLogs, fetchAllLogsForExport, type IntegrationLog } from '../services/xmlService';
 
 /**
  * LogsPage: Página de histórico com layout Master-Detail
@@ -25,6 +25,7 @@ export function LogsPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'success' | 'failed' | 'pending' | 'processing'>('all');
   const [selectedLogIds, setSelectedLogIds] = useState<Set<string>>(new Set());
   const [isDeletingLogs, setIsDeletingLogs] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const selectedClientName = clients.find((client) => client.id === selectedClientId)?.name;
 
   useEffect(() => {
@@ -136,47 +137,41 @@ export function LogsPage() {
     return byName?.[1] || '';
   };
 
-  const filteredLogs = useMemo(() => {
-    return (integrationLogs || []).filter((log) => {
+  const applyFilters = (logs: IntegrationLog[]) => {
+    return logs.filter((log) => {
       const createdAt = new Date(log.createdAt);
-
-      if (executionDay) {
-        if (toLocalDateStr(createdAt) !== executionDay) return false;
-      }
-
+      if (executionDay && toLocalDateStr(createdAt) !== executionDay) return false;
       if (periodStart) {
         const start = new Date(periodStart);
         if (!Number.isNaN(start.getTime()) && createdAt < start) return false;
       }
-
       if (periodEnd) {
         const end = new Date(periodEnd);
         if (!Number.isNaN(end.getTime()) && createdAt > end) return false;
       }
-
       if (noteNumber.trim()) {
         const target = noteNumber.replace(/\D/g, '');
         const value = extractNoteNumber(log);
         if (!value || !value.includes(target)) return false;
       }
-
       if (noteKey.trim()) {
         const target = noteKey.replace(/\D/g, '');
         const value = extractNoteKey(log);
         if (!value || !value.includes(target)) return false;
       }
-
-      if (statusFilter !== 'all' && log.status !== statusFilter) {
-        return false;
-      }
-
+      if (statusFilter !== 'all' && log.status !== statusFilter) return false;
       return true;
     });
-  }, [integrationLogs, executionDay, periodStart, periodEnd, noteNumber, noteKey, statusFilter]);
+  };
 
-  const exportCSV = () => {
+  const filteredLogs = useMemo(
+    () => applyFilters(integrationLogs || []),
+    [integrationLogs, executionDay, periodStart, periodEnd, noteNumber, noteKey, statusFilter] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
+  const buildCSVRows = (logs: IntegrationLog[]) => {
     const header = ['Numero', 'Serie', 'Modelo', 'Chave Acesso', 'Ticket Avalara', 'Status', 'Ambiente', 'Data Envio'];
-    const rows = filteredLogs.map((log) => {
+    const rows = logs.map((log) => {
       const numero = extractNoteNumber(log);
       const chave = log.chaveAcesso || extractNoteKey(log) || '';
       const serieFromChave = chave.length === 44 ? String(parseInt(chave.substring(22, 25), 10)) : '';
@@ -192,14 +187,26 @@ export function LogsPage() {
         .map((v) => `"${String(v).replace(/"/g, '""')}"`)
         .join(';');
     });
-    const csv = [header.join(';'), ...rows].join('\r\n');
-    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `integracao_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    return [header.join(';'), ...rows].join('\r\n');
+  };
+
+  const exportCSV = async () => {
+    if (!selectedClientId || isExporting) return;
+    setIsExporting(true);
+    try {
+      const allLogs = await fetchAllLogsForExport(selectedClientId);
+      const toExport = hasActiveFilters ? applyFilters(allLogs) : allLogs;
+      const csv = buildCSVRows(toExport);
+      const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `integracao_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const clearFilters = () => {
@@ -286,26 +293,27 @@ export function LogsPage() {
         
         <button
           onClick={exportCSV}
-          disabled={filteredLogs.length === 0}
+          disabled={!selectedClientId || isExporting}
           style={{
             padding: '10px 20px',
-            backgroundColor: filteredLogs.length === 0 ? '#9ca3af' : '#16a34a',
+            backgroundColor: !selectedClientId || isExporting ? '#9ca3af' : '#16a34a',
             color: 'white',
             border: 'none',
             borderRadius: '6px',
             fontSize: '14px',
             fontWeight: '600',
-            cursor: filteredLogs.length === 0 ? 'not-allowed' : 'pointer',
+            cursor: !selectedClientId || isExporting ? 'not-allowed' : 'pointer',
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
             transition: 'all 0.2s',
+            opacity: isExporting ? 0.7 : 1,
           }}
-          onMouseEnter={(e) => { if (filteredLogs.length > 0) e.currentTarget.style.backgroundColor = '#15803d'; }}
-          onMouseLeave={(e) => { if (filteredLogs.length > 0) e.currentTarget.style.backgroundColor = '#16a34a'; }}
-          title={`Exportar ${filteredLogs.length} registro(s) para CSV`}
+          onMouseEnter={(e) => { if (selectedClientId && !isExporting) e.currentTarget.style.backgroundColor = '#15803d'; }}
+          onMouseLeave={(e) => { if (selectedClientId && !isExporting) e.currentTarget.style.backgroundColor = '#16a34a'; }}
+          title={isExporting ? 'Exportando...' : 'Exportar todos os registros para CSV'}
         >
-          📥 Exportar CSV
+          {isExporting ? '⏳ Exportando...' : '📥 Exportar CSV'}
         </button>
 
         <button

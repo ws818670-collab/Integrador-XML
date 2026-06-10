@@ -1,6 +1,7 @@
 import {
   signInWithEmailAndPassword,
   signOut,
+  sendPasswordResetEmail,
   onAuthStateChanged,
   type User,
 } from 'firebase/auth';
@@ -17,7 +18,7 @@ import {
 } from 'firebase/firestore';
 import { auth, functions, firestore } from '../firebase-config';
 import type { UserProfile, Client } from '../types/auth';
-import { getCache, setCache } from '../utils/cache';
+import { getCache, setCache, clearCache } from '../utils/cache';
 
 export type Environment = 'sandbox' | 'production';
 
@@ -204,6 +205,22 @@ export async function loginUser(
 export async function logoutUser(): Promise<void> {
   try {
     await signOut(auth);
+  } catch (error) {
+    throw mapAuthError(error);
+  }
+}
+
+/**
+ * Envia e-mail de redefinicao de senha para o usuario autenticado
+ */
+export async function sendCurrentUserPasswordResetEmail(): Promise<void> {
+  try {
+    const user = auth.currentUser;
+    if (!user?.email) {
+      throw new Error('Email do usuário não encontrado para redefinição de senha.');
+    }
+
+    await sendPasswordResetEmail(auth, user.email);
   } catch (error) {
     throw mapAuthError(error);
   }
@@ -886,10 +903,38 @@ export async function createNewTenant(input: {
     });
 
     console.log('[authService] ✅ Tenant criado com sucesso:', result.data);
+    clearCache('clients_all');
     return result.data;
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
     console.error('[authService] ❌ Erro ao criar tenant:', errorMessage);
     throw new Error(`Falha ao criar tenant: ${errorMessage}`);
+  }
+}
+
+export async function updateTenant(input: {
+  tenantId: string;
+  name?: string;
+  cnpj?: string;
+  description?: string;
+  enabledModels?: string[];
+}): Promise<{ success: boolean; message: string }> {
+  try {
+    await ensureSignedIn();
+
+    const updateTenantCall = httpsCallable<typeof input, { success: boolean; message: string }>(
+      functions,
+      'updateTenant'
+    );
+
+    console.log('[authService] Atualizando tenant:', input.tenantId);
+    const result = await updateTenantCall(input);
+    console.log('[authService] ✅ Tenant atualizado com sucesso:', result.data);
+    clearCache('clients_all');
+    return result.data;
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error('[authService] ❌ Erro ao atualizar tenant:', errorMessage);
+    throw new Error(`Falha ao atualizar tenant: ${errorMessage}`);
   }
 }

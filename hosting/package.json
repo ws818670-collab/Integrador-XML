@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build --mode qa",
+    "build": "tsc -b && vite build --mode production",
     "build:qa": "tsc -b && vite build --mode qa",
     "build:prod": "tsc -b && vite build --mode production",
     "lint": "eslint .",

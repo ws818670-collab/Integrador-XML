@@ -308,9 +308,34 @@ export function XMLUploadPanel({
               overflow: 'hidden'
             }}
           >
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 110px 130px 90px',
+                gap: '12px',
+                padding: '10px 12px',
+                backgroundColor: '#eef2ff',
+                borderBottom: '1px solid #cbd5e1',
+                fontSize: '11px',
+                fontWeight: 700,
+                color: '#334155',
+                textTransform: 'uppercase',
+                letterSpacing: '0.04em'
+              }}
+            >
+              <span>Nome</span>
+              <span>Tamanho</span>
+              <span>Status</span>
+              <span style={{ textAlign: 'center' }}>Ação</span>
+            </div>
             {selectedFiles.map((file, index) => {
               const validation = fileValidations[index];
               const statusIcon = validation?.isValid ? '✅' : '❌';
+              const statusLabel = !validation
+                ? 'Aguardando validação'
+                : validation.isValid
+                  ? 'Pronto'
+                  : 'Inválido';
               const statusColor = validation?.isValid
                 ? { bg: '#f0fdf4', border: '#bbf7d0', text: '#166534' }
                 : { bg: '#fef2f2', border: '#fecaca', text: '#991b1b' };
@@ -319,16 +344,15 @@ export function XMLUploadPanel({
                 <div
                   key={index}
                   style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'flex-start',
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 110px 130px 90px',
                     gap: '12px',
                     padding: '12px',
                     borderBottom: index < selectedFiles.length - 1 ? '1px solid #e2e8f0' : 'none',
                     backgroundColor: validation ? (validation.isValid ? '#f0fdf4' : '#fef2f2') : '#f8fafc'
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', minWidth: 0 }}>
                     <span style={{ fontSize: '18px', marginTop: '2px', flexShrink: 0 }}>{statusIcon}</span>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '4px' }}>
@@ -350,7 +374,6 @@ export function XMLUploadPanel({
                         )}
                       </div>
                       <div style={{ display: 'flex', gap: '12px', fontSize: '12px', color: '#64748b' }}>
-                        <span>📦 {formatFileSize(file.size)}</span>
                         {isValidating && !validation && <span>🔄 Validando...</span>}
                       </div>
                       {validation?.error && (
@@ -368,6 +391,26 @@ export function XMLUploadPanel({
                       )}
                     </div>
                   </div>
+
+                  <div style={{ fontSize: '12px', color: '#64748b', display: 'flex', alignItems: 'center' }}>
+                    {formatFileSize(file.size)}
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center' }}>
+                    <span style={{
+                      fontSize: '11px',
+                      padding: '4px 8px',
+                      borderRadius: '999px',
+                      border: `1px solid ${validation ? statusColor.border : '#cbd5e1'}`,
+                      color: validation ? statusColor.text : '#475569',
+                      backgroundColor: validation ? statusColor.bg : '#f1f5f9',
+                      fontWeight: 700,
+                      whiteSpace: 'nowrap'
+                    }}>
+                      {statusLabel}
+                    </span>
+                  </div>
+
                   <button
                     onClick={() => {
                       setSelectedFiles((prev) => prev.filter((_, i) => i !== index));

@@ -1,0 +1,116 @@
+# generated: 2026-06-08
+# last_updated: 2026-06-09  # 1-2 → review; 1-3 → ready-for-dev
+# project: Integrador-XML
+# project_key: NOKEY
+# tracking_system: file-system
+# story_location: _bmad-output/implementation-artifacts
+
+# STATUS DEFINITIONS:
+# ==================
+# Epic Status:
+#   - backlog: Epic not yet started
+#   - in-progress: Epic actively being worked on
+#   - done: All stories in epic completed
+#
+# Epic Status Transitions:
+#   - backlog → in-progress: Automatically when first story is created (via create-story)
+#   - in-progress → done: Manually when all stories reach 'done' status
+#
+# Story Status:
+#   - backlog: Story only exists in epic file
+#   - ready-for-dev: Story file created in stories folder
+#   - in-progress: Developer actively working on implementation
+#   - review: Ready for code review (via Dev's code-review workflow)
+#   - done: Story completed
+#
+# Retrospective Status:
+#   - optional: Can be completed but not required
+#   - done: Retrospective has been completed
+#
+# WORKFLOW NOTES:
+# ===============
+# - Epic transitions to 'in-progress' automatically when first story is created
+# - Stories can be worked in parallel if team capacity allows
+# - Developer typically creates next story after previous one is 'done' to incorporate learnings
+# - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
+
+generated: 2026-06-08
+last_updated: 2026-06-10  # 1-5 → in-progress (review patches pendentes)
+project: Integrador-XML
+project_key: NOKEY
+tracking_system: file-system
+story_location: _bmad-output/implementation-artifacts
+
+development_status:
+
+  # ─────────────────────────────────────────────────────────────────────────
+  # Épico 1: Fundação — Autenticação, Tenants e Usuários
+  # RFs: RF-01.1–1.5, RF-02.1–2.3, RF-03.1–3.3
+  # UX-DRs: UX-DR1, UX-DR8, UX-DR9, UX-DR10, UX-DR12, UX-DR13, UX-DR14, UX-DR15
+  # ─────────────────────────────────────────────────────────────────────────
+  epic-1: in-progress
+  1-1-sistema-de-design-tokens-de-cor-e-temas-dark-light: done
+  1-2-layout-base-sidebar-e-topbar-com-navegacao-por-papel: done
+  1-3-autenticacao-e-controle-de-acesso-multi-tenant: done
+  1-4-gestao-de-tenants-pelo-admin: done
+  1-5-gestao-de-usuarios-e-grupos-de-acesso: in-progress
+  epic-1-retrospective: optional
+
+  # ─────────────────────────────────────────────────────────────────────────
+  # Épico 2: Configuração de Credenciais Avalara
+  # RFs: RF-04.1–4.5
+  # UX-DRs: UX-DR16
+  # ─────────────────────────────────────────────────────────────────────────
+  epic-2: backlog
+  2-1-backend-de-credenciais-avalara-armazenamento-seguro-e-ciclo-de-vida-do-token: backlog
+  2-2-interface-admin-de-credenciais-por-tenant-e-ambiente: backlog
+  epic-2-retrospective: optional
+
+  # ─────────────────────────────────────────────────────────────────────────
+  # Épico 3: Upload, Validação e Integração de XMLs Fiscais
+  # RFs: RF-05.1–5.6, RF-06.1, RF-08.1–8.6
+  # UX-DRs: UX-DR3, UX-DR4, UX-DR5, UX-DR6, UX-DR11
+  # ─────────────────────────────────────────────────────────────────────────
+  epic-3: backlog
+  3-1-backend-upload-validacao-e-criacao-do-log-de-integracao: backlog
+  3-2-backend-conversao-xml-json-e-envio-ao-avalara: backlog
+  3-3-backend-polling-assincrono-via-cloud-tasks-e-maquina-de-estados: backlog
+  3-4-backend-reprocessamento-manual-de-integracoes-com-falha: backlog
+  3-5-interface-de-upload-selecao-de-ambiente-e-zona-de-drag-and-drop: backlog
+  3-6-dashboard-com-contadores-de-status-e-integracoes-recentes: backlog
+  epic-3-retrospective: optional
+
+  # ─────────────────────────────────────────────────────────────────────────
+  # Épico 4: Monitoramento em Tempo Real e Auditoria
+  # RFs: RF-09.1–9.5
+  # UX-DRs: UX-DR2, UX-DR7, UX-DR20
+  # ─────────────────────────────────────────────────────────────────────────
+  epic-4: backlog
+  4-1-hook-de-integracao-em-tempo-real-useintegrationlogs-com-onsnapshot: backlog
+  4-2-interface-de-logs-tabela-filtravel-com-detalhe-e-reprocessamento: backlog
+  4-3-log-de-auditoria-de-acoes-administrativas-e-acesso-centralizado-pelo-admin: backlog
+  epic-4-retrospective: optional
+
+  # ─────────────────────────────────────────────────────────────────────────
+  # Épico 5: Configuração Fiscal — Regras de Mapeamento e Tax Codes
+  # RFs: RF-06.2–6.6, RF-07.1–7.6
+  # UX-DRs: UX-DR17, UX-DR18
+  # ─────────────────────────────────────────────────────────────────────────
+  epic-5: backlog
+  5-1-backend-tipos-e-schema-de-versionamento-de-regras-fiscais: backlog
+  5-2-backend-callable-e-servico-de-gestao-de-versoes-de-regras-fiscais: backlog
+  5-3-backend-pipeline-de-mapeamento-configuravel-e-tax-code-overrides-por-tenant: backlog
+  5-4-interface-gestao-de-versoes-de-regras-fiscais: backlog
+  5-5-interface-tax-code-overrides-com-importacao-em-lote-via-excel: backlog
+  epic-5-retrospective: optional
+
+  # ─────────────────────────────────────────────────────────────────────────
+  # Épico 6: Retenção e Ciclo de Vida de Dados
+  # RFs: RF-10.1–10.3
+  # UX-DRs: UX-DR19
+  # ─────────────────────────────────────────────────────────────────────────
+  epic-6: backlog
+  6-1-backend-servico-de-retencao-e-campo-expiresat-em-documentos-de-log: backlog
+  6-2-backend-callables-de-politica-de-retencao-e-limpeza-manual: backlog
+  6-3-interface-de-configuracoes-de-retencao-de-dados: backlog
+  epic-6-retrospective: optional

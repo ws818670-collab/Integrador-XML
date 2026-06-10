@@ -1,7 +1,8 @@
 import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { AuditLogger } from '../services/auditLogger';
 
-const db = admin.firestore();
+const getDb = () => admin.firestore();
 
 /**
  * Cloud Function para vincular usuário aos clientes/tenants
@@ -49,7 +50,7 @@ export const linkUserToClients = functions.https.onCall(async (request) => {
     }
 
     // Verificar se o usuário existe
-    const userRef = db.collection('users').doc(userId);
+    const userRef = getDb().collection('users').doc(userId);
     const userDoc = await userRef.get();
 
     if (!userDoc.exists) {
@@ -64,8 +65,8 @@ export const linkUserToClients = functions.https.onCall(async (request) => {
     // Verificar se todos os IDs existem em clients (legado) OU tenants (novo)
     for (const clientId of uniqueClientIds) {
       const [clientDoc, tenantDoc] = await Promise.all([
-        db.collection('clients').doc(clientId).get(),
-        db.collection('tenants').doc(clientId).get(),
+        getDb().collection('clients').doc(clientId).get(),
+        getDb().collection('tenants').doc(clientId).get(),
       ]);
 
       if (!clientDoc.exists && !tenantDoc.exists) {
@@ -76,12 +77,21 @@ export const linkUserToClients = functions.https.onCall(async (request) => {
       }
     }
 
+    const previousClientIds: string[] = userDoc.data()?.clientIds ?? [];
+
     // Atualizar usuário com os novos clientIds
     await userRef.update({
       clientIds: uniqueClientIds,
       allowedClientIds: uniqueClientIds,
       updatedAt: admin.firestore.Timestamp.now(),
     });
+
+    await AuditLogger.log(
+      'update-user-access',
+      request.auth.uid,
+      { before: { clientIds: previousClientIds }, after: { clientIds: uniqueClientIds }, targetUserId: userId },
+      request
+    );
 
     // Log de sucesso
     console.log(`[linkUserToClients] Usuário ${userId} vinculado a ${uniqueClientIds.length} cliente(s)`);

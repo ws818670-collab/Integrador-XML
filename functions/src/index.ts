@@ -83,6 +83,9 @@ export { checkIntegrationStatusManual } from './callables/checkIntegrationStatus
 // Importacao de parametrizacao de codigos por cliente/ambiente via Excel
 export { uploadTenantTaxCodeMappingsExcel } from './callables/uploadTenantTaxCodeMappingsExcel';
 
+// Atualização de dados básicos de um tenant (admin-only)
+export { updateTenant } from './callables/updateTenant';
+
 // Gerenciar políticas de retenção e cleanup de dados
 export { manageRetention } from './callables/manageRetention';
 

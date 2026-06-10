@@ -2,6 +2,7 @@ import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
 import { SecretManagerService } from '../services/secretManager';
 import { AuditLogger } from '../services/auditLogger';
+import { requireTenantAccess } from '../services/tenantAccess';
 
 const db = admin.firestore();
 const secretManager = new SecretManagerService();
@@ -51,6 +52,9 @@ export const saveCredentialsSecurely = functions.https.onCall(async (request) =>
         'Environment deve ser "sandbox" ou "production"'
       );
     }
+
+    // Verificar acesso ao tenant antes de qualquer operação de dados
+    await requireTenantAccess(tenantId, request.auth);
 
     console.log(`💾 Salvando credenciais Avalara para tenant ${tenantId} (${environment})`);
 

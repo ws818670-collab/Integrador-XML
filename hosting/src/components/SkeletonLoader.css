@@ -10,7 +10,7 @@
 .skeleton-title {
   width: 40%;
   height: 32px;
-  background: var(--surface-2);
+  background: var(--color-background-sunken);
   border-radius: var(--radius-md);
   margin-bottom: var(--spacing-md);
   animation: pulse 1.5s ease-in-out infinite;
@@ -19,7 +19,7 @@
 .skeleton-subtitle {
   width: 60%;
   height: 20px;
-  background: var(--surface-2);
+  background: var(--color-background-sunken);
   border-radius: var(--radius-sm);
   animation: pulse 1.5s ease-in-out infinite;
   animation-delay: 0.1s;
@@ -33,14 +33,14 @@
 
 .skeleton-card {
   padding: var(--spacing-xl);
-  background: var(--surface-1);
+  background: var(--color-background-raised);
   border-radius: var(--radius-lg);
-  border: 1px solid var(--stroke);
+  border: 1px solid var(--color-border);
 }
 
 .skeleton-line {
   height: 16px;
-  background: var(--surface-2);
+  background: var(--color-background-sunken);
   border-radius: var(--radius-sm);
   margin-bottom: var(--spacing-md);
   animation: pulse 1.5s ease-in-out infinite;
@@ -79,15 +79,15 @@
   align-items: center;
   gap: var(--spacing-md);
   padding: var(--spacing-md);
-  background: var(--surface-1);
+  background: var(--color-background-raised);
   border-radius: var(--radius-md);
-  border: 1px solid var(--stroke);
+  border: 1px solid var(--color-border);
 }
 
 .skeleton-circle {
   width: 40px;
   height: 40px;
-  background: var(--surface-2);
+  background: var(--color-background-sunken);
   border-radius: 50%;
   flex-shrink: 0;
   animation: pulse 1.5s ease-in-out infinite;
@@ -111,7 +111,7 @@
 
 .skeleton-input {
   height: 40px;
-  background: var(--surface-2);
+  background: var(--color-background-sunken);
   border-radius: var(--radius-md);
   animation: pulse 1.5s ease-in-out infinite;
 }

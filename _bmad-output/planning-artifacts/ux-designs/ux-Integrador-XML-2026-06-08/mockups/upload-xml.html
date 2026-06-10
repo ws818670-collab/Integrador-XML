@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Upload XML — Integrador-XML</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:            #0F172A;
+    --bg-raised:     #1E293B;
+    --bg-sunken:     #0B1120;
+    --fg:            #F1F5F9;
+    --fg-muted:      #94A3B8;
+    --border:        #334155;
+    --primary:       #3B82F6;
+    --primary-hover: #2563EB;
+    --primary-sub:   #1E3A5F;
+    --status-confirmed: #10B981;
+    --status-confirmed-bg: #061A10;
+    --status-failed: #EF4444;
+    --status-failed-bg: #1F0707;
+    --env-sandbox:   #10B981;
+    --env-sandbox-bg: #061A10;
+    --env-sandbox-border: #065F46;
+    --env-prod:      #EF4444;
+    --env-prod-bg:   #1F0707;
+    --env-prod-border: #7F1D1D;
+    --sidebar-w:     240px;
+    --topbar-h:      56px;
+    --r-sm: 4px; --r-md: 6px; --r-lg: 8px; --r-xl: 12px;
+  }
+
+  body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+         background: var(--bg); color: var(--fg); font-size: 14px; line-height: 1.5;
+         display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+  /* ── Topbar ── */
+  .topbar {
+    height: var(--topbar-h); background: var(--bg); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 20px; gap: 12px;
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  }
+  .topbar-logo { font-weight: 700; font-size: 13px; letter-spacing: 0.06em;
+                 color: var(--fg); text-transform: uppercase; white-space: nowrap; }
+  .topbar-logo span { color: var(--primary); }
+  .topbar-divider { width: 1px; height: 24px; background: var(--border); }
+  .tenant-selector {
+    display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+    background: var(--bg-raised); border: 1px solid var(--border); border-radius: var(--r-md);
+    cursor: pointer; font-size: 13px; color: var(--fg); white-space: nowrap;
+  }
+  .tenant-selector:hover { border-color: var(--primary); }
+  .tenant-dot { width: 8px; height: 8px; background: var(--primary); border-radius: 50%; }
+  .chevron { color: var(--fg-muted); font-size: 11px; }
+  .topbar-spacer { flex: 1; }
+  .env-badge {
+    display: flex; align-items: center; gap: 5px; padding: 4px 10px;
+    border-radius: 9999px; font-size: 11px; font-weight: 600; letter-spacing: 0.05em;
+    text-transform: uppercase; border-width: 1px; border-style: solid; cursor: pointer;
+  }
+  .env-badge.sandbox { color: var(--env-sandbox); background: var(--env-sandbox-bg); border-color: var(--env-sandbox-border); }
+  .env-badge.prod    { color: var(--env-prod);    background: var(--env-prod-bg);    border-color: var(--env-prod-border);    }
+  .env-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .theme-toggle {
+    width: 32px; height: 32px; border-radius: var(--r-md); background: var(--bg-raised);
+    border: 1px solid var(--border); cursor: pointer; display: flex; align-items: center;
+    justify-content: center; color: var(--fg-muted); font-size: 15px;
+  }
+  .user-badge {
+    display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px;
+    background: var(--bg-raised); border: 1px solid var(--border); border-radius: var(--r-md);
+    cursor: pointer; font-size: 13px;
+  }
+  .avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--primary);
+            display: flex; align-items: center; justify-content: center; font-weight: 600;
+            font-size: 11px; color: white; }
+
+  /* ── Layout ── */
+  .layout { display: flex; margin-top: var(--topbar-h); height: calc(100vh - var(--topbar-h)); }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: var(--sidebar-w); background: var(--bg-raised); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 16px 12px; flex-shrink: 0; overflow-y: auto;
+  }
+  .sidebar-section-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--fg-muted); padding: 0 8px; margin: 12px 0 4px;
+  }
+  .sidebar-section-label:first-child { margin-top: 0; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: var(--r-md);
+    cursor: pointer; font-size: 14px; color: var(--fg-muted); font-weight: 400;
+    transition: background 0.15s;
+  }
+  .nav-item:hover { background: var(--bg-sunken); color: var(--fg); }
+  .nav-item.active { background: var(--primary-sub); color: var(--primary); font-weight: 500; }
+  .nav-icon { width: 18px; text-align: center; font-size: 15px; flex-shrink: 0; }
+  .sidebar-bottom { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); }
+  .sidebar-user { display: flex; align-items: center; gap: 8px; padding: 8px;
+                  border-radius: var(--r-md); cursor: pointer; }
+  .sidebar-user:hover { background: var(--bg-sunken); }
+  .sidebar-user-name { font-size: 13px; font-weight: 500; }
+  .sidebar-user-email { font-size: 11px; color: var(--fg-muted); }
+
+  /* ── Content ── */
+  .content { flex: 1; overflow-y: auto; padding: 32px 32px; }
+  .page-header { margin-bottom: 28px; }
+  .page-title { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 4px; }
+  .page-subtitle { color: var(--fg-muted); font-size: 14px; }
+
+  /* ── Env Selector ── */
+  .env-selector { display: flex; gap: 12px; margin-bottom: 28px; }
+  .env-card {
+    flex: 1; max-width: 280px; padding: 16px; border-radius: var(--r-lg); cursor: pointer;
+    border: 2px solid var(--border); background: var(--bg-raised); transition: border-color 0.15s;
+    position: relative;
+  }
+  .env-card.selected-sandbox { border-color: var(--env-sandbox); background: var(--env-sandbox-bg); }
+  .env-card.selected-prod    { border-color: var(--env-prod);    background: var(--env-prod-bg); }
+  .env-card:hover:not(.selected-sandbox):not(.selected-prod) { border-color: var(--fg-muted); }
+  .env-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .env-card-title { font-weight: 600; font-size: 14px; }
+  .env-card-badge { font-size: 10px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+  .env-card-badge.sandbox { color: var(--env-sandbox); }
+  .env-card-badge.prod    { color: var(--env-prod); }
+  .env-card-desc { font-size: 12px; color: var(--fg-muted); }
+  .env-check { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border);
+               display: flex; align-items: center; justify-content: center; font-size: 10px; }
+  .env-check.checked-sandbox { background: var(--env-sandbox); border-color: var(--env-sandbox); color: white; }
+  .env-card.selected-prod .env-warning {
+    margin-top: 10px; font-size: 12px; color: var(--env-prod);
+    padding: 6px 10px; background: rgba(239,68,68,0.1); border-radius: var(--r-sm);
+  }
+
+  /* ── Upload Zone ── */
+  .upload-section { margin-bottom: 24px; }
+  .upload-zone {
+    background: var(--bg-sunken); border: 2px dashed var(--border); border-radius: var(--r-xl);
+    padding: 48px 24px; text-align: center; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--primary); background: var(--primary-sub);
+  }
+  .upload-icon { font-size: 36px; margin-bottom: 12px; }
+  .upload-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  .upload-subtitle { font-size: 13px; color: var(--fg-muted); }
+  .upload-subtitle span { color: var(--primary); text-decoration: underline; cursor: pointer; }
+
+  /* ── File Queue ── */
+  .file-queue { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+  .file-item {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+    background: var(--bg-raised); border: 1px solid var(--border); border-radius: var(--r-lg);
+  }
+  .file-item.invalid { border-color: var(--status-failed); background: var(--status-failed-bg); }
+  .file-icon { font-size: 20px; flex-shrink: 0; }
+  .file-info { flex: 1; min-width: 0; }
+  .file-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-meta { font-size: 12px; color: var(--fg-muted); margin-top: 2px; }
+  .file-status { flex-shrink: 0; }
+  .file-valid-badge { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; color: var(--status-confirmed); }
+  .file-invalid-badge { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; color: var(--status-failed); }
+  .file-remove { background: none; border: none; color: var(--fg-muted); cursor: pointer;
+                 font-size: 16px; padding: 4px; border-radius: var(--r-sm); flex-shrink: 0; }
+  .file-remove:hover { color: var(--status-failed); background: var(--status-failed-bg); }
+
+  /* ── Actions ── */
+  .upload-actions { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+  .upload-summary { flex: 1; font-size: 13px; color: var(--fg-muted); }
+  .upload-summary strong { color: var(--fg); }
+  .btn-primary {
+    display: flex; align-items: center; gap: 6px; padding: 9px 18px;
+    background: var(--primary); color: white; border: none; border-radius: var(--r-md);
+    font-size: 14px; font-weight: 500; cursor: pointer; transition: background 0.15s;
+  }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-ghost {
+    padding: 9px 14px; background: transparent; color: var(--fg-muted); border: none;
+    border-radius: var(--r-md); font-size: 14px; cursor: pointer;
+  }
+  .btn-ghost:hover { background: var(--bg-raised); color: var(--fg); }
+
+  /* ── Info box ── */
+  .info-box {
+    display: flex; gap: 10px; padding: 12px 14px; background: var(--bg-raised);
+    border: 1px solid var(--border); border-radius: var(--r-lg); margin-top: 20px;
+  }
+  .info-icon { font-size: 16px; flex-shrink: 0; }
+  .info-text { font-size: 12px; color: var(--fg-muted); line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="topbar-logo">Integrador<span>XML</span></div>
+  <div class="topbar-divider"></div>
+  <div class="tenant-selector">
+    <div class="tenant-dot"></div>
+    Empresa Exemplo Ltda
+    <span class="chevron">▾</span>
+  </div>
+  <div class="topbar-spacer"></div>
+  <div class="env-badge sandbox">
+    <div class="env-dot"></div>
+    Sandbox
+  </div>
+  <div class="theme-toggle">☀</div>
+  <div class="user-badge">
+    <div class="avatar">WS</div>
+    William Santos
+    <span class="chevron">▾</span>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-section-label">Menu</div>
+    <div class="nav-item">
+      <span class="nav-icon">⬛</span> Dashboard
+    </div>
+    <div class="nav-item active">
+      <span class="nav-icon">⬆</span> Upload XML
+    </div>
+    <div class="nav-item">
+      <span class="nav-icon">☰</span> Logs
+    </div>
+
+    <div class="sidebar-section-label">Administração</div>
+    <div class="nav-item">
+      <span class="nav-icon">🏢</span> Tenants
+    </div>
+    <div class="nav-item">
+      <span class="nav-icon">👥</span> Usuários
+    </div>
+
+    <div class="sidebar-section-label">Configurações</div>
+    <div class="nav-item">
+      <span class="nav-icon">🔑</span> Credenciais
+    </div>
+    <div class="nav-item">
+      <span class="nav-icon">📐</span> Regras Fiscais
+    </div>
+    <div class="nav-item">
+      <span class="nav-icon">🏷</span> Tax Codes
+    </div>
+    <div class="nav-item">
+      <span class="nav-icon">🗄</span> Retenção
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-user">
+        <div class="avatar">WS</div>
+        <div>
+          <div class="sidebar-user-name">William Santos</div>
+          <div class="sidebar-user-email">ws818670@gmail.com</div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="content">
+    <div class="page-header">
+      <h1 class="page-title">Upload XML</h1>
+      <p class="page-subtitle">Selecione o ambiente e envie seus arquivos fiscais para integração</p>
+    </div>
+
+    <!-- ENV SELECTOR -->
+    <div class="env-selector">
+      <div class="env-card selected-sandbox">
+        <div class="env-card-header">
+          <div>
+            <div class="env-card-badge sandbox">● Sandbox</div>
+            <div class="env-card-title" style="margin-top:4px">Ambiente de Testes</div>
+          </div>
+          <div class="env-check checked-sandbox">✓</div>
+        </div>
+        <div class="env-card-desc">Integrações não têm efeito fiscal real. Ideal para validar o processo.</div>
+      </div>
+
+      <div class="env-card">
+        <div class="env-card-header">
+          <div>
+            <div class="env-card-badge prod">● Produção</div>
+            <div class="env-card-title" style="margin-top:4px">Ambiente de Produção</div>
+          </div>
+          <div class="env-check"></div>
+        </div>
+        <div class="env-card-desc">Integrações com efeito fiscal real. Requer confirmação antes de enviar.</div>
+      </div>
+    </div>
+
+    <!-- UPLOAD ZONE -->
+    <div class="upload-section">
+      <div class="upload-zone">
+        <div class="upload-icon">📂</div>
+        <div class="upload-title">Arraste os arquivos XML aqui</div>
+        <div class="upload-subtitle">ou <span>clique para selecionar</span> — NFe (modelo 55) e CTe (modelo 57)</div>
+        <div style="margin-top:8px; font-size:12px; color: var(--fg-muted)">Tamanho máximo: 10MB por arquivo</div>
+      </div>
+
+      <!-- FILE QUEUE -->
+      <div class="file-queue">
+        <div class="file-item">
+          <span class="file-icon">📄</span>
+          <div class="file-info">
+            <div class="file-name">NFe_35260512345678000195550010000001231234567890.xml</div>
+            <div class="file-meta">NF-e modelo 55 · 2,4 MB</div>
+          </div>
+          <div class="file-status">
+            <div class="file-valid-badge">✓ Válido</div>
+          </div>
+          <button class="file-remove">✕</button>
+        </div>
+
+        <div class="file-item">
+          <span class="file-icon">📄</span>
+          <div class="file-info">
+            <div class="file-name">NFe_35260512345678000195550010000001241234567891.xml</div>
+            <div class="file-meta">NF-e modelo 55 · 1,8 MB</div>
+          </div>
+          <div class="file-status">
+            <div class="file-valid-badge">✓ Válido</div>
+          </div>
+          <button class="file-remove">✕</button>
+        </div>
+
+        <div class="file-item invalid">
+          <span class="file-icon">📄</span>
+          <div class="file-info">
+            <div class="file-name">CTe_lote_junho_completo.xml</div>
+            <div class="file-meta" style="color: var(--status-failed)">Excede 10MB — arquivo será ignorado</div>
+          </div>
+          <div class="file-status">
+            <div class="file-invalid-badge">✕ Inválido</div>
+          </div>
+          <button class="file-remove">✕</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="upload-actions">
+      <div class="upload-summary">
+        <strong>2 arquivos</strong> prontos para envio &nbsp;·&nbsp; <span style="color:var(--status-failed)">1 rejeitado</span>
+      </div>
+      <button class="btn-ghost">Limpar tudo</button>
+      <button class="btn-primary">⬆&nbsp; Processar 2 arquivos</button>
+    </div>
+
+    <!-- INFO BOX -->
+    <div class="info-box">
+      <span class="info-icon">ℹ</span>
+      <div class="info-text">
+        Após o envio, você será redirecionado para <strong>Logs</strong> onde poderá acompanhar o status de cada integração em tempo real.
+        Documentos duplicados (mesmo XML já enviado anteriormente) serão identificados automaticamente e não serão reprocessados.
+      </div>
+    </div>
+  </main>
+
+</div>
+</body>
+</html>

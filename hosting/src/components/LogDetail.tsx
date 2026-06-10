@@ -1,5 +1,6 @@
 import { useLogs } from '../context';
 import { useEffect, useState } from 'react';
+import { getStorageFileContent } from '../services/xmlService';
 
 type DetailTab = 'info' | 'json' | 'logs' | 'arquivos';
 
@@ -12,6 +13,12 @@ export function LogDetail() {
   const [activeTab, setActiveTab] = useState<DetailTab>('info');
   const [copyJsonStatus, setCopyJsonStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [downloadJsonStatus, setDownloadJsonStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [jsonFromStorage, setJsonFromStorage] = useState<string | null>(null);
+  const [responseContent, setResponseContent] = useState<string | null>(null);
+  const [loadingJsonFromStorage, setLoadingJsonFromStorage] = useState(false);
+  const [loadingResponse, setLoadingResponse] = useState(false);
+  const [jsonStorageError, setJsonStorageError] = useState<string | null>(null);
+  const [responseError, setResponseError] = useState<string | null>(null);
 
   const selectedLog = integrationLogs?.find(log => log.id === selectedLogId);
 
@@ -46,18 +53,77 @@ export function LogDetail() {
     setDownloadJsonStatus('idle');
   }, [selectedLogId, activeTab]);
 
-  const handleCopyJson = async () => {
-    if (!selectedLog?.jsonData) return;
+  useEffect(() => {
+    const loadStoragePayloads = async () => {
+      setJsonFromStorage(null);
+      setResponseContent(null);
+      setJsonStorageError(null);
+      setResponseError(null);
 
-    const jsonText = JSON.stringify(selectedLog.jsonData, null, 2);
+      if (!selectedLog) return;
+
+      if (!selectedLog.jsonData && selectedLog.jsonFileName) {
+        setLoadingJsonFromStorage(true);
+        try {
+          const content = await getStorageFileContent(selectedLog.jsonFileName);
+          setJsonFromStorage(content);
+        } catch (error) {
+          console.error('[LogDetail] Erro ao carregar JSON do Storage:', error);
+          setJsonStorageError('Nao foi possivel carregar o JSON processado do Storage.');
+        } finally {
+          setLoadingJsonFromStorage(false);
+        }
+      }
+
+      if (selectedLog.responseFileName) {
+        setLoadingResponse(true);
+        try {
+          const response = await getStorageFileContent(selectedLog.responseFileName);
+          setResponseContent(response);
+        } catch (error) {
+          console.error('[LogDetail] Erro ao carregar resposta da API:', error);
+          setResponseError('Nao foi possivel carregar a resposta da API do Storage.');
+        } finally {
+          setLoadingResponse(false);
+        }
+      }
+    };
+
+    loadStoragePayloads();
+  }, [selectedLog?.id, selectedLog?.jsonFileName, selectedLog?.responseFileName]);
+
+  const prettyJsonText = (value: unknown) => {
+    if (value === null || value === undefined) {
+      return 'Sem conteudo';
+    }
+
+    if (typeof value === 'string') {
+      try {
+        return JSON.stringify(JSON.parse(value), null, 2);
+      } catch {
+        return value;
+      }
+    }
+
+    return JSON.stringify(value, null, 2);
+  };
+
+  const resolvedJsonForView = selectedLog?.jsonData
+    ? prettyJsonText(selectedLog.jsonData)
+    : jsonFromStorage
+      ? prettyJsonText(jsonFromStorage)
+      : null;
+
+  const handleCopyJson = async () => {
+    if (!resolvedJsonForView) return;
 
     try {
       if (navigator?.clipboard?.writeText) {
-        await navigator.clipboard.writeText(jsonText);
+        await navigator.clipboard.writeText(resolvedJsonForView);
       } else {
         // Fallback para contextos sem Clipboard API
         const textArea = document.createElement('textarea');
-        textArea.value = jsonText;
+        textArea.value = resolvedJsonForView;
         textArea.style.position = 'fixed';
         textArea.style.opacity = '0';
         document.body.appendChild(textArea);
@@ -81,11 +147,10 @@ export function LogDetail() {
   };
 
   const handleDownloadJson = () => {
-    if (!selectedLog?.jsonData) return;
+    if (!selectedLog || !resolvedJsonForView) return;
 
     try {
-      const jsonText = JSON.stringify(selectedLog.jsonData, null, 2);
-      const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
+      const blob = new Blob([resolvedJsonForView], { type: 'application/json;charset=utf-8' });
       const url = URL.createObjectURL(blob);
 
       const fileName = selectedLog.jsonFileName
@@ -190,9 +255,9 @@ export function LogDetail() {
                 border: 'none',
                 borderRadius: '4px',
                 cursor: 'pointer',
-                backgroundColor: activeTab === tab.id ? '#4169e1' : 'transparent',
+                backgroundColor: activeTab === tab.id ? '#3f48cc' : 'transparent',
                 color: activeTab === tab.id ? 'white' : '#64748b',
-                borderBottom: activeTab === tab.id ? '2px solid #4169e1' : '2px solid transparent',
+                borderBottom: activeTab === tab.id ? '2px solid #3f48cc' : '2px solid transparent',
                 transition: 'all 0.2s',
               }}
             >
@@ -210,31 +275,6 @@ export function LogDetail() {
       }}>
         {activeTab === 'info' && (
           <>
-            {/* Correlation ID */}
-            {selectedLog.correlationId && (
-              <div style={{
-                backgroundColor: 'white',
-                padding: '16px',
-                borderRadius: '8px',
-                marginBottom: '16px',
-              }}>
-                <h4 style={{ margin: '0 0 8px 0', fontSize: '13px', fontWeight: '600', color: '#0f172a' }}>
-                  ID de Correlação
-                </h4>
-                <code style={{
-                  padding: '8px',
-                  backgroundColor: '#f3f4f6',
-                  borderRadius: '4px',
-                  display: 'block',
-                  fontSize: '12px',
-                  wordBreak: 'break-all',
-                  fontFamily: 'monospace',
-                }}>
-                  {selectedLog.correlationId}
-                </code>
-              </div>
-            )}
-
             {/* Error Message */}
             {selectedLog.error && (
               <div style={{
@@ -294,16 +334,16 @@ export function LogDetail() {
                 <button
                   type="button"
                   onClick={handleDownloadJson}
-                  disabled={!selectedLog.jsonData}
+                  disabled={!resolvedJsonForView}
                   style={{
                     border: '1px solid #dbe3f0',
-                    backgroundColor: selectedLog.jsonData ? '#f8fbff' : '#f3f4f6',
-                    color: selectedLog.jsonData ? '#1d4ed8' : '#9ca3af',
+                    backgroundColor: resolvedJsonForView ? '#f8fbff' : '#f3f4f6',
+                    color: resolvedJsonForView ? '#1d4ed8' : '#9ca3af',
                     borderRadius: '6px',
                     padding: '6px 10px',
                     fontSize: '12px',
                     fontWeight: 600,
-                    cursor: selectedLog.jsonData ? 'pointer' : 'not-allowed',
+                    cursor: resolvedJsonForView ? 'pointer' : 'not-allowed',
                   }}
                 >
                   ⬇️ Download JSON
@@ -312,16 +352,16 @@ export function LogDetail() {
                 <button
                   type="button"
                   onClick={handleCopyJson}
-                  disabled={!selectedLog.jsonData}
+                  disabled={!resolvedJsonForView}
                   style={{
                     border: '1px solid #dbe3f0',
-                    backgroundColor: selectedLog.jsonData ? '#f8fbff' : '#f3f4f6',
-                    color: selectedLog.jsonData ? '#1d4ed8' : '#9ca3af',
+                    backgroundColor: resolvedJsonForView ? '#f8fbff' : '#f3f4f6',
+                    color: resolvedJsonForView ? '#1d4ed8' : '#9ca3af',
                     borderRadius: '6px',
                     padding: '6px 10px',
                     fontSize: '12px',
                     fontWeight: 600,
-                    cursor: selectedLog.jsonData ? 'pointer' : 'not-allowed',
+                    cursor: resolvedJsonForView ? 'pointer' : 'not-allowed',
                   }}
                 >
                   📋 Copiar JSON
@@ -329,15 +369,19 @@ export function LogDetail() {
               </div>
             </div>
 
-            {selectedLog.jsonData ? (
+            {loadingJsonFromStorage ? (
+              <div style={{ color: '#64748b', fontSize: '12px', padding: '12px 0' }}>
+                ⏳ Carregando JSON processado...
+              </div>
+            ) : resolvedJsonForView ? (
               <pre style={{
                 margin: 0,
                 padding: '12px',
-                backgroundColor: '#f9fafb',
+                backgroundColor: '#0f172a',
                 borderRadius: '4px',
                 fontSize: '11px',
                 overflow: 'auto',
-                color: '#374151',
+                color: '#e2e8f0',
                 fontFamily: '"Courier New", monospace',
                 lineHeight: '1.5',
                 maxHeight: '100%',
@@ -345,13 +389,75 @@ export function LogDetail() {
                 wordBreak: 'break-word',
                 whiteSpace: 'pre-wrap',
               }}>
-                {JSON.stringify(selectedLog.jsonData, null, 2)}
+                {resolvedJsonForView}
               </pre>
             ) : (
               <div style={{ color: '#999', fontSize: '12px', padding: '20px', textAlign: 'center', backgroundColor: '#f9fafb', borderRadius: '4px' }}>
                 ❌ Nenhum JSON processado para este log
               </div>
             )}
+
+            {jsonStorageError && (
+              <div style={{
+                marginTop: '10px',
+                padding: '10px',
+                borderRadius: '6px',
+                border: '1px solid #fecaca',
+                backgroundColor: '#fef2f2',
+                color: '#991b1b',
+                fontSize: '12px'
+              }}>
+                ⚠️ {jsonStorageError}
+              </div>
+            )}
+
+            <div style={{ marginTop: '14px' }}>
+              <h4 style={{ margin: '0 0 10px 0', fontSize: '13px', fontWeight: '600', color: '#0f172a' }}>
+                Resposta da API
+              </h4>
+
+              {loadingResponse ? (
+                <div style={{ color: '#64748b', fontSize: '12px', padding: '8px 0' }}>
+                  ⏳ Carregando resposta da API...
+                </div>
+              ) : responseContent ? (
+                <pre style={{
+                  margin: 0,
+                  padding: '12px',
+                  backgroundColor: '#111827',
+                  borderRadius: '4px',
+                  fontSize: '11px',
+                  overflow: 'auto',
+                  color: '#f1f5f9',
+                  fontFamily: '"Courier New", monospace',
+                  lineHeight: '1.5',
+                  maxHeight: '280px',
+                  border: '1px solid #1f2937',
+                  wordBreak: 'break-word',
+                  whiteSpace: 'pre-wrap',
+                }}>
+                  {prettyJsonText(responseContent)}
+                </pre>
+              ) : (
+                <div style={{ color: '#64748b', fontSize: '12px', padding: '10px 0' }}>
+                  {selectedLog.responseFileName ? 'Resposta nao encontrada no Storage.' : 'Nenhuma resposta de API registrada para este log.'}
+                </div>
+              )}
+
+              {responseError && (
+                <div style={{
+                  marginTop: '10px',
+                  padding: '10px',
+                  borderRadius: '6px',
+                  border: '1px solid #fecaca',
+                  backgroundColor: '#fef2f2',
+                  color: '#991b1b',
+                  fontSize: '12px'
+                }}>
+                  ⚠️ {responseError}
+                </div>
+              )}
+            </div>
           </div>
         )}
 

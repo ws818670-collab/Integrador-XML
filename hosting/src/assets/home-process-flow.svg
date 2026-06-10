@@ -1,0 +1,72 @@
+<svg width="1200" height="420" viewBox="0 0 1200 420" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="surface" x1="0" y1="0" x2="1200" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F7FAFF"/>
+      <stop offset="1" stop-color="#EAF1FF"/>
+    </linearGradient>
+    <linearGradient id="cardA" x1="90" y1="96" x2="350" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#F3F7FF"/>
+    </linearGradient>
+    <linearGradient id="cardB" x1="470" y1="96" x2="730" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#EEF4FF"/>
+    </linearGradient>
+    <linearGradient id="cardC" x1="850" y1="96" x2="1110" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4755D7"/>
+      <stop offset="1" stop-color="#2F39A5"/>
+    </linearGradient>
+    <linearGradient id="arrow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8CA1FF"/>
+      <stop offset="1" stop-color="#5668E0"/>
+    </linearGradient>
+    <filter id="shadow" x="52" y="58" width="1096" height="304" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feFlood flood-opacity="0" result="BackgroundImageFix"/>
+      <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+      <feOffset dy="8"/>
+      <feGaussianBlur stdDeviation="10"/>
+      <feComposite in2="hardAlpha" operator="out"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.13 0 0 0 0 0.19 0 0 0 0 0.43 0 0 0 0.16 0"/>
+      <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_1_1"/>
+      <feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_1_1" result="shape"/>
+    </filter>
+  </defs>
+
+  <rect x="20" y="24" width="1160" height="372" rx="24" fill="url(#surface)"/>
+
+  <g filter="url(#shadow)">
+    <rect x="72" y="78" width="300" height="256" rx="18" fill="url(#cardA)" stroke="#D6E1FF"/>
+    <rect x="450" y="78" width="300" height="256" rx="18" fill="url(#cardB)" stroke="#D1DEFF"/>
+    <rect x="828" y="78" width="300" height="256" rx="18" fill="url(#cardC)"/>
+  </g>
+
+  <text x="102" y="124" fill="#1F2A56" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700">Recepcao de XML</text>
+  <text x="480" y="124" fill="#1F2A56" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700">Conversao de dados</text>
+  <text x="858" y="124" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700">Entrega na Solucao fiscal</text>
+
+  <rect x="104" y="150" width="236" height="14" rx="7" fill="#C9D8FF"/>
+  <rect x="104" y="172" width="210" height="10" rx="5" fill="#DFE9FF"/>
+  <rect x="104" y="188" width="192" height="10" rx="5" fill="#DFE9FF"/>
+  <rect x="104" y="212" width="236" height="92" rx="12" fill="#EDF3FF"/>
+  <path d="M126 276L158 244L188 254L218 224L250 236L284 206" stroke="#5568DE" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <rect x="482" y="150" width="236" height="14" rx="7" fill="#C5D5FF"/>
+  <rect x="482" y="172" width="214" height="10" rx="5" fill="#DFE9FF"/>
+  <rect x="482" y="188" width="180" height="10" rx="5" fill="#DFE9FF"/>
+  <rect x="482" y="212" width="236" height="92" rx="12" fill="#EEF4FF"/>
+  <rect x="504" y="232" width="96" height="14" rx="7" fill="#C9D8FF"/>
+  <rect x="504" y="254" width="152" height="14" rx="7" fill="#B9CBFF"/>
+  <rect x="504" y="276" width="122" height="14" rx="7" fill="#A8BDFF"/>
+
+  <rect x="860" y="150" width="236" height="14" rx="7" fill="#BFD0FF" fill-opacity="0.9"/>
+  <rect x="860" y="172" width="210" height="10" rx="5" fill="#D9E4FF" fill-opacity="0.82"/>
+  <rect x="860" y="188" width="186" height="10" rx="5" fill="#D9E4FF" fill-opacity="0.82"/>
+  <rect x="860" y="214" width="236" height="90" rx="12" fill="#FFFFFF" fill-opacity="0.94"/>
+  <rect x="884" y="238" width="114" height="18" rx="9" fill="#C8D6FF"/>
+  <rect x="884" y="266" width="188" height="18" rx="9" fill="#5A6BE4"/>
+
+  <path d="M384 206H436" stroke="url(#arrow)" stroke-width="8" stroke-linecap="round"/>
+  <path d="M426 188L444 206L426 224" stroke="#5B6EE4" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M762 206H814" stroke="url(#arrow)" stroke-width="8" stroke-linecap="round"/>
+  <path d="M804 188L822 206L804 224" stroke="#5B6EE4" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

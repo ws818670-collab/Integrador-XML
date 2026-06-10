@@ -3,15 +3,15 @@
   align-items: center;
   gap: var(--spacing-md);
   padding: var(--spacing-sm) var(--spacing-md);
-  background: var(--surface-1);
+  background: var(--color-background-raised);
   border-radius: var(--radius-md);
-  border: 1px solid var(--stroke);
+  border: 1px solid var(--color-border);
 }
 
 .theme-toggle-label {
   font-size: var(--text-sm);
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--color-foreground-muted);
 }
 
 .theme-toggle-buttons {
@@ -24,10 +24,10 @@
   align-items: center;
   gap: var(--spacing-xs);
   padding: var(--spacing-xs) var(--spacing-sm);
-  background: var(--surface-2);
-  border: 1px solid var(--stroke);
+  background: var(--color-background-sunken);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  color: var(--text-secondary);
+  color: var(--color-foreground-muted);
   font-size: var(--text-sm);
   font-weight: 500;
   cursor: pointer;
@@ -35,19 +35,19 @@
 }
 
 .theme-toggle-btn:hover {
-  background: var(--surface-1);
-  color: var(--text-primary);
-  border-color: var(--accent);
+  background: var(--color-background-raised);
+  color: var(--color-foreground);
+  border-color: var(--color-primary);
 }
 
 .theme-toggle-btn.active {
-  background: var(--accent);
+  background: var(--color-primary);
   color: white;
-  border-color: var(--accent);
+  border-color: var(--color-primary);
 }
 
 .theme-toggle-btn:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 

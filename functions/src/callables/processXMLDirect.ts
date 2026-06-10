@@ -31,7 +31,7 @@ export const processXMLDirect = functions.https.onCall(async (request) => {
   
   try {
     if (!request.auth) {
-      throw new Error('Usuário não autenticado');
+      throw new functions.https.HttpsError('unauthenticated', 'Autenticação necessária.');
     }
 
     userId = request.auth.uid;

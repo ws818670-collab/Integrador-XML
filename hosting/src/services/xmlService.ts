@@ -1,8 +1,32 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions, firestore } from '../firebase-config';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, collection, query, orderBy, limit, getDocs, startAfter, type QueryDocumentSnapshot, type DocumentData } from 'firebase/firestore';
 import { ensureSignedIn } from './authService';
 import { getCache, setCache } from '../utils/cache';
+
+function normalizeDateField(value: unknown): string {
+  if (!value) return '';
+  const toIso = (d: Date) => {
+    const t = d.getTime();
+    return Number.isFinite(t) ? d.toISOString() : '';
+  };
+  if (typeof value === 'string') {
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? new Date(parsed).toISOString() : '';
+  }
+  if (typeof value === 'number') return toIso(new Date(value));
+  if (typeof value === 'object') {
+    const obj = value as Record<string, unknown>;
+    if (typeof obj['toDate'] === 'function') return toIso((obj['toDate'] as () => Date)());
+    if (typeof obj['_seconds'] === 'number') {
+      return toIso(new Date(obj['_seconds'] * 1000 + ((obj['_nanoseconds'] as number) || 0) / 1_000_000));
+    }
+    if (typeof obj['seconds'] === 'number') {
+      return toIso(new Date(obj['seconds'] * 1000 + ((obj['nanoseconds'] as number) || 0) / 1_000_000));
+    }
+  }
+  return toIso(new Date(value as never));
+}
 
 export interface ProcessXMLRequest {
   tenantId: string;
@@ -333,41 +357,7 @@ export async function fetchIntegrationLogs(
       limit: filters?.limit
     });
 
-    const normalizeDate = (value: unknown): string => {
-      if (!value) {
-        console.warn('⚠️ normalizeDate recebeu valor vazio:', value);
-        return '';
-      }
-
-      const toIso = (date: Date) => {
-        const time = date.getTime();
-        return Number.isFinite(time) ? date.toISOString() : '';
-      };
-
-      if (typeof value === 'string') {
-        const parsed = Date.parse(value);
-        return Number.isFinite(parsed) ? new Date(parsed).toISOString() : '';
-      }
-      if (typeof value === 'number') {
-        return toIso(new Date(value));
-      }
-      // Firestore Timestamp com método toDate()
-      if (typeof value === 'object' && (value as { toDate?: () => Date }).toDate) {
-        const result = toIso((value as { toDate: () => Date }).toDate());
-        console.log('📅 Convertendo Timestamp Firestore para:', result);
-        return result;
-      }
-      // Firestore Timestamp serializado (objeto com _seconds)
-      if (typeof value === 'object' && (value as { _seconds?: number })._seconds) {
-        const timestamp = (value as { _seconds: number; _nanoseconds?: number });
-        const milliseconds = timestamp._seconds * 1000 + (timestamp._nanoseconds || 0) / 1000000;
-        const result = toIso(new Date(milliseconds));
-        console.log('📅 Convertendo Timestamp serializado (_seconds) para:', result);
-        return result;
-      }
-      console.warn('⚠️ Tipo de data desconhecido:', typeof value, value);
-      return toIso(new Date(value as any));
-    };
+    const normalizeDate = normalizeDateField;
 
     console.log('📋 Logs recebidos do backend:', result.data.logs?.length || 0);
     result.data.logs?.forEach((log, idx) => {
@@ -396,6 +386,37 @@ export async function fetchIntegrationLogs(
       error instanceof Error ? error.message : 'Erro ao buscar logs'
     );
   }
+}
+
+export async function fetchAllLogsForExport(tenantId: string): Promise<IntegrationLog[]> {
+  await ensureSignedIn();
+  const PAGE_SIZE = 1000;
+  const allDocs: IntegrationLog[] = [];
+  let lastDoc: QueryDocumentSnapshot<DocumentData> | undefined;
+
+  while (true) {
+    const logsRef = collection(firestore, 'tenants', tenantId, 'integration_logs');
+    const constraints = lastDoc
+      ? [orderBy('createdAt', 'desc'), startAfter(lastDoc), limit(PAGE_SIZE)]
+      : [orderBy('createdAt', 'desc'), limit(PAGE_SIZE)];
+    const q = query(logsRef, ...constraints);
+    const snapshot = await getDocs(q);
+
+    for (const d of snapshot.docs) {
+      const data = d.data();
+      allDocs.push({
+        id: d.id,
+        ...data,
+        createdAt: normalizeDateField(data['createdAt']),
+        updatedAt: normalizeDateField(data['updatedAt']),
+      } as IntegrationLog);
+    }
+
+    if (snapshot.docs.length < PAGE_SIZE) break;
+    lastDoc = snapshot.docs[snapshot.docs.length - 1];
+  }
+
+  return allDocs;
 }
 
 export async function deleteIntegrationLogs(

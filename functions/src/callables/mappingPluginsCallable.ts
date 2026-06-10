@@ -16,6 +16,7 @@ import {
   ExternalDataEnrichmentPlugin
 } from '../services/mappingPlugins';
 import { AuditLogger } from '../services/auditLogger';
+import { requireTenantAccess } from '../services/tenantAccess';
 
 // Inicializar plugins padrão
 function initializeDefaultPlugins(manager: MappingPluginManager) {
@@ -64,6 +65,9 @@ export const applyMappingWithPlugins = functions.https.onCall(async (request) =>
         'tenantId, clientId, modelo, environment e xmlData são obrigatórios'
       );
     }
+
+    // Verificar acesso ao tenant antes de qualquer operação de dados
+    await requireTenantAccess(tenantId, request.auth);
 
     // Criar contexto
     const context: MappingContext = {

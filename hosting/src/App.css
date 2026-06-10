@@ -19,10 +19,6 @@
   outline-offset: 2px;
 }
 
-body {
-  background-color: var(--bg-light-gray);
-}
-
 .app-shell {
   display: flex;
   flex-direction: column;

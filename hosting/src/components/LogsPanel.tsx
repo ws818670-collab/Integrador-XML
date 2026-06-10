@@ -181,9 +181,6 @@ export function LogsPanel({ logs }: LogsPanelProps) {
       lines.push(`Status: ${log.status}`);
       lines.push(`Criado em: ${log.createdAt || '-'}`);
       lines.push(`Atualizado em: ${log.updatedAt || '-'}`);
-      if (log.correlationId) {
-        lines.push(`CorrelationId: ${log.correlationId}`);
-      }
       if (log.error) {
         lines.push(`Erro: ${log.error}`);
       }
@@ -417,11 +414,6 @@ export function LogsPanel({ logs }: LogsPanelProps) {
                           {log.status === 'failed' && `Erro: ${log.error || 'Falha no processamento'}`}
                           {log.status === 'processing' && 'Em processamento'}
                           {log.status === 'pending' && 'Aguardando processamento'}
-                        </div>
-                      )}
-                      {logsViewMode === 'technical' && log.correlationId && (
-                        <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
-                          CorrelationId: {log.correlationId}
                         </div>
                       )}
                     </td>

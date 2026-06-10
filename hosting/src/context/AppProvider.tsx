@@ -1,5 +1,5 @@
-import React, { createContext, useState, useEffect, useCallback, type ReactNode } from 'react';
-import { onAuthStateChangedListener, getUserProfile, getClientsByIds, listAllClients } from '../services/authService';
+import React, { createContext, useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
+import { onAuthStateChangedListener, getUserProfile, getClientsByIds, getClientsByGroups, listAllClients, logoutUser } from '../services/authService';
 import type { UserProfile, Client } from '../types/auth';
 import type { IntegrationLog } from '../services/xmlService';
 import { fetchIntegrationLogs } from '../services/xmlService';
@@ -21,6 +21,7 @@ export interface GlobalAppState {
     isLoading: boolean;
     userEmail: string | null;
     userProfile: UserProfile | null;
+    sessionExpired: boolean;
   };
 
   // Clients State
@@ -71,6 +72,8 @@ export interface GlobalAppState {
     submissionProgress: number;
     confirmationProgress: number;
     error: string | null;
+    resultMessage: string | null;
+    resultType: 'success' | 'error' | null;
     logs: string[];
     batchResults: Array<{
       fileName: string;
@@ -104,6 +107,7 @@ export interface GlobalAppState {
     credentialsModalOpen: boolean;
     currentView: 'main' | 'logs' | 'admin';
     executionDetailsDrawerId: string | null;
+    toast: { message: string; type: 'info' | 'success' | 'warning' | 'error' } | null;
   };
 
   // Preferences State
@@ -150,6 +154,7 @@ export interface AppContextType {
     addProcessLog: (log: string) => void;
     clearProcessLogs: () => void;
     setBatchResults: (results: GlobalAppState['processing']['batchResults']) => void;
+    setProcessingResult: (message: string | null, type: 'success' | 'error' | null) => void;
 
     // Logs actions
     setIntegrationLogs: (logs: IntegrationLog[]) => void;
@@ -165,6 +170,8 @@ export interface AppContextType {
     setCurrentView: (view: 'main' | 'logs' | 'admin') => void;
     openExecutionDetails: (logId: string) => void;
     closeExecutionDetails: () => void;
+    showToast: (message: string, type?: 'info' | 'success' | 'warning' | 'error') => void;
+    clearToast: () => void;
 
     // Preferences actions
     setPreferences: (preferences: UserPreferences) => void;
@@ -187,6 +194,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       isLoading: true,
       userEmail: null,
       userProfile: null,
+      sessionExpired: false,
     },
     clients: {
       list: [],
@@ -214,6 +222,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       submissionProgress: 0,
       confirmationProgress: 0,
       error: null,
+      resultMessage: null,
+      resultType: null,
       logs: [],
       batchResults: [],
     },
@@ -229,10 +239,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       credentialsModalOpen: false,
       currentView: 'main',
       executionDetailsDrawerId: null,
+      toast: null,
     },
     preferences: DEFAULT_PREFERENCES,
     preferencesLoading: true,
   });
+
+  // Ref para detectar sessão expirada (listener de auth não tem acesso ao estado atual)
+  const isAuthenticatedRef = useRef(false);
+  useEffect(() => {
+    isAuthenticatedRef.current = state.auth.isAuthenticated;
+  }, [state.auth.isAuthenticated]);
 
   // Aplicar tema ao documento
   useTheme(state.preferences.theme);
@@ -335,7 +352,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const unsubscribe = onAuthStateChangedListener(async (user) => {
       if (!user) {
-        // User logged out
+        const wasAuthenticated = isAuthenticatedRef.current;
         setState((prev) => ({
           ...prev,
           auth: {
@@ -343,6 +360,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
             isLoading: false,
             userEmail: null,
             userProfile: null,
+            // Sinaliza sessão expirada apenas se o usuário estava autenticado (não logout voluntário)
+            sessionExpired: wasAuthenticated,
           },
         }));
         return;
@@ -358,6 +377,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             isLoading: false,
             userEmail: user.email || null,
             userProfile: profile,
+            sessionExpired: false,
           },
         }));
       } catch (error) {
@@ -370,6 +390,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             isLoading: false,
             userEmail: user.email || null,
             userProfile: null,
+            sessionExpired: false,
           },
         }));
       }
@@ -435,14 +456,40 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
         let clients: Client[] = [];
 
-        // Se o usuário tem clientIds, carregar apenas esses clientes
-        if (userProfile.clientIds && userProfile.clientIds.length > 0) {
-          console.log('[AppProvider] Clients: user com', userProfile.clientIds.length, 'clientes específicos');
-          clients = await getClientsByIds(userProfile.clientIds);
-        } else {
-          // Se é admin ou não têm clientIds específicos, carregar todos
-          console.log('[AppProvider] Clients: carregando TODOS os clientes (admin ou sem restrição)');
+        if (userProfile.role === 'admin') {
+          // Admin: acesso irrestrito a todos os tenants
+          console.log('[AppProvider] Clients: admin — carregando todos os tenants');
           clients = await listAllClients();
+        } else {
+          // Não-admin: usar allowedClientIds como fonte de verdade
+          const allowedIds = userProfile.allowedClientIds;
+
+          if (allowedIds && allowedIds.length > 0) {
+            // allowedClientIds já computado no Firestore
+            console.log('[AppProvider] Clients: usando allowedClientIds computado:', allowedIds.length, 'tenants');
+            clients = await getClientsByIds(allowedIds);
+          } else if (userProfile.groupIds && userProfile.groupIds.length > 0) {
+            // Tem grupos mas allowedClientIds não computado: expandir grupos agora
+            console.log('[AppProvider] Clients: expandindo acesso via grupos:', userProfile.groupIds.length, 'grupos');
+            const groupClients = await getClientsByGroups(userProfile.groupIds);
+            const directClients = userProfile.clientIds?.length
+              ? await getClientsByIds(userProfile.clientIds)
+              : [];
+            const seen = new Set<string>();
+            clients = [...directClients, ...groupClients].filter(c => {
+              if (seen.has(c.id)) return false;
+              seen.add(c.id);
+              return true;
+            });
+          } else if (userProfile.clientIds && userProfile.clientIds.length > 0) {
+            // Apenas clientIds diretos, sem grupos
+            console.log('[AppProvider] Clients: user com', userProfile.clientIds.length, 'clientes diretos');
+            clients = await getClientsByIds(userProfile.clientIds);
+          } else {
+            // Sem acesso configurado
+            console.log('[AppProvider] Clients: sem tenants configurados para este usuário');
+            clients = [];
+          }
         }
 
         console.log('[AppProvider] Clients: carregados', clients.length, 'clientes:', clients.map(c => ({ id: c.id, name: c.name })));
@@ -451,8 +498,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ...prev,
           clients: {
             list: clients,
-            // Nao selecionar automaticamente: usuario deve escolher no dropdown.
-            selectedId: null,
+            // AC1: auto-selecionar o primeiro tenant após login
+            selectedId: clients.length > 0 ? clients[0].id : null,
           },
         }));
       } catch (error) {
@@ -524,7 +571,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             );
             if (logs.length === 0) {
               console.log(`[AppProvider] Logs: nenhum log encontrado em ${state.credentials.environment} para ${clientId}; tentando sem filtro de ambiente`);
-              logs = await fetchIntegrationLogs(clientId, undefined, true);
+              logs = await fetchIntegrationLogs(clientId, { limit: 5000 }, true);
             }
             console.log(`[AppProvider] Logs: recebidos ${logs.length} logs do cliente ${clientId}`);
             allLogs = allLogs.concat(logs);
@@ -567,6 +614,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       []
     ),
     logout: useCallback(() => {
+      isAuthenticatedRef.current = false;
+      logoutUser().catch(() => {});
       setState((prev) => ({
         ...prev,
         auth: {
@@ -574,6 +623,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           isLoading: false,
           userEmail: null,
           userProfile: null,
+          sessionExpired: false,
         },
       }));
     }, []),
@@ -585,6 +635,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ),
     selectClient: useCallback(
       (clientId) => {
+        if (clientId !== null) {
+          const isAllowed = state.clients.list.some(c => c.id === clientId);
+          if (!isAllowed) {
+            console.warn('[AppProvider] Tentativa de acesso a tenant não autorizado:', clientId);
+            setState((prev) => ({
+              ...prev,
+              ui: { ...prev.ui, toast: { message: 'Você não tem acesso a este tenant.', type: 'error' } },
+            }));
+            return;
+          }
+        }
         console.log('[AppProvider] Selecionando cliente:', clientId);
         setState((prev) => ({
           ...prev,
@@ -604,7 +665,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           },
         }));
       },
-      []
+      [state.clients.list]
     ),
 
     // Credentials
@@ -748,6 +809,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       (results) => setState((prev) => ({ ...prev, processing: { ...prev.processing, batchResults: results } })),
       []
     ),
+    setProcessingResult: useCallback(
+      (resultMessage, resultType) => setState((prev) => ({ ...prev, processing: { ...prev.processing, resultMessage, resultType } })),
+      []
+    ),
 
     // Logs
     setIntegrationLogs: useCallback(
@@ -806,7 +871,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             );
             if (logs.length === 0) {
               console.log(`[AppProvider] RefreshLogs: nenhum log encontrado em ${state.credentials.environment} para ${clientId}; tentando sem filtro de ambiente`);
-              logs = await fetchIntegrationLogs(clientId, undefined, true);
+              logs = await fetchIntegrationLogs(clientId, { limit: 5000 }, true);
             }
             console.log(`[AppProvider] RefreshLogs: recebidos ${logs.length} logs do cliente ${clientId}`);
             allLogs = allLogs.concat(logs);
@@ -853,6 +918,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ),
     closeExecutionDetails: useCallback(() => {
       setState((prev) => ({ ...prev, ui: { ...prev.ui, executionDetailsDrawerId: null } }));
+    }, []),
+    showToast: useCallback(
+      (message, type = 'info') =>
+        setState((prev) => ({ ...prev, ui: { ...prev.ui, toast: { message, type } } })),
+      []
+    ),
+    clearToast: useCallback(() => {
+      setState((prev) => ({ ...prev, ui: { ...prev.ui, toast: null } }));
     }, []),
 
     // Preferences

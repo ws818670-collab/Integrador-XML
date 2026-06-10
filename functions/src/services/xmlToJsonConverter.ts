@@ -214,15 +214,15 @@ export interface AvalaraDocumento {
         valorBaseIsentoICMS: number;
         valorBaseOutrosICMS: number;
         difal: {
-          valorBase: number;
-          aliquotaDestino: number;
-          aliquotaDIFAL: number;
-          valorDIFAL: number;
+          valorBaseICMSDIFAL: number;
+          aliquotaDestinoICMS: number;
+          aliquotaICMSDIFAL: number;
+          valorICMSDIFAL: number;
           percentualPartilha: number;
-          valorDestino: number;
-          valorOrigem: number;
+          valorDestinoICMS: number;
+          valorOrigemICMS: number;
           percentualFCP: number;
-          valorFCP: number;
+          valorICMSFCP: number;
         };
         ativoPermanente: {
           itemAtivo: number;
@@ -455,9 +455,9 @@ export class XMLToJsonConverter {
           valorBaseICMS: this.extractValue(total, 'vBC') || '0',
           valorICMS: this.extractValue(total, 'vICMS') || '0',
           valorBaseICMSReduzido: 0,
-          valorFCPUFDestino: 0,
-          valorICMSUFDestino: 0,
-          valorICMSUFRemetente: 0
+          valorFCPUFDestino: this.safeToNumber(this.extractValue(total, 'vFCPUFDest'), 0),
+          valorICMSUFDestino: this.safeToNumber(this.extractValue(total, 'vICMSUFDest'), 0),
+          valorICMSUFRemetente: this.safeToNumber(this.extractValue(total, 'vICMSUFRemet'), 0),
         },
         icmsst: {
           valorBaseICMSST: this.extractValue(total, 'vBCST') || '0',
@@ -946,6 +946,9 @@ export class XMLToJsonConverter {
     const cofinsKey = Object.keys(cofinsGroup).find(k => k.startsWith('COFINS')) || '';
     const cofins = cofinsKey ? cofinsGroup[cofinsKey] : {};
 
+    // DIFAL — bloco ICMSUFDest presente em operações interestaduais (NF-e)
+    const icmsUFDest = imposto.ICMSUFDest || {};
+
     const diGroup = prod.DI || {};
     const di = Array.isArray(diGroup) ? diGroup[0] : diGroup;
     const adicaoGroup = di?.adi || {};
@@ -1061,15 +1064,15 @@ export class XMLToJsonConverter {
           valorBaseIsentoICMS: 0,
           valorBaseOutrosICMS: 0,
           difal: {
-            valorBase: 0,
-            aliquotaDestino: 0,
-            aliquotaDIFAL: 0,
-            valorDIFAL: 0,
-            percentualPartilha: 0,
-            valorDestino: 0,
-            valorOrigem: 0,
-            percentualFCP: 0,
-            valorFCP: 0
+            valorBaseICMSDIFAL: this.safeToNumber(this.extractValue(icmsUFDest, 'vBCUFDest'), 0),
+            aliquotaDestinoICMS: this.safeToNumber(this.extractValue(icmsUFDest, 'pICMSUFDest'), 0),
+            aliquotaICMSDIFAL: this.safeToNumber(this.extractValue(icmsUFDest, 'pICMSInter'), 0),
+            valorICMSDIFAL: this.safeToNumber(this.extractValue(icmsUFDest, 'vICMSUFDest'), 0),
+            percentualPartilha: this.safeToNumber(this.extractValue(icmsUFDest, 'pICMSInterPart'), 0),
+            valorDestinoICMS: this.safeToNumber(this.extractValue(icmsUFDest, 'vICMSUFDest'), 0),
+            valorOrigemICMS: this.safeToNumber(this.extractValue(icmsUFDest, 'vICMSUFRemet'), 0),
+            percentualFCP: this.safeToNumber(this.extractValue(icmsUFDest, 'pFCPUFDest'), 0),
+            valorICMSFCP: this.safeToNumber(this.extractValue(icmsUFDest, 'vFCPUFDest'), 0),
           },
           ativoPermanente: {
             itemAtivo: 0,

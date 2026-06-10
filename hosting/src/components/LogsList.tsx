@@ -196,7 +196,7 @@ export function LogsList({
               alignItems: 'center',
               padding: '10px',
               borderRadius: '6px',
-              border: isSelected ? '1px solid #4169e1' : isChecked ? '1px solid #f87171' : '1px solid #e5e7eb',
+              border: isSelected ? '1px solid #3f48cc' : isChecked ? '1px solid #f87171' : '1px solid #e5e7eb',
               backgroundColor: isSelected ? '#eff6ff' : isChecked ? '#fff5f5' : '#ffffff',
               cursor: 'pointer',
               transition: 'all 0.15s ease',

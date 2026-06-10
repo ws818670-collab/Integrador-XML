@@ -1,0 +1,218 @@
+.settings-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.settings-summary-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: #ffffff;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+}
+
+.settings-summary-card span {
+  display: block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #64748b;
+  font-weight: 700;
+}
+
+.settings-summary-card strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 1.18rem;
+  color: #0f172a;
+}
+
+.settings-tab-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 24px;
+  background: #f3f4f6;
+  color: #374151;
+  border: 1px solid #e5e7eb;
+  border-radius: 24px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.24s cubic-bezier(0.4, 0, 0.2, 1);
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.settings-tab-pill:hover {
+  background: #e8ebf2;
+  transform: translateY(-2px);
+}
+
+.settings-tab-pill.is-active {
+  background: linear-gradient(135deg, #1a3278 0%, #1e3a8a 68%, #264aa8 100%);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgba(30, 58, 138, 0.26);
+}
+
+.settings-filters-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.settings-feedback-banner {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.settings-feedback-banner.success {
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: #a7f3d0;
+}
+
+.settings-feedback-banner.error {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+.settings-pagination {
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.settings-pagination-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.settings-pagination-actions button {
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #334155;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.settings-pagination-actions button:hover:not(:disabled) {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+
+.settings-pagination-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.settings-filter-input,
+.settings-filter-select {
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #334155;
+  background: #fff;
+  padding: 9px 12px;
+}
+
+.settings-filter-input {
+  flex: 1;
+  min-width: 220px;
+}
+
+.settings-filter-select {
+  min-width: 180px;
+}
+
+.settings-filter-input:focus,
+.settings-filter-select:focus {
+  outline: none;
+  border-color: #1e3a8a;
+  box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.16);
+}
+
+.settings-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.settings-table thead tr {
+  border-bottom: 2px solid #e5e7eb;
+  background: #f9fafb;
+}
+
+.settings-table th,
+.settings-table td {
+  padding: 12px;
+  text-align: left;
+}
+
+.settings-table th {
+  font-weight: 600;
+}
+
+.settings-table tbody tr {
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.settings-role-badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.settings-role-badge.admin {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.settings-role-badge.user {
+  background: #dbeafe;
+  color: #0c4a6e;
+}
+
+@media (max-width: 1100px) {
+  .settings-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .settings-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-filters-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .settings-filter-select {
+    min-width: 100%;
+  }
+
+  .settings-pagination {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}

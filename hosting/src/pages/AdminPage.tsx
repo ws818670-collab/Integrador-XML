@@ -1,284 +1,647 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { useAuth } from '../context';
+import { useAuth, useUI } from '../context';
 import { SkeletonLoader } from '../components/SkeletonLoader';
-import { createNewTenant } from '../services/authService';
+import {
+  createNewTenant, updateTenant, listAllClients,
+  createUser, listAllUsers, linkClientToUser, unlinkClientFromUser,
+} from '../services/authService';
+import type { Client, UserProfile } from '../types/auth';
+import { GroupsManagement } from '../components/GroupsManagement';
 
-/**
- * AdminPage: Painel administrativo
- * Deep link: /admin
- * Requer role de admin
- * Navegação via React Router
- */
+const inputStyle: React.CSSProperties = {
+  width: '100%',
+  padding: '8px 10px',
+  border: '1px solid var(--color-border)',
+  borderRadius: '6px',
+  background: 'var(--color-background)',
+  color: 'var(--color-foreground)',
+  fontSize: '13px',
+  boxSizing: 'border-box',
+};
+
+function primaryBtn(disabled: boolean): React.CSSProperties {
+  return {
+    padding: '8px 18px',
+    background: disabled ? 'var(--color-border)' : 'var(--color-primary)',
+    color: 'var(--color-primary-foreground)',
+    border: 'none',
+    borderRadius: '6px',
+    cursor: disabled ? 'not-allowed' : 'pointer',
+    fontSize: '13px',
+    opacity: disabled ? 0.6 : 1,
+  };
+}
+
+const cancelBtn: React.CSSProperties = {
+  padding: '8px 18px',
+  background: 'transparent',
+  color: 'var(--color-foreground-muted)',
+  border: '1px solid var(--color-border)',
+  borderRadius: '6px',
+  cursor: 'pointer',
+  fontSize: '13px',
+};
+
 export function AdminPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { userProfile } = useAuth();
-  const [isLoadingUsers, setIsLoadingUsers] = useState(true);
-  const [isLoadingClients, setIsLoadingClients] = useState(true);
-  
-  // Estado para formulário de criar tenant
-  const [showCreateTenantForm, setShowCreateTenantForm] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '',
-    cnpj: '',
-    description: '',
-  });
-  const [isCreatingTenant, setIsCreatingTenant] = useState(false);
-  const [tenantMessage, setTenantMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const { showToast } = useUI();
 
-  // Simulação de carregamento (em produção viria do Firestore)
+  const currentTab = new URLSearchParams(location.search).get('tab') ?? 'tenants';
+
+  // Tenants list state
+  const [tenants, setTenants] = useState<Client[]>([]);
+  const [isLoadingTenants, setIsLoadingTenants] = useState(true);
+
+  // Create form state
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [createForm, setCreateForm] = useState({ name: '', cnpj: '', description: '' });
+  const [isCreating, setIsCreating] = useState(false);
+
+  // Edit form state
+  const [editingTenant, setEditingTenant] = useState<Client | null>(null);
+  const [editForm, setEditForm] = useState({ name: '', cnpj: '', description: '' });
+  const [isUpdating, setIsUpdating] = useState(false);
+
+  // Users state
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [isLoadingUsers, setIsLoadingUsers] = useState(false);
+  const [showUserCreateForm, setShowUserCreateForm] = useState(false);
+  const [userCreateForm, setUserCreateForm] = useState({ name: '', email: '', password: '' });
+  const [isCreatingUser, setIsCreatingUser] = useState(false);
+  const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
+
   useEffect(() => {
-    const timer1 = setTimeout(() => setIsLoadingUsers(false), 1000);
-    const timer2 = setTimeout(() => setIsLoadingClients(false), 1500);
-    return () => {
-      clearTimeout(timer1);
-      clearTimeout(timer2);
-    };
-  }, []);
+    if (currentTab !== 'users') return;
+    let cancelled = false;
+    async function loadUsers() {
+      setIsLoadingUsers(true);
+      try {
+        const loaded = await listAllUsers();
+        if (!cancelled) setUsers(loaded);
+      } catch (error) {
+        if (!cancelled) {
+          const msg = error instanceof Error ? error.message : 'Erro desconhecido';
+          showToast(`Erro ao carregar usuários: ${msg}`, 'error');
+        }
+      } finally {
+        if (!cancelled) setIsLoadingUsers(false);
+      }
+    }
+    loadUsers();
+    return () => { cancelled = true; };
+  }, [currentTab, showToast]);
 
-  // Proteger acesso
+  useEffect(() => {
+    let cancelled = false;
+    async function loadTenants() {
+      setIsLoadingTenants(true);
+      try {
+        const clients = await listAllClients();
+        if (!cancelled) setTenants(clients);
+      } catch (error) {
+        if (!cancelled) {
+          const msg = error instanceof Error ? error.message : 'Erro desconhecido';
+          showToast(`Erro ao carregar tenants: ${msg}`, 'error');
+        }
+      } finally {
+        if (!cancelled) setIsLoadingTenants(false);
+      }
+    }
+    loadTenants();
+    return () => { cancelled = true; };
+  }, [showToast]);
+
   if (userProfile?.role !== 'admin') {
     return (
-      <div style={{ padding: '20px', color: '#d32f2f' }}>
-        <h1>❌ Acesso Negado</h1>
+      <div style={{ padding: '20px', color: 'var(--color-status-rejected)' }}>
+        <h1>Acesso Negado</h1>
         <p>Apenas administradores podem acessar este painel.</p>
-        <button onClick={() => navigate('/')}>Voltar</button>
+        <button onClick={() => navigate('/dashboard')} style={primaryBtn(false)}>Voltar</button>
       </div>
     );
   }
 
   const handleCreateTenant = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsCreatingTenant(true);
-    setTenantMessage(null);
-
+    setIsCreating(true);
     try {
       const result = await createNewTenant({
-        name: formData.name,
-        cnpj: formData.cnpj || undefined,
-        description: formData.description || undefined,
+        name: createForm.name,
+        cnpj: createForm.cnpj || undefined,
+        description: createForm.description || undefined,
         enabledModels: ['55', '57'],
       });
-
-      setTenantMessage({
-        type: 'success',
-        text: `✅ ${result.message}`,
-      });
-
-      // Limpar formulário
-      setFormData({
-        name: '',
-        cnpj: '',
-        description: '',
-      });
-      setShowCreateTenantForm(false);
-
-      // Fechar mensagem após 3 segundos
-      setTimeout(() => {
-        setTenantMessage(null);
-      }, 3000);
+      showToast(result.message, 'success');
+      const newTenant: Client = {
+        id: result.tenantId,
+        name: createForm.name,
+        cnpj: createForm.cnpj || undefined,
+        description: createForm.description || undefined,
+        createdBy: userProfile!.uid,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      setTenants(prev => [...prev, newTenant]);
+      setCreateForm({ name: '', cnpj: '', description: '' });
+      setShowCreateForm(false);
     } catch (error) {
-      const errorText = error instanceof Error ? error.message : 'Erro desconhecido';
-      setTenantMessage({
-        type: 'error',
-        text: `❌ ${errorText}`,
-      });
+      const msg = error instanceof Error ? error.message : 'Erro desconhecido';
+      showToast(`Erro ao criar tenant: ${msg}`, 'error');
     } finally {
-      setIsCreatingTenant(false);
+      setIsCreating(false);
     }
   };
 
-  return (
-    <div style={{ padding: '20px', maxWidth: '1200px', margin: '0 auto' }}>
-      <h1>⚙️ Área Administrativa</h1>
-      <p style={{ color: '#666', marginBottom: '30px' }}>
-        Gestão de usuários, clientes e modelos fiscais
-      </p>
+  const handleStartEdit = (tenant: Client) => {
+    setEditingTenant(tenant);
+    setEditForm({
+      name: tenant.name,
+      cnpj: tenant.cnpj ?? '',
+      description: tenant.description ?? '',
+    });
+  };
 
-      {/* Mensagem de sucesso/erro */}
-      {tenantMessage && (
-        <div
-          style={{
-            padding: '12px 16px',
-            borderRadius: '6px',
-            marginBottom: '20px',
-            background: tenantMessage.type === 'success' ? '#c8e6c9' : '#ffcdd2',
-            color: tenantMessage.type === 'success' ? '#2e7d32' : '#c62828',
-            border: `1px solid ${tenantMessage.type === 'success' ? '#81c784' : '#ef5350'}`,
-          }}
-        >
-          {tenantMessage.text}
+  const handleCancelEdit = () => {
+    setEditingTenant(null);
+    setEditForm({ name: '', cnpj: '', description: '' });
+  };
+
+  const handleUpdateTenant = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTenant) return;
+    const tenantId = editingTenant.id;
+    const capturedForm = { ...editForm };
+    setIsUpdating(true);
+    try {
+      const result = await updateTenant({
+        tenantId,
+        name: capturedForm.name || undefined,
+        cnpj: capturedForm.cnpj || undefined,
+        description: capturedForm.description || undefined,
+      });
+      showToast(result.message, 'success');
+      setTenants(prev => prev.map(t =>
+        t.id === tenantId
+          ? { ...t, name: capturedForm.name, cnpj: capturedForm.cnpj || undefined, description: capturedForm.description || undefined, updatedAt: new Date() }
+          : t
+      ));
+      handleCancelEdit();
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Erro desconhecido';
+      showToast(`Erro ao atualizar tenant: ${msg}`, 'error');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleCreateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const { name, email, password } = userCreateForm;
+    setIsCreatingUser(true);
+    try {
+      const result = await createUser(email, password, name, 'user');
+      showToast(`Usuário ${name} criado com sucesso`, 'success');
+      const newUser: UserProfile = {
+        uid: result.uid,
+        email,
+        name,
+        role: 'user',
+        groupIds: [],
+        clientIds: [],
+        allowedClientIds: [],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      setUsers(prev => [...prev, newUser]);
+      setUserCreateForm({ name: '', email: '', password: '' });
+      setShowUserCreateForm(false);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Erro desconhecido';
+      showToast(`Erro ao criar usuário: ${msg}`, 'error');
+    } finally {
+      setIsCreatingUser(false);
+    }
+  };
+
+  const handleLinkTenant = async (userId: string, tenantId: string) => {
+    try {
+      await linkClientToUser(userId, tenantId);
+      setUsers(prev => prev.map(u =>
+        u.uid === userId
+          ? { ...u, clientIds: [...u.clientIds, tenantId], allowedClientIds: [...(u.allowedClientIds ?? []), tenantId] }
+          : u
+      ));
+      showToast('Acesso ao tenant vinculado', 'success');
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Erro desconhecido';
+      showToast(`Erro ao vincular tenant: ${msg}`, 'error');
+    }
+  };
+
+  const handleUnlinkTenant = async (userId: string, tenantId: string) => {
+    try {
+      await unlinkClientFromUser(userId, tenantId);
+      setUsers(prev => prev.map(u =>
+        u.uid === userId
+          ? { ...u, clientIds: u.clientIds.filter(id => id !== tenantId), allowedClientIds: (u.allowedClientIds ?? []).filter(id => id !== tenantId) }
+          : u
+      ));
+      showToast('Acesso ao tenant removido', 'success');
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Erro desconhecido';
+      showToast(`Erro ao remover tenant: ${msg}`, 'error');
+    }
+  };
+
+  function formatDate(d: unknown): string {
+    const date = d instanceof Date ? d : new Date(d as string);
+    return date.toLocaleDateString('pt-BR');
+  }
+
+  const renderTenantsTab = () => (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <h2 style={{ fontSize: '17px', margin: 0 }}>Tenants</h2>
+        {!showCreateForm && (
+          <button onClick={() => setShowCreateForm(true)} style={primaryBtn(false)}>
+            + Novo Tenant
+          </button>
+        )}
+      </div>
+
+      {showCreateForm && (
+        <div style={{
+          background: 'var(--color-background-raised)',
+          border: '1px solid var(--color-border)',
+          borderRadius: '8px',
+          padding: '18px',
+          marginBottom: '20px',
+        }}>
+          <h3 style={{ margin: '0 0 14px 0', fontSize: '14px' }}>Novo Tenant</h3>
+          <form onSubmit={handleCreateTenant}>
+            <div style={{ marginBottom: '10px' }}>
+              <label style={{ display: 'block', marginBottom: '4px', fontSize: '12px', fontWeight: 500 }}>
+                Nome da Empresa *
+              </label>
+              <input
+                type="text"
+                placeholder="Ex: Acme Inc."
+                value={createForm.name}
+                onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
+                required
+                style={inputStyle}
+              />
+            </div>
+            <div style={{ marginBottom: '10px' }}>
+              <label style={{ display: 'block', marginBottom: '4px', fontSize: '12px', fontWeight: 500 }}>
+                CNPJ (opcional)
+              </label>
+              <input
+                type="text"
+                placeholder="Ex: 12.345.678/0001-90"
+                value={createForm.cnpj}
+                onChange={(e) => setCreateForm({ ...createForm, cnpj: e.target.value })}
+                style={inputStyle}
+              />
+            </div>
+            <div style={{ marginBottom: '14px' }}>
+              <label style={{ display: 'block', marginBottom: '4px', fontSize: '12px', fontWeight: 500 }}>
+                Descrição (opcional)
+              </label>
+              <textarea
+                placeholder="Descrição adicional do tenant..."
+                value={createForm.description}
+                onChange={(e) => setCreateForm({ ...createForm, description: e.target.value })}
+                style={{ ...inputStyle, minHeight: '64px', resize: 'vertical', fontFamily: 'inherit' }}
+              />
+            </div>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button
+                type="submit"
+                disabled={isCreating || !createForm.name.trim()}
+                style={primaryBtn(isCreating || !createForm.name.trim())}
+              >
+                {isCreating ? 'Criando...' : 'Criar Tenant'}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setShowCreateForm(false); setCreateForm({ name: '', cnpj: '', description: '' }); }}
+                style={cancelBtn}
+              >
+                Cancelar
+              </button>
+            </div>
+          </form>
         </div>
       )}
-      
-      {/* Seção de Criar Tenant */}
-      <div style={{ marginBottom: '40px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
-          <h2 style={{ fontSize: '18px', margin: 0 }}>🏢 Criar Novo Tenant</h2>
-          {!showCreateTenantForm && (
-            <button
-              onClick={() => setShowCreateTenantForm(true)}
-              style={{
-                padding: '8px 16px',
-                background: '#4169E1',
-                color: 'white',
-                border: 'none',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontSize: '14px',
-              }}
-            >
-              + Novo Tenant
-            </button>
-          )}
+
+      {isLoadingTenants ? (
+        <SkeletonLoader type="list" count={5} />
+      ) : tenants.length === 0 ? (
+        <div style={{
+          border: '1px solid var(--color-border)',
+          borderRadius: '8px',
+          padding: '40px',
+          textAlign: 'center',
+          color: 'var(--color-foreground-muted)',
+        }}>
+          <p style={{ margin: '0 0 6px 0' }}>Nenhum tenant cadastrado</p>
+          <p style={{ margin: '0 0 14px 0', fontSize: '12px' }}>Clique em "+ Novo Tenant" para adicionar o primeiro.</p>
+          <button onClick={() => setShowCreateForm(true)} style={primaryBtn(false)}>+ Criar primeiro tenant</button>
         </div>
+      ) : (
+        <div style={{ border: '1px solid var(--color-border)', borderRadius: '8px', overflow: 'hidden' }}>
+          {tenants.map((tenant, index) => (
+            <div key={tenant.id} style={{ borderTop: index > 0 ? '1px solid var(--color-border)' : undefined }}>
+              {editingTenant?.id === tenant.id ? (
+                <div style={{ padding: '16px', background: 'var(--color-background-sunken)' }}>
+                  <form onSubmit={handleUpdateTenant}>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
+                      <div>
+                        <label style={{ display: 'block', marginBottom: '4px', fontSize: '12px', fontWeight: 500 }}>Nome *</label>
+                        <input
+                          type="text"
+                          value={editForm.name}
+                          onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                          required
+                          style={inputStyle}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ display: 'block', marginBottom: '4px', fontSize: '12px', fontWeight: 500 }}>CNPJ</label>
+                        <input
+                          type="text"
+                          value={editForm.cnpj}
+                          onChange={(e) => setEditForm({ ...editForm, cnpj: e.target.value })}
+                          style={inputStyle}
+                        />
+                      </div>
+                    </div>
+                    <div style={{ marginBottom: '12px' }}>
+                      <label style={{ display: 'block', marginBottom: '4px', fontSize: '12px', fontWeight: 500 }}>Descrição</label>
+                      <textarea
+                        value={editForm.description}
+                        onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                        style={{ ...inputStyle, minHeight: '56px', resize: 'vertical', fontFamily: 'inherit' }}
+                      />
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button
+                        type="submit"
+                        disabled={isUpdating || !editForm.name.trim()}
+                        style={primaryBtn(isUpdating || !editForm.name.trim())}
+                      >
+                        {isUpdating ? 'Salvando...' : 'Salvar'}
+                      </button>
+                      <button type="button" onClick={handleCancelEdit} style={cancelBtn}>
+                        Cancelar
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              ) : (
+                <div style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  padding: '14px 16px',
+                  background: 'var(--color-background-raised)',
+                }}>
+                  <div>
+                    <div style={{ fontWeight: 500, fontSize: '14px' }}>{tenant.name}</div>
+                    <div style={{ fontSize: '12px', color: 'var(--color-foreground-muted)', marginTop: '3px' }}>
+                      {tenant.cnpj ? `CNPJ: ${tenant.cnpj}` : 'Sem CNPJ'}
+                      {' · '}
+                      Criado em {formatDate(tenant.createdAt)}
+                    </div>
+                    {tenant.description && (
+                      <div style={{ fontSize: '12px', color: 'var(--color-foreground-muted)', marginTop: '2px' }}>
+                        {tenant.description}
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    onClick={() => handleStartEdit(tenant)}
+                    style={{
+                      padding: '6px 14px',
+                      background: 'transparent',
+                      color: 'var(--color-primary)',
+                      border: '1px solid var(--color-primary)',
+                      borderRadius: '6px',
+                      cursor: 'pointer',
+                      fontSize: '13px',
+                      flexShrink: 0,
+                    }}
+                  >
+                    Editar
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 
-        {showCreateTenantForm && (
-          <div
-            style={{
-              background: '#f5f5f5',
-              border: '1px solid #e0e0e0',
-              borderRadius: '8px',
-              padding: '20px',
-            }}
-          >
-            <form onSubmit={handleCreateTenant}>
-              <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', marginBottom: '4px', fontWeight: 500 }}>
-                  Nome da Empresa (obrigatório)*
-                </label>
+  const renderUsersTab = () => (
+    <div>
+      {/* ── Usuários ─────────────────────────────────────────── */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <h2 style={{ fontSize: '17px', margin: 0 }}>Usuários</h2>
+        {!showUserCreateForm && (
+          <button onClick={() => setShowUserCreateForm(true)} style={primaryBtn(false)}>
+            + Novo Usuário
+          </button>
+        )}
+      </div>
+
+      {showUserCreateForm && (
+        <div style={{
+          background: 'var(--color-background-raised)',
+          border: '1px solid var(--color-border)',
+          borderRadius: '8px',
+          padding: '18px',
+          marginBottom: '20px',
+        }}>
+          <h3 style={{ margin: '0 0 14px 0', fontSize: '14px' }}>Novo Usuário</h3>
+          <form onSubmit={handleCreateUser}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px', marginBottom: '14px' }}>
+              <div>
+                <label style={{ display: 'block', marginBottom: '4px', fontSize: '12px', fontWeight: 500 }}>Nome *</label>
                 <input
                   type="text"
-                  placeholder="Ex: Acme Inc."
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  placeholder="Ex: João Silva"
+                  value={userCreateForm.name}
+                  onChange={(e) => setUserCreateForm({ ...userCreateForm, name: e.target.value })}
                   required
-                  style={{
-                    width: '100%',
-                    padding: '10px',
-                    border: '1px solid #ccc',
-                    borderRadius: '4px',
-                  }}
+                  style={inputStyle}
                 />
               </div>
-
-              <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', marginBottom: '4px', fontWeight: 500 }}>
-                  CNPJ (opcional)
-                </label>
+              <div>
+                <label style={{ display: 'block', marginBottom: '4px', fontSize: '12px', fontWeight: 500 }}>Email *</label>
                 <input
-                  type="text"
-                  placeholder="Ex: 12.345.678/0001-90"
-                  value={formData.cnpj}
-                  onChange={(e) => setFormData({ ...formData, cnpj: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px',
-                    border: '1px solid #ccc',
-                    borderRadius: '4px',
-                  }}
+                  type="email"
+                  placeholder="Ex: joao@empresa.com"
+                  value={userCreateForm.email}
+                  onChange={(e) => setUserCreateForm({ ...userCreateForm, email: e.target.value })}
+                  required
+                  style={inputStyle}
                 />
               </div>
-
-              <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', marginBottom: '4px', fontWeight: 500 }}>
-                  Descrição (opcional)
-                </label>
-                <textarea
-                  placeholder="Descrição adicional do tenant..."
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px',
-                    border: '1px solid #ccc',
-                    borderRadius: '4px',
-                    minHeight: '80px',
-                    fontFamily: 'system-ui',
-                    resize: 'vertical',
-                  }}
+              <div>
+                <label style={{ display: 'block', marginBottom: '4px', fontSize: '12px', fontWeight: 500 }}>Senha *</label>
+                <input
+                  type="password"
+                  placeholder="Mínimo 6 caracteres"
+                  value={userCreateForm.password}
+                  onChange={(e) => setUserCreateForm({ ...userCreateForm, password: e.target.value })}
+                  required
+                  minLength={6}
+                  style={inputStyle}
                 />
               </div>
+            </div>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button
+                type="submit"
+                disabled={isCreatingUser || !userCreateForm.name.trim() || !userCreateForm.email.trim() || userCreateForm.password.length < 6}
+                style={primaryBtn(isCreatingUser || !userCreateForm.name.trim() || !userCreateForm.email.trim() || userCreateForm.password.length < 6)}
+              >
+                {isCreatingUser ? 'Criando...' : 'Criar Usuário'}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setShowUserCreateForm(false); setUserCreateForm({ name: '', email: '', password: '' }); }}
+                style={cancelBtn}
+              >
+                Cancelar
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
-              <div style={{ display: 'flex', gap: '10px' }}>
+      {isLoadingUsers ? (
+        <SkeletonLoader type="list" count={5} />
+      ) : users.length === 0 ? (
+        <div style={{
+          border: '1px solid var(--color-border)',
+          borderRadius: '8px',
+          padding: '40px',
+          textAlign: 'center',
+          color: 'var(--color-foreground-muted)',
+        }}>
+          <p style={{ margin: '0 0 6px 0' }}>Nenhum usuário cadastrado</p>
+          <p style={{ margin: '0 0 14px 0', fontSize: '12px' }}>Clique em "+ Novo Usuário" para adicionar o primeiro.</p>
+          <button onClick={() => setShowUserCreateForm(true)} style={primaryBtn(false)}>+ Criar primeiro usuário</button>
+        </div>
+      ) : (
+        <div style={{ border: '1px solid var(--color-border)', borderRadius: '8px', overflow: 'hidden', marginBottom: '32px' }}>
+          {users.filter(u => u.role !== 'admin').map((user, index) => (
+            <div key={user.uid} style={{ borderTop: index > 0 ? '1px solid var(--color-border)' : undefined }}>
+              <div style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '14px 16px',
+                background: 'var(--color-background-raised)',
+              }}>
+                <div>
+                  <div style={{ fontWeight: 500, fontSize: '14px' }}>{user.name}</div>
+                  <div style={{ fontSize: '12px', color: 'var(--color-foreground-muted)', marginTop: '3px' }}>
+                    {user.email}
+                    {' · '}
+                    {user.clientIds.length} tenant(s)
+                    {user.groupIds.length > 0 && ` · ${user.groupIds.length} grupo(s)`}
+                  </div>
+                </div>
                 <button
-                  type="submit"
-                  disabled={isCreatingTenant || !formData.name}
+                  onClick={() => setExpandedUserId(expandedUserId === user.uid ? null : user.uid)}
                   style={{
-                    padding: '10px 20px',
-                    background: isCreatingTenant ? '#ccc' : '#4CAF50',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '6px',
-                    cursor: isCreatingTenant ? 'not-allowed' : 'pointer',
-                    opacity: isCreatingTenant ? 0.6 : 1,
-                  }}
-                >
-                  {isCreatingTenant ? '⏳ Criando...' : '✅ Criar Cliente'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowCreateTenantForm(false);
-                    setFormData({ name: '', cnpj: '', description: '' });
-                  }}
-                  style={{
-                    padding: '10px 20px',
-                    background: '#999',
-                    color: 'white',
-                    border: 'none',
+                    padding: '6px 14px',
+                    background: 'transparent',
+                    color: 'var(--color-primary)',
+                    border: '1px solid var(--color-primary)',
                     borderRadius: '6px',
                     cursor: 'pointer',
+                    fontSize: '13px',
+                    flexShrink: 0,
                   }}
                 >
-                  Cancelar
+                  {expandedUserId === user.uid ? 'Fechar' : 'Acessos'}
                 </button>
               </div>
-            </form>
-          </div>
-        )}
-      </div>
-      
-      {/* Seção de Usuários */}
-      <div style={{ marginBottom: '40px' }}>
-        <h2 style={{ fontSize: '18px', marginBottom: '15px' }}>👥 Usuários</h2>
-        {isLoadingUsers ? (
-          <SkeletonLoader type="list" count={5} />
-        ) : (
-          <div style={{ background: 'white', border: '1px solid #e0e0e0', borderRadius: '8px', padding: '16px' }}>
-            <p style={{ color: '#999', textAlign: 'center' }}>
-              Nenhum usuário cadastrado
-            </p>
-          </div>
-        )}
-      </div>
 
-      {/* Seção de Clientes */}
-      <div style={{ marginBottom: '40px' }}>
-        <h2 style={{ fontSize: '18px', marginBottom: '15px' }}>🏢 Clientes</h2>
-        {isLoadingClients ? (
-          <SkeletonLoader type="list" count={5} />
-        ) : (
-          <div style={{ background: 'white', border: '1px solid #e0e0e0', borderRadius: '8px', padding: '16px' }}>
-            <p style={{ color: '#999', textAlign: 'center' }}>
-              Nenhum cliente cadastrado
-            </p>
-          </div>
-        )}
-      </div>
-      
-      <div style={{ marginTop: '30px' }}>
-        <button 
-          onClick={() => navigate('/')} 
-          style={{ 
-            padding: '10px 20px',
-            background: '#3b82f6',
-            color: 'white',
-            border: 'none',
-            borderRadius: '6px',
-            cursor: 'pointer',
+              {expandedUserId === user.uid && (
+                <div style={{ padding: '14px 16px', background: 'var(--color-background-sunken)', borderTop: '1px solid var(--color-border)' }}>
+                  <div style={{ fontSize: '12px', fontWeight: 500, marginBottom: '10px' }}>Tenants com acesso direto</div>
+                  {isLoadingTenants ? (
+                    <SkeletonLoader type="list" count={3} />
+                  ) : tenants.length === 0 ? (
+                    <p style={{ fontSize: '12px', color: 'var(--color-foreground-muted)', margin: 0 }}>Nenhum tenant disponível</p>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      {tenants.map(tenant => {
+                        const linked = user.clientIds.includes(tenant.id);
+                        return (
+                          <div key={tenant.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '6px', background: linked ? 'var(--color-background-raised)' : 'transparent', border: '1px solid var(--color-border)' }}>
+                            <span style={{ fontSize: '13px' }}>{tenant.name}</span>
+                            <button
+                              onClick={() => linked ? handleUnlinkTenant(user.uid, tenant.id) : handleLinkTenant(user.uid, tenant.id)}
+                              style={{
+                                padding: '4px 12px',
+                                fontSize: '12px',
+                                border: 'none',
+                                borderRadius: '4px',
+                                cursor: 'pointer',
+                                background: linked ? 'var(--color-status-rejected)' : 'var(--color-primary)',
+                                color: 'var(--color-primary-foreground)',
+                              }}
+                            >
+                              {linked ? 'Remover' : 'Vincular'}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ── Grupos de Acesso ──────────────────────────────────── */}
+      <div style={{ marginTop: '8px' }}>
+        <h2 style={{ fontSize: '17px', marginBottom: '16px' }}>Grupos de Acesso</h2>
+        <GroupsManagement
+          users={users}
+          clients={tenants}
+          onRefresh={async () => {
+            const loaded = await listAllUsers();
+            setUsers(loaded);
           }}
-        >
+        />
+      </div>
+    </div>
+  );
+
+  return (
+    <div style={{ padding: '24px', maxWidth: '1100px', margin: '0 auto' }}>
+      <h1 style={{ fontSize: '20px', marginBottom: '4px' }}>Área Administrativa</h1>
+      <p style={{ color: 'var(--color-foreground-muted)', marginBottom: '24px', fontSize: '13px' }}>
+        Gestão de tenants, usuários e acessos
+      </p>
+
+      {currentTab === 'users' ? renderUsersTab() : renderTenantsTab()}
+
+      <div style={{ marginTop: '32px' }}>
+        <button onClick={() => navigate('/dashboard')} style={primaryBtn(false)}>
           ← Voltar para Operacional
         </button>
       </div>

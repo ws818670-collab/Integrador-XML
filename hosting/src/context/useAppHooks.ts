@@ -23,6 +23,7 @@ export function useAuth() {
     isLoading: state.auth.isLoading,
     userEmail: state.auth.userEmail,
     userProfile: state.auth.userProfile,
+    sessionExpired: state.auth.sessionExpired,
     logout: actions.logout,
     setAuthState: actions.setAuthState,
   };
@@ -92,6 +93,8 @@ export function useProcessing() {
     submissionProgress: state.processing.submissionProgress,
     confirmationProgress: state.processing.confirmationProgress,
     error: state.processing.error,
+    resultMessage: state.processing.resultMessage,
+    resultType: state.processing.resultType,
     logs: state.processing.logs,
     batchResults: state.processing.batchResults,
     startProcessing: actions.startProcessing,
@@ -104,6 +107,7 @@ export function useProcessing() {
     addProcessLog: actions.addProcessLog,
     clearProcessLogs: actions.clearProcessLogs,
     setBatchResults: actions.setBatchResults,
+    setProcessingResult: actions.setProcessingResult,
   };
 }
 
@@ -136,12 +140,15 @@ export function useUI() {
     credentialsModalOpen: state.ui.credentialsModalOpen,
     currentView: state.ui.currentView,
     executionDetailsDrawerId: state.ui.executionDetailsDrawerId,
+    toast: state.ui.toast,
     toggleEnvironmentSelector: actions.toggleEnvironmentSelector,
     toggleProfileModal: actions.toggleProfileModal,
     toggleCredentialsModal: actions.toggleCredentialsModal,
     setCurrentView: actions.setCurrentView,
     openExecutionDetails: actions.openExecutionDetails,
     closeExecutionDetails: actions.closeExecutionDetails,
+    showToast: actions.showToast,
+    clearToast: actions.clearToast,
   };
 }
 

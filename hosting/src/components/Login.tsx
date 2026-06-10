@@ -37,10 +37,15 @@ export function Login({ onLoginSuccess }: LoginProps) {
 
   return (
     <div className="login-container">
+      <div className="login-ambient" aria-hidden="true">
+        <span className="orb orb-a" />
+        <span className="orb orb-b" />
+      </div>
+
       <div className="login-box">
         <div className="login-header">
+          <span className="login-eyebrow">Integrador Fiscal</span>
           <h1>Sistema de Gestão NFe/CTe</h1>
-          <p>Integrador Fiscal</p>
         </div>
 
         <form onSubmit={handleSubmit} className="login-form">
@@ -98,6 +103,12 @@ export function Login({ onLoginSuccess }: LoginProps) {
             {isLoading ? 'Carregando...' : 'Entrar'}
           </button>
         </form>
+
+        <div className="login-trust-points" aria-hidden="true">
+          <span>Processamento orientado por status</span>
+          <span>Validação XML e modelo em tempo real</span>
+          <span>Rastreabilidade completa por cliente</span>
+        </div>
       </div>
     </div>
   );

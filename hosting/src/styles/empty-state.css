@@ -6,9 +6,9 @@
   justify-content: center;
   min-height: 300px;
   padding: 32px 16px;
-  background: var(--surface-2);
+  background: var(--color-background-sunken);
   border-radius: var(--radius-lg);
-  border: 2px dashed var(--stroke);
+  border: 2px dashed var(--color-border);
   transition: background 0.2s ease;
 }
 
@@ -40,20 +40,20 @@
 .empty-state-title {
   font-size: 20px;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--color-foreground);
   margin: 0 0 8px 0;
 }
 
 .empty-state-description {
   font-size: 14px;
-  color: var(--text-secondary);
+  color: var(--color-foreground-muted);
   margin: 0 0 16px 0;
   line-height: 1.6;
 }
 
 .empty-state-details {
-  background: var(--surface-1);
-  border-left: 4px solid var(--accent);
+  background: var(--color-background-raised);
+  border-left: 4px solid var(--color-primary);
   padding: 12px 16px;
   border-radius: var(--radius-sm);
   margin: 16px 0;
@@ -69,7 +69,7 @@
 
 .empty-state-details li {
   font-size: 13px;
-  color: var(--text-primary);
+  color: var(--color-foreground);
   margin: 6px 0;
   position: relative;
   padding-left: 8px;
@@ -79,7 +79,7 @@
   content: '→';
   position: absolute;
   left: -8px;
-  color: var(--accent);
+  color: var(--color-primary);
   font-weight: bold;
 }
 
@@ -94,7 +94,7 @@
 
 .empty-state-action-primary {
   padding: 12px 24px;
-  background: var(--accent);
+  background: var(--color-primary);
   color: white;
   border: none;
   border-radius: var(--radius-md);
@@ -106,13 +106,13 @@
 }
 
 .empty-state-action-primary:hover {
-  background: var(--accent-strong);
+  background: var(--color-primary-hover);
   box-shadow: var(--shadow-lg);
   transform: translateY(-2px);
 }
 
 .empty-state-action-primary:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -123,9 +123,9 @@
 
 .empty-state-action-secondary {
   padding: 12px 24px;
-  background: var(--surface-1);
-  color: var(--accent);
-  border: 2px solid var(--accent);
+  background: var(--color-background-raised);
+  color: var(--color-primary);
+  border: 2px solid var(--color-primary);
   border-radius: var(--radius-md);
   font-weight: 600;
   font-size: 14px;
@@ -134,13 +134,13 @@
 }
 
 .empty-state-action-secondary:hover {
-  background: var(--surface-2);
-  border-color: var(--accent-strong);
-  color: var(--accent-strong);
+  background: var(--color-background-sunken);
+  border-color: var(--color-primary-hover);
+  color: var(--color-primary-hover);
 }
 
 .empty-state-action-secondary:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
