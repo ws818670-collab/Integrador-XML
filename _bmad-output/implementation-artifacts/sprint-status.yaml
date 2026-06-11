@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-06-08
-last_updated: 2026-06-11  # 2-2 → done; epic-2 → done
+last_updated: 2026-06-11  # 3-1 → review; 3-2 → review; 3-3 → in-progress
 project: Integrador-XML
 project_key: NOKEY
 tracking_system: file-system
@@ -71,10 +71,10 @@ development_status:
   # RFs: RF-05.1–5.6, RF-06.1, RF-08.1–8.6
   # UX-DRs: UX-DR3, UX-DR4, UX-DR5, UX-DR6, UX-DR11
   # ─────────────────────────────────────────────────────────────────────────
-  epic-3: backlog
-  3-1-backend-upload-validacao-e-criacao-do-log-de-integracao: backlog
-  3-2-backend-conversao-xml-json-e-envio-ao-avalara: backlog
-  3-3-backend-polling-assincrono-via-cloud-tasks-e-maquina-de-estados: backlog
+  epic-3: in-progress
+  3-1-backend-upload-validacao-e-criacao-do-log-de-integracao: review
+  3-2-backend-conversao-xml-json-e-envio-ao-avalara: review
+  3-3-backend-polling-assincrono-via-cloud-tasks-e-maquina-de-estados: in-progress
   3-4-backend-reprocessamento-manual-de-integracoes-com-falha: backlog
   3-5-interface-de-upload-selecao-de-ambiente-e-zona-de-drag-and-drop: backlog
   3-6-dashboard-com-contadores-de-status-e-integracoes-recentes: backlog

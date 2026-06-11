@@ -169,6 +169,61 @@ export class AvalaraFiscalService {
   }
 
   /**
+   * Consulta status de documento enviado ao Avalara.
+   * Obtém token via AvalaraTokenManager — nunca autentica diretamente.
+   */
+  static async checkStatus(
+    tenantId: string,
+    environment: 'sandbox' | 'production',
+    avalaraDocumentId: string
+  ): Promise<{ status: string; errorMessage?: string; rawResponse: unknown }> {
+    const accessToken = await getAvalaraToken(tenantId, environment);
+    const baseUrl = environment === 'sandbox' ? SANDBOX_INTEGRATION_URL : PROD_INTEGRATION_URL;
+    const url = `${baseUrl}/${avalaraDocumentId}`;
+
+    try {
+      const response = await axios.get(url, {
+        validateStatus: (s) => (s >= 200 && s < 300) || s === 204,
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (response.status === 204 || !response.data) {
+        return { status: 'pending', rawResponse: null };
+      }
+
+      const data = response.data as any;
+      const httpStatusCode = Number(data?.httpStatusCode || response.status || 200);
+      const rawStatus: string = data?.status || data?.integrationStatus
+        || (httpStatusCode >= 400 ? 'REJECTED' : 'CONFIRMED');
+      const normalizedStatus = rawStatus.toLowerCase();
+
+      let errorMessage: string | undefined;
+      const errors = data?.result?.errors;
+      if (errors && typeof errors === 'object' && Object.keys(errors).length > 0) {
+        errorMessage = Object.entries(errors)
+          .map(([field, msgs]) => `${field}: ${Array.isArray(msgs) ? msgs.join('; ') : String(msgs)}`)
+          .join(' | ');
+      } else if (httpStatusCode >= 400) {
+        errorMessage = data?.result?.title || data?.message || `HTTP ${httpStatusCode}`;
+      }
+
+      return { status: normalizedStatus, errorMessage, rawResponse: data };
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response) {
+        const status = error.response.status;
+        const detail = typeof error.response.data === 'string'
+          ? error.response.data
+          : JSON.stringify(error.response.data);
+        throw new Error(`Avalara checkStatus HTTP ${status}: ${detail}`);
+      }
+      throw new Error(`Erro de conexão ao consultar status: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  /**
    * Envia documento fiscal ao Avalara usando credenciais do tenant.
    * Obtém token via AvalaraTokenManager — nunca autentica diretamente.
    */

@@ -1,48 +1,23 @@
 /**
- * Cloud Function handler para processar polling assíncrono
- * Chamada por Cloud Tasks com retry exponencial
- * Created: 2026-02-12
+ * processPollingTask — handler HTTP para Cloud Tasks (Story 3.3)
+ *
+ * Acionado pelo Cloud Tasks após PROCESSING→SENT. Consulta status no Avalara
+ * e transiciona: CONFIRMED, rejected (FAILED) ou retry.
+ * Sempre retorna HTTP 200 para evitar retries automáticos do Cloud Tasks.
  */
 
 import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
-import axios from 'axios';
 import TaskQueueManager from '../services/taskQueueManager';
+import { AvalaraFiscalService } from '../services/avalaraFiscalService';
 import { StateManager } from '../services/stateManager';
 import { AuditLogger } from '../services/auditLogger';
 import { IntegrationLogManager } from '../services/integrationLogManager';
-import { tenantCollection } from '../services/tenantAccess';
-import { getCompleteCredentials } from '../services/credentialsHelper';
-import { getAvalaraToken } from '../services/avalaraTokenManager';
+import { tenantDoc } from '../services/tenantAccess';
 
 const logManager = new IntegrationLogManager();
-const maxPollingAttempts = 5;
-
-async function appendProcessLog(
-  tenantId: string,
-  integrationId: string,
-  message: string,
-  status?: 'pending' | 'processing' | 'success' | 'failed'
-): Promise<void> {
-  const updatePayload: Record<string, unknown> = {
-    processLogs: admin.firestore.FieldValue.arrayUnion(message),
-    updatedAt: new Date(),
-  };
-
-  if (status) {
-    updatePayload.status = status;
-  }
-
-  await tenantCollection(tenantId, 'integration_logs').doc(integrationId).update(updatePayload);
-}
-
-function isTransientPollingError(statusCode?: number): boolean {
-  if (!statusCode) {
-    return true;
-  }
-
-  return statusCode === 204 || statusCode === 408 || statusCode === 429 || statusCode >= 500;
-}
+const SYSTEM_USER = 'system:polling-task';
+const TERMINAL_STATUSES = new Set(['confirmed', 'rejected', 'CONFIRMED', 'FAILED', 'failed']);
 
 function parseTaskPayload(body: any): {
   tenantId?: string;
@@ -54,373 +29,165 @@ function parseTaskPayload(body: any): {
     if (body?.message?.data) {
       return JSON.parse(Buffer.from(body.message.data, 'base64').toString('utf8'));
     }
-
-    if (typeof body === 'string') {
-      return JSON.parse(body);
-    }
-
-    if (Buffer.isBuffer(body)) {
-      return JSON.parse(body.toString('utf8'));
-    }
-
+    if (typeof body === 'string') return JSON.parse(body);
+    if (Buffer.isBuffer(body)) return JSON.parse(body.toString('utf8'));
     return body || {};
   } catch {
     return {};
   }
 }
 
-async function reenqueueOrFail(
-  tenantId: string,
-  integrationId: string,
-  modelo: '55' | '57',
-  attempt: number,
-  pendingMessage: string,
-  finalManualMessage: string
-): Promise<{ requeued: boolean; nextAttempt?: number; manualRequired?: boolean }> {
-  if (attempt < maxPollingAttempts) {
-    const reenqueued = await TaskQueueManager.enqueueRetry(
-      tenantId,
-      integrationId,
-      modelo,
-      attempt,
-      pendingMessage
-    );
-
-    if (reenqueued) {
-      await appendProcessLog(tenantId, integrationId, pendingMessage, 'pending');
-      return { requeued: true, nextAttempt: attempt + 1 };
-    }
-  }
-
-  await appendProcessLog(
-    tenantId,
-    integrationId,
-    `🛑 Consulta automática encerrada após ${maxPollingAttempts} tentativas. ${finalManualMessage}`,
-    'pending'
-  );
-
-  return { requeued: false, manualRequired: true };
-}
-
 /**
- * processPollingTask - HTTP Cloud Function chamada por Cloud Tasks
- * Responsável pelo polling assíncrono contra API Avalara
+ * processPollingTask — HTTP Cloud Function chamada pelo Cloud Tasks.
+ * Polling assíncrono de status contra a API Avalara.
  */
 export const processPollingTask = functions.https.onRequest(async (req, res) => {
-  // Validar que é requisição de Cloud Tasks
   if (req.method !== 'POST') {
-    res.status(405).send('Method Not Allowed');
+    res.status(200).send('Method Not Allowed');
     return;
   }
 
   const payload = parseTaskPayload(req.body);
-  const { tenantId, integrationId, modelo, attempt = 1 } = payload;
+  const { tenantId, integrationId: logId, modelo = '55', attempt = 1 } = payload;
 
-  if (!tenantId || !integrationId || !modelo) {
-    console.error('❌ Payload inválido recebido no polling task:', req.body);
-    res.status(400).json({ success: false, error: 'Invalid polling payload' });
+  if (!tenantId || !logId) {
+    console.error('processPollingTask: payload inválido', req.body);
+    res.status(200).json({ error: 'invalid_payload' });
     return;
   }
 
   try {
+    console.log(`[Polling] log=${logId} tentativa=${attempt}`);
 
-    console.log(
-      `🔄 [Polling] Iniciando polling para integração ${integrationId} (tentativa ${attempt}/${maxPollingAttempts})`
+    // Ler log do Firestore
+    const logRef = tenantDoc(tenantId, 'integration_logs', logId);
+    const logSnap = await logRef.get();
+
+    if (!logSnap.exists) {
+      console.warn(`processPollingTask: log ${logId} não encontrado`);
+      res.status(200).json({ error: 'log_not_found' });
+      return;
+    }
+
+    const logData = logSnap.data() as Record<string, any>;
+    const currentStatus: string = logData.status || '';
+
+    // Idempotência: estado terminal → nada a fazer
+    if (TERMINAL_STATUSES.has(currentStatus)) {
+      console.log(`processPollingTask: log ${logId} já terminal (${currentStatus})`);
+      res.status(200).json({ skipped: true, status: currentStatus });
+      return;
+    }
+
+    const avalaraDocumentId: string | undefined = logData.avalaraId || logData.integrationId;
+    const environment: 'sandbox' | 'production' = logData.environment || 'sandbox';
+
+    if (!avalaraDocumentId) {
+      const msg = 'avalaraDocumentId ausente no log';
+      console.error(`processPollingTask: ${msg} — log ${logId}`);
+      await _fail(tenantId, logId, msg, attempt, modelo as '55' | '57', req);
+      res.status(200).json({ error: 'missing_avalara_id' });
+      return;
+    }
+
+    // Consultar status no Avalara
+    const { status: avalaraStatus, errorMessage } = await AvalaraFiscalService.checkStatus(
+      tenantId, environment, avalaraDocumentId
     );
+    const normalized = avalaraStatus.toLowerCase();
+    console.log(`[Polling] log=${logId} avalaraStatus=${avalaraStatus}`);
 
-    // Recuperar credenciais e informações de integração
-    const logDoc = await tenantCollection(tenantId, 'integration_logs').doc(integrationId).get();
-    if (!logDoc.exists) {
-      console.error(`❌ Log não encontrado: ${integrationId}`);
-      res.status(404).send('Integration log not found');
-      return;
-    }
+    if (normalized === 'confirmed' || normalized === 'approved') {
+      // SENT → CONFIRMED
+      await StateManager.transitionState(tenantId, logId, 'CONFIRMED', 'Confirmado pelo Avalara');
+      await AuditLogger.logStateTransition(tenantId, SYSTEM_USER, logId, 'SENT', 'CONFIRMED', 'Confirmado pelo Avalara', req);
+      await logManager.updateLog(tenantId, logId, {
+        status: 'confirmed',
+        processLogs: [`✅ Confirmado pelo Avalara (tentativa ${attempt})`],
+      } as any);
+      await TaskQueueManager.markTaskCompleted(tenantId, logId, { avalaraStatus });
+      console.log(`[Polling] log=${logId} → CONFIRMED`);
 
-    const logData = logDoc.data() as any;
-    const avalaraId = logData.avalaraId || logData.integrationId;
-    const environment = logData.environment || 'sandbox';
-    const userId = logData.userId || 'system';
+    } else if (normalized === 'rejected' || normalized === 'denied') {
+      // SENT → FAILED (status log = 'rejected')
+      const msg = errorMessage || 'Rejeitado pelo Avalara';
+      await StateManager.transitionWithError(tenantId, logId, 'FAILED', msg);
+      await AuditLogger.logStateTransition(tenantId, SYSTEM_USER, logId, 'SENT', 'FAILED', msg, req);
+      await logManager.updateLog(tenantId, logId, {
+        status: 'rejected',
+        error: msg,
+        processLogs: [`❌ Rejeitado pelo Avalara (tentativa ${attempt}): ${msg}`],
+      } as any);
+      await TaskQueueManager.markTaskFailed(tenantId, logId, msg, attempt);
+      console.log(`[Polling] log=${logId} → rejected — ${msg}`);
 
-    if (!avalaraId) {
-      const errorMessage = 'ID de integração Avalara não encontrado para acompanhamento automático';
-      console.error(`❌ ${errorMessage}: ${integrationId}`);
-      await appendProcessLog(tenantId, integrationId, `❌ ${errorMessage}`, 'failed');
-      await logManager.updateLog(tenantId, integrationId, {
-        status: 'failed',
-        error: errorMessage,
-      });
-      res.status(400).send('Avalara ID not found');
-      return;
-    }
-
-    // Atualizar estado para PROCESSING
-    await StateManager.transitionState(
-      tenantId,
-      integrationId,
-      'PROCESSING',
-      `Polling em progresso (tentativa ${attempt}/${maxPollingAttempts})`
-    );
-
-    // Obter token (cache Firestore — autentica só quando necessário)
-    const accessToken = await getAvalaraToken(tenantId, environment);
-
-    // Fazer polling
-    const pollingEndpoint = environment === 'sandbox'
-      ? `https://api-taxcompliance.sandbox.avalarabrasil.com.br/v2/integration/${avalaraId}`
-      : `https://api-taxcompliance.avalarabrasil.com.br/v2/integration/${avalaraId}`;
-
-    const pollingResponse = await axios.get(pollingEndpoint, {
-      validateStatus: (status) => (status >= 200 && status < 300) || status === 204,
-      headers: { 'Authorization': `Bearer ${accessToken}` }
-    });
-
-    if (pollingResponse.status === 204 || !pollingResponse.data) {
-      const pendingMessage = 'API retornou 204 No Content (documento ainda sem retorno final)';
-      const retryResult = await reenqueueOrFail(
-        tenantId,
-        integrationId,
-        modelo,
-        attempt,
-        pendingMessage,
-        `Use a consulta manual para verificar novamente o retorno 204.`
+    } else if (normalized === 'pending' || normalized === 'processing') {
+      // Ainda aguardando — retry ou esgotamento
+      const retried = await TaskQueueManager.enqueueRetry(
+        tenantId, logId, modelo as '55' | '57', attempt, 'Ainda em processamento na Avalara'
       );
-
-      if (retryResult.requeued) {
-        res.status(202).json({
-          success: true,
-          message: 'Requeued due to 204 No Content',
-          status: 'PENDING',
-          attempt,
-          nextAttempt: retryResult.nextAttempt
-        });
+      if (!retried) {
+        const msg = `Esgotadas todas as tentativas de polling (${attempt})`;
+        await _fail(tenantId, logId, msg, attempt, modelo as '55' | '57', req);
+        console.warn(`[Polling] log=${logId} → esgotado após ${attempt} tentativas`);
       } else {
-        res.status(200).json({
-          success: true,
-          message: 'Automatic polling finished. Manual check required.',
-          status: 'MANUAL_REQUIRED',
-          attempt,
-          manualRequired: true
-        });
+        console.log(`[Polling] log=${logId} → retry enfileirado (tentativa ${attempt + 1})`);
       }
-      return;
-    }
 
-    const effectiveHttpStatus = Number(pollingResponse.data?.httpStatusCode || pollingResponse.status || 200);
-    const status = String(
-      pollingResponse.data?.status
-      || pollingResponse.data?.integrationStatus
-      || (effectiveHttpStatus >= 400 ? 'REJECTED' : 'CONFIRMED')
-    ).toUpperCase();
-
-    console.log(`📊 Status Avalara: ${status}`);
-
-    // Processar resposta
-    if (status === 'CONFIRMED' || status === 'APPROVED') {
-      // ✅ Sucesso: documento confirmado
-      console.log(`✅ Documento confirmado: ${integrationId}`);
-
-      // Transicionar para CONFIRMED
-      await StateManager.transitionState(
-        tenantId,
-        integrationId,
-        'CONFIRMED',
-        `Integração confirmada pela Avalara após ${attempt} polling(s)`
-      );
-      await AuditLogger.logStateTransition(
-        tenantId,
-        userId,
-        integrationId,
-        'PROCESSING',
-        'CONFIRMED',
-        `Confirmado após ${attempt} tentativas`,
-        { headers: req.headers } as any
-      );
-
-      // Atualizar log
-      await logManager.updateLog(tenantId, integrationId, {
-        status: 'success',
-        processLogs: [`✅ Confirmado após ${attempt} polling attempts`, `Status: ${status}`]
-      });
-
-      res.status(200).json({
-        success: true,
-        message: 'Document confirmed',
-        status,
-        attempt
-      });
-    } else if (status === 'REJECTED' || status === 'DENIED') {
-      // ❌ Falha: documento rejeitado
-      console.error(`❌ Documento rejeitado: ${integrationId}`);
-
-      const details = (() => {
-        const errorsObj = pollingResponse.data?.result?.errors;
-        if (errorsObj && typeof errorsObj === 'object' && Object.keys(errorsObj).length > 0) {
-          return Object.entries(errorsObj)
-            .map(([field, msgs]) => `${field}: ${Array.isArray(msgs) ? msgs.join('; ') : String(msgs)}`)
-            .join(' | ');
-        }
-        return pollingResponse.data?.result?.title
-          || pollingResponse.data?.message
-          || pollingResponse.data?.details
-          || 'Sem detalhes';
-      })();
-      const errorMessage = `Documento rejeitado pela Avalara: ${details}`;
-
-      // Transicionar para FAILED
-      await StateManager.transitionWithError(
-        tenantId,
-        integrationId,
-        'FAILED',
-        errorMessage,
-        { status, avalaraResponse: pollingResponse.data }
-      );
-      await AuditLogger.logStateTransition(
-        tenantId,
-        userId,
-        integrationId,
-        'PROCESSING',
-        'FAILED',
-        errorMessage,
-        { headers: req.headers } as any
-      );
-
-      // Atualizar log
-      await logManager.updateLog(tenantId, integrationId, {
-        status: 'failed',
-        error: errorMessage,
-        processLogs: [`❌ Documento rejeitado após ${attempt} polling attempts`, `Status: ${status}`]
-      });
-
-      res.status(400).json({
-        success: false,
-        message: 'Document rejected',
-        error: errorMessage,
-        attempt
-      });
-    } else if (status === 'PENDING' || status === 'PROCESSING') {
-      // ⏳ Ainda processando: reenfileirar se não exceder tentativas
-      console.log(`⏳ Documento ainda processando, reenfileirando... (${attempt}/${maxPollingAttempts})`);
-      const retryResult = await reenqueueOrFail(
-        tenantId,
-        integrationId,
-        modelo,
-        attempt,
-        'Ainda em processamento na Avalara',
-        'Use a consulta manual para verificar o status final da integração.'
-      );
-
-      if (retryResult.requeued) {
-        res.status(202).json({
-          success: true,
-          message: 'Requeued for polling',
-          status,
-          attempt,
-          nextAttempt: retryResult.nextAttempt
-        });
-      } else {
-        res.status(200).json({
-          success: true,
-          message: 'Automatic polling finished. Manual check required.',
-          status: 'MANUAL_REQUIRED',
-          attempt,
-          manualRequired: true
-        });
-      }
     } else {
-      // Status desconhecido
-      console.warn(`⚠️  Status desconhecido da Avalara: ${status}`);
-
-      const retryResult = await reenqueueOrFail(
-        tenantId,
-        integrationId,
-        modelo,
-        attempt,
-        `Status desconhecido recebido: ${status}`,
-        'Use a consulta manual para verificar o status final da integração.'
+      // Status desconhecido — retry conservador
+      console.warn(`[Polling] log=${logId} status desconhecido: ${avalaraStatus}`);
+      const retried = await TaskQueueManager.enqueueRetry(
+        tenantId, logId, modelo as '55' | '57', attempt, `Status desconhecido: ${avalaraStatus}`
       );
-
-      if (retryResult.requeued) {
-        res.status(202).json({
-          success: true,
-          message: 'Requeued due to unknown status',
-          status,
-          attempt,
-          nextAttempt: retryResult.nextAttempt
-        });
-      } else {
-        res.status(200).json({
-          success: true,
-          message: 'Automatic polling finished. Manual check required.',
-          status: 'MANUAL_REQUIRED',
-          attempt,
-          manualRequired: true,
-          unknownStatus: status
-        });
+      if (!retried) {
+        await _fail(tenantId, logId, `Status desconhecido após ${attempt} tentativas: ${avalaraStatus}`, attempt, modelo as '55' | '57', req);
       }
     }
+
   } catch (error: any) {
-    console.error('❌ Erro ao processar polling task:', error.message);
+    const errorMsg = error.message || String(error);
+    console.error(`processPollingTask: erro técnico — ${errorMsg}`);
 
     const statusCode = error?.response?.status as number | undefined;
-    if (tenantId && integrationId && modelo && attempt && isTransientPollingError(statusCode)) {
-      const errorDetail = statusCode
-        ? `Erro transitório HTTP ${statusCode} no polling`
-        : `Erro transitório no polling: ${error.message}`;
+    const isTransient = !statusCode || statusCode === 204 || statusCode === 408 || statusCode >= 500;
 
-      const retryResult = await reenqueueOrFail(
-        tenantId,
-        integrationId,
-        modelo,
-        attempt,
-        errorDetail,
-        'Use a consulta manual para tentar novamente após erro transitório.'
-      );
+    if (isTransient && tenantId && logId) {
+      const retried = await TaskQueueManager.enqueueRetry(
+        tenantId, logId, (modelo || '55') as '55' | '57', attempt || 1, errorMsg
+      ).catch(() => false);
 
-      if (retryResult.requeued) {
-        res.status(202).json({
-          success: true,
-          message: 'Transient polling error. Requeued.',
-          attempt,
-          nextAttempt: retryResult.nextAttempt,
-          statusCode
-        });
-        return;
+      if (!retried) {
+        await _fail(tenantId, logId, errorMsg, attempt || 1, (modelo || '55') as '55' | '57', req);
       }
-
-      res.status(200).json({
-        success: true,
-        message: 'Automatic polling finished after transient errors. Manual check required.',
-        status: 'MANUAL_REQUIRED',
-        attempt,
-        statusCode,
-        manualRequired: true
-      });
-      return;
+    } else if (tenantId && logId) {
+      await _fail(tenantId, logId, errorMsg, attempt || 1, (modelo || '55') as '55' | '57', req);
     }
-
-    // Atualizar estado e log visível para FAILED em erro terminal
-    if (tenantId && integrationId) {
-      try {
-        const errorMessage = `Erro no polling automático: ${error.message}`;
-        await StateManager.transitionWithError(
-          tenantId,
-          integrationId,
-          'FAILED',
-          errorMessage
-        );
-        await appendProcessLog(tenantId, integrationId, `❌ ${errorMessage}`, 'failed');
-        await logManager.updateLog(tenantId, integrationId, {
-          status: 'failed',
-          error: errorMessage,
-        });
-      } catch (updateError) {
-        console.error('❌ Falha ao atualizar log de erro do polling:', updateError);
-      }
-    }
-
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
   }
+
+  // Sempre 200 — Cloud Tasks não retenta
+  res.status(200).json({ processed: true });
 });
+
+async function _fail(
+  tenantId: string,
+  logId: string,
+  errorMsg: string,
+  attempt: number,
+  modelo: '55' | '57',
+  req: any
+): Promise<void> {
+  try {
+    await StateManager.transitionWithError(tenantId, logId, 'FAILED', errorMsg);
+    await AuditLogger.logStateTransition(tenantId, SYSTEM_USER, logId, 'SENT', 'FAILED', errorMsg, req);
+    await logManager.updateLog(tenantId, logId, {
+      status: 'failed',
+      error: errorMsg,
+    });
+    if (attempt > 0) {
+      await TaskQueueManager.markTaskFailed(tenantId, logId, errorMsg, attempt);
+    }
+  } catch (e) {
+    console.error('processPollingTask._fail: erro ao marcar FAILED:', e);
+  }
+}
