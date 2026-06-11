@@ -22,11 +22,23 @@ export interface NFeData {
 
 export interface IntegrationLog {
   id: string;
+  // Campos canônicos (Story 3.1+)
+  tenantId?: string;
+  model?: '55' | '57';
+  xmlHash?: string;
+  xmlFileName?: string;
+  xmlStoragePath?: string;
+  mappingRuleVersion?: string | null;
+  uploadedBy?: string;
+  expiresAt?: { seconds: number; nanoseconds: number } | Date;
+  retryCount?: number;
+  // Campos legados (backward compat)
   fileName: string;
   modelo: string;
-  status: 'pending' | 'processing' | 'success' | 'failed';
-  environment?: 'sandbox' | 'production';
   userId: string;
+  status: 'pending' | 'processing' | 'success' | 'failed'
+        | 'PENDING' | 'PROCESSING' | 'SENT' | 'FAILED' | 'confirmed' | 'rejected';
+  environment?: 'sandbox' | 'production';
   integrationId?: string;
   correlationId?: string;
   numero?: string;
@@ -35,7 +47,7 @@ export interface IntegrationLog {
   error?: string;
   processLogs?: string[];
   jsonFileName?: string;
-  jsonData?: Record<string, any>;  // JSON processado armazenado no Firestore
+  jsonData?: Record<string, any>;
   responseFileName?: string;
   createdAt: Date;
   updatedAt: Date;

@@ -28,6 +28,9 @@ const secretManager = new SecretManagerService();
 // Nova função direta (baseada nos scripts que funcionaram)
 export { processXMLDirect } from './callables/processXMLDirect';
 
+// Upload XML: validação completa + criação de log PENDING (Story 3.1)
+export { uploadXML } from './callables/uploadXML';
+
 // Deletar logs selecionados pelo usuário
 export const deleteIntegrationLogs = functions.https.onCall(async (request) => {
   if (!request.auth) {
@@ -689,53 +692,6 @@ export const processXMLManual = functions.https.onCall(
   }
 );
 
-// Upload de XML via Cloud Function (evita CORS no Storage do navegador)
-export const uploadXML = functions.https.onCall(async (request) => {
-  try {
-    if (!request.auth) {
-      throw new functions.https.HttpsError('unauthenticated', 'Usuário não autenticado');
-    }
-
-    const data = request.data as { 
-      modelo: '55' | '57'; 
-      fileName: string; 
-      content: string;
-      tenantId: string; // Tenant para isolamento
-    };
-
-    if (!data?.modelo || !data?.fileName || !data?.content || !data?.tenantId) {
-      throw new functions.https.HttpsError(
-        'invalid-argument',
-        'Dados incompletos para upload (modelo, fileName, content, tenantId)'
-      );
-    }
-
-    await requireTenantAccess(data.tenantId, request.auth);
-
-    const safeName = data.fileName.replace(/[\\/:*?"<>|]/g, '_');
-    const stampedName = `${Date.now()}-${safeName}`;
-
-    const filePath = await storageService.uploadXML(
-      data.modelo, 
-      stampedName, 
-      data.content,
-      data.tenantId // Passar tenantId para path isolado
-    );
-
-    return { success: true, filePath };
-  } catch (error) {
-    console.error('Erro no upload de XML:', error);
-    
-    if (error instanceof functions.https.HttpsError) {
-      throw error;
-    }
-    
-    throw new functions.https.HttpsError(
-      'internal',
-      `Falha ao fazer upload: ${error instanceof Error ? error.message : String(error)}`
-    );
-  }
-});
 
 // Obter logs de integração
 export const getLogs = functions.https.onCall(async (request) => {
