@@ -3,6 +3,178 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth, useClients, useCredentials } from '../context';
 import { fetchIntegrationLogs, type IntegrationLog } from '../services/xmlService';
 
+// ─── Status config para tenant ativo ──────────────────────────────────────────
+const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; border: string }> = {
+  PENDING:    { label: 'Aguardando',  color: '#92400e', bg: '#fef3c7', border: '#fcd34d' },
+  pending:    { label: 'Aguardando',  color: '#92400e', bg: '#fef3c7', border: '#fcd34d' },
+  PROCESSING: { label: 'Processando', color: '#1e40af', bg: '#dbeafe', border: '#93c5fd' },
+  processing: { label: 'Processando', color: '#1e40af', bg: '#dbeafe', border: '#93c5fd' },
+  SENT:       { label: 'Enviado',     color: '#5b21b6', bg: '#ede9fe', border: '#c4b5fd' },
+  confirmed:  { label: 'Confirmado',  color: '#166534', bg: '#dcfce7', border: '#86efac' },
+  success:    { label: 'Confirmado',  color: '#166534', bg: '#dcfce7', border: '#86efac' },
+  CONFIRMED:  { label: 'Confirmado',  color: '#166534', bg: '#dcfce7', border: '#86efac' },
+  rejected:   { label: 'Rejeitado',   color: '#9a3412', bg: '#ffedd5', border: '#fdba74' },
+  FAILED:     { label: 'Falhou',      color: '#991b1b', bg: '#fee2e2', border: '#fca5a5' },
+  failed:     { label: 'Falhou',      color: '#991b1b', bg: '#fee2e2', border: '#fca5a5' },
+};
+
+const ORDERED_STATUS_KEYS = ['PENDING', 'PROCESSING', 'SENT', 'confirmed', 'rejected', 'FAILED'] as const;
+
+function normalizeStatus(s: string): string {
+  if (s === 'success') return 'confirmed';
+  if (s === 'pending') return 'PENDING';
+  if (s === 'processing') return 'PROCESSING';
+  if (s === 'failed') return 'FAILED';
+  return s;
+}
+
+function formatRelativeTime(isoString: string): string {
+  if (!isoString) return '—';
+  const diff = Date.now() - new Date(isoString).getTime();
+  if (diff < 60_000) return 'agora mesmo';
+  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}min atrás`;
+  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h atrás`;
+  return `${Math.floor(diff / 86_400_000)}d atrás`;
+}
+
+const SKELETON_STYLE: React.CSSProperties = {
+  backgroundColor: '#e2e8f0',
+  borderRadius: '4px',
+  animation: 'pulse 1.5s ease-in-out infinite',
+};
+
+// ─── Seção de Tenant Ativo ────────────────────────────────────────────────────
+function TenantStatusSection({
+  tenantId,
+  tenantName,
+}: {
+  tenantId: string;
+  tenantName: string;
+}) {
+  const [logs, setLogs] = useState<IntegrationLog[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    fetchIntegrationLogs(tenantId, { limit: 50 }, true)
+      .then(data => { if (!cancelled) { setLogs(data); setLoading(false); } })
+      .catch(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [tenantId]);
+
+  const counts = useMemo(() => {
+    const result: Record<string, number> = {};
+    for (const key of ORDERED_STATUS_KEYS) result[key] = 0;
+    for (const log of logs) {
+      const normalized = normalizeStatus(log.status);
+      const key = ORDERED_STATUS_KEYS.find(k => k === normalized || k.toLowerCase() === normalized.toLowerCase());
+      if (key) result[key] = (result[key] || 0) + 1;
+    }
+    return result;
+  }, [logs]);
+
+  const recentLogs = useMemo(() => logs.slice(0, 10), [logs]);
+
+  return (
+    <section style={{ marginBottom: '24px' }}>
+      <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }`}</style>
+      <header style={{ marginBottom: '14px', display: 'flex', alignItems: 'baseline', gap: '12px' }}>
+        <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+          Tenant Ativo: {tenantName}
+        </h3>
+        {loading && (
+          <span style={{ fontSize: '12px', color: '#64748b' }}>carregando…</span>
+        )}
+      </header>
+
+      {/* Contadores de status */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '10px', marginBottom: '20px' }}>
+        {ORDERED_STATUS_KEYS.map(key => {
+          const cfg = STATUS_CONFIG[key];
+          return (
+            <article key={key} style={{
+              border: `1px solid ${loading ? '#e2e8f0' : cfg.border}`,
+              borderRadius: '8px',
+              padding: '14px 12px',
+              backgroundColor: loading ? '#f8fafc' : cfg.bg,
+              textAlign: 'center',
+            }}>
+              <div style={{ fontSize: '11px', fontWeight: 600, color: loading ? '#94a3b8' : cfg.color, marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                {cfg.label}
+              </div>
+              {loading ? (
+                <div style={{ ...SKELETON_STYLE, height: '28px', width: '48px', margin: '0 auto' }} />
+              ) : (
+                <div style={{ fontSize: '24px', fontWeight: 700, color: cfg.color }}>
+                  {counts[key] ?? 0}
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </div>
+
+      {/* Integrações recentes */}
+      <div style={{
+        border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden',
+        backgroundColor: '#fff',
+      }}>
+        <div style={{
+          padding: '10px 14px', borderBottom: '1px solid #e2e8f0',
+          fontSize: '13px', fontWeight: 600, color: '#374151', backgroundColor: '#f8fafc',
+        }}>
+          Integrações Recentes
+        </div>
+        {loading ? (
+          Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} style={{ padding: '12px 14px', borderBottom: i < 4 ? '1px solid #f1f5f9' : 'none', display: 'flex', gap: '12px', alignItems: 'center' }}>
+              <div style={{ ...SKELETON_STYLE, width: '72px', height: '20px', borderRadius: '999px' }} />
+              <div style={{ ...SKELETON_STYLE, width: '60px', height: '16px' }} />
+              <div style={{ ...SKELETON_STYLE, flex: 1, height: '16px' }} />
+              <div style={{ ...SKELETON_STYLE, width: '70px', height: '14px' }} />
+            </div>
+          ))
+        ) : recentLogs.length === 0 ? (
+          <div style={{ padding: '20px', textAlign: 'center', color: '#94a3b8', fontSize: '13px' }}>
+            Nenhuma integração encontrada
+          </div>
+        ) : (
+          recentLogs.map((log, i) => {
+            const cfg = STATUS_CONFIG[log.status] || STATUS_CONFIG['FAILED'];
+            const modelLabel = log.modelo === '55' ? 'NF-e 55' : log.modelo === '57' ? 'CT-e 57' : log.modelo;
+            return (
+              <div key={log.id} style={{
+                padding: '10px 14px',
+                borderBottom: i < recentLogs.length - 1 ? '1px solid #f1f5f9' : 'none',
+                display: 'flex', alignItems: 'center', gap: '12px',
+              }}>
+                <span style={{
+                  padding: '3px 8px', borderRadius: '999px',
+                  border: `1px solid ${cfg.border}`, backgroundColor: cfg.bg,
+                  color: cfg.color, fontSize: '11px', fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                }}>
+                  {cfg.label}
+                </span>
+                <span style={{ fontSize: '11px', color: '#64748b', whiteSpace: 'nowrap' }}>
+                  {modelLabel}
+                </span>
+                <span style={{ fontSize: '13px', color: '#1e293b', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {log.fileName}
+                </span>
+                <span style={{ fontSize: '12px', color: '#94a3b8', whiteSpace: 'nowrap' }}>
+                  {formatRelativeTime(log.createdAt)}
+                </span>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </section>
+  );
+}
+
 type PeriodFilter = 'today' | '7d' | '30d' | 'all';
 
 type ClientSnapshot = {
@@ -379,6 +551,13 @@ export function DashboardPage() {
           {lastUpdatedAt ? ` Atualizado em ${lastUpdatedAt.toLocaleTimeString('pt-BR')}.` : ''}
         </p>
       </div>
+
+      {selectedClientId && (
+        <TenantStatusSection
+          tenantId={selectedClientId}
+          tenantName={selectedClientName ?? selectedClientId}
+        />
+      )}
 
       <div className="dashboard-toolbar">
         <label htmlFor="dashboard-period" className="dashboard-toolbar-label">Periodo:</label>

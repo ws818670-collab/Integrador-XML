@@ -115,14 +115,14 @@ export function AppContent() {
         }
       />
 
-      {/* Home — Upload XML */}
+      {/* Home — Dashboard */}
       <Route
         path="/"
         element={
           <PrivateRoute isAuthenticated={isAuthenticated} isLoading={isLoading}>
             <AppLayout>
               <Suspense fallback={<SkeletonLoader type="page" />}>
-                <MainPage />
+                <DashboardPage />
               </Suspense>
             </AppLayout>
           </PrivateRoute>
