@@ -167,4 +167,39 @@ export class AvalaraFiscalService {
   setCredentials(credentials: AvalaraCredentials): void {
     this.credentials = credentials;
   }
+
+  /**
+   * Envia documento fiscal ao Avalara usando credenciais do tenant.
+   * Obtém token via AvalaraTokenManager — nunca autentica diretamente.
+   */
+  static async send(
+    tenantId: string,
+    environment: 'sandbox' | 'production',
+    jsonPayload: Record<string, unknown>
+  ): Promise<{ avalaraDocumentId: string; rawResponse: unknown }> {
+    const accessToken = await getAvalaraToken(tenantId, environment);
+    const apiUrl = environment === 'sandbox' ? SANDBOX_API_URL : PROD_API_URL;
+
+    try {
+      const response = await axios.post(apiUrl, jsonPayload, {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      const avalaraDocumentId = typeof response.data === 'string'
+        ? response.data
+        : (response.data as any)?.id || String(response.data);
+      return { avalaraDocumentId, rawResponse: response.data };
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response) {
+        const status = error.response.status;
+        const detail = typeof error.response.data === 'string'
+          ? error.response.data
+          : JSON.stringify(error.response.data);
+        throw new Error(`Avalara HTTP ${status}: ${detail}`);
+      }
+      throw new Error(`Erro de conexão com Avalara: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
 }
