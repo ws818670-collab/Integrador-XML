@@ -1,7 +1,7 @@
 // Serviço para integração com API Tax Compliance do Avalara
 
 import axios, { AxiosInstance } from 'axios';
-import { AvalaraTokenManager } from './avalaraTokenManager';
+import { getAvalaraToken } from './avalaraTokenManager';
 import { AvalaraCredentials } from '../types';
 
 interface FiscalDocumentPayload {
@@ -22,19 +22,19 @@ const SANDBOX_INTEGRATION_URL = 'https://api-taxcompliance.sandbox.avalarabrasil
 const PROD_INTEGRATION_URL = 'https://api-taxcompliance.avalarabrasil.com.br/v2/integration';
 
 export class AvalaraFiscalService {
-  private tokenManager: AvalaraTokenManager;
   private axiosInstance: AxiosInstance;
   private credentials: AvalaraCredentials;
+  private tenantId: string;
 
-  constructor(credentials: AvalaraCredentials) {
+  constructor(credentials: AvalaraCredentials, tenantId: string) {
     this.credentials = credentials;
-    this.tokenManager = new AvalaraTokenManager(credentials);
+    this.tenantId = tenantId;
     this.axiosInstance = axios.create();
   }
 
   async sendFiscalDocument(document: FiscalDocumentPayload): Promise<IntegrationResponse> {
     try {
-      const accessToken = await this.tokenManager.getAccessToken();
+      const accessToken = await getAvalaraToken(this.tenantId, this.credentials.environment);
       const apiUrl = this.credentials.environment === 'sandbox' ? SANDBOX_API_URL : PROD_API_URL;
 
       const response = await this.axiosInstance.post<IntegrationResponse>(
@@ -69,7 +69,7 @@ export class AvalaraFiscalService {
 
   async getIntegrationStatus(integrationId: string): Promise<IntegrationResponse> {
     try {
-      const accessToken = await this.tokenManager.getAccessToken();
+      const accessToken = await getAvalaraToken(this.tenantId, this.credentials.environment);
       const baseUrl = this.credentials.environment === 'sandbox' ? SANDBOX_INTEGRATION_URL : PROD_INTEGRATION_URL;
       const url = `${baseUrl}/${integrationId}`;
 
@@ -166,6 +166,5 @@ export class AvalaraFiscalService {
 
   setCredentials(credentials: AvalaraCredentials): void {
     this.credentials = credentials;
-    this.tokenManager.setCredentials(credentials);
   }
 }

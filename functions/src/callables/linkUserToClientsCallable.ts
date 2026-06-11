@@ -77,12 +77,29 @@ export const linkUserToClients = functions.https.onCall(async (request) => {
       }
     }
 
-    const previousClientIds: string[] = userDoc.data()?.clientIds ?? [];
+    const userData = userDoc.data()!;
+    const previousClientIds: string[] = userData.clientIds ?? [];
 
-    // Atualizar usuário com os novos clientIds
+    // Calcular allowedClientIds = clientIds diretos ∪ clientIds herdados dos grupos
+    const groupIds: string[] = userData.groupIds ?? [];
+    let groupClientIds: string[] = [];
+    if (groupIds.length > 0) {
+      const groupDocs = await Promise.all(
+        groupIds.map(gId => getDb().collection('groups').doc(gId).get())
+      );
+      for (const gDoc of groupDocs) {
+        if (gDoc.exists) {
+          const gClientIds: string[] = gDoc.data()?.clientIds ?? [];
+          groupClientIds = groupClientIds.concat(gClientIds);
+        }
+      }
+    }
+    const allowedClientIds = [...new Set([...uniqueClientIds, ...groupClientIds])];
+
+    // Atualizar usuário com os novos clientIds e allowedClientIds corretos
     await userRef.update({
       clientIds: uniqueClientIds,
-      allowedClientIds: uniqueClientIds,
+      allowedClientIds,
       updatedAt: admin.firestore.Timestamp.now(),
     });
 

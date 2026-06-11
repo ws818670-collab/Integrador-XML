@@ -50,7 +50,10 @@ export async function getAvalaraToken(
   );
 
   const accessToken: string = response.data.access_token;
-  const expiresIn: number   = response.data.expires_in ?? 86400;
+  if (!accessToken) {
+    throw new Error(`Avalara retornou access_token inválido para ${tenantId}/${environment}`);
+  }
+  const expiresIn: number = response.data.expires_in || 86400;
 
   await cacheRef.set({
     accessToken,

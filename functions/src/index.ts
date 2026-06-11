@@ -7,6 +7,7 @@ import { StorageService } from './services/storageService';
 import { AvalaraCredentials } from './types';
 import { requireTenantAccess, tenantCollection, tenantDoc } from './services/tenantAccess';
 import { getCompleteCredentials } from './services/credentialsHelper';
+import { getAvalaraToken } from './services/avalaraTokenManager';
 import { SecretManagerService } from './services/secretManager';
 import { AuditLogger } from './services/auditLogger';
 import { IdempotencyManager } from './services/idempotencyManager';
@@ -230,6 +231,13 @@ export const avalaraAuth = functions.https.onCall(async (request) => {
     if (data.clientSecret) {
       console.log('🔐 Salvando clientSecret no Secret Manager...');
       await secretManager.saveSecret(data.tenantId, data.environment, data.clientSecret);
+      // Invalidar cache para forçar re-autenticação com as novas credenciais
+      try {
+        await admin.firestore()
+          .collection('tenants').doc(data.tenantId)
+          .collection('auth_cache').doc(data.environment)
+          .delete();
+      } catch { /* não-crítico */ }
       credentials = {
         clientId: data.clientId,
         clientSecret: data.clientSecret,
@@ -245,8 +253,12 @@ export const avalaraAuth = functions.https.onCall(async (request) => {
     }
 
     // Testar autenticação na Avalara
-    const service = new AvalaraFiscalService(credentials);
-    const token = await service['tokenManager'].getAccessToken();
+    let token: string;
+    try {
+      token = await getAvalaraToken(data.tenantId, data.environment);
+    } catch (authErr) {
+      throw new Error(`AUTH_FAILURE: Falha ao autenticar na Avalara: ${authErr instanceof Error ? authErr.message : String(authErr)}`);
+    }
 
     if (!token) {
       throw new Error('Token não foi retornado pela API Avalara');
@@ -542,7 +554,7 @@ export const processXMLManual = functions.https.onCall(
         await StateManager.transitionState(tenantId, logId, 'SENT', 'XML enviado para Avalara');
         await AuditLogger.logStateTransition(tenantId, request.auth.uid, logId, 'PROCESSING', 'SENT', 'XML enviado', request, environment);
 
-        const fiscalService = new AvalaraFiscalService(credentials);
+        const fiscalService = new AvalaraFiscalService(credentials, tenantId);
         const integrationResponse = await fiscalService.sendFiscalDocument(jsonDocument as any);
         const integrationId = typeof integrationResponse === 'string'
           ? integrationResponse
@@ -827,7 +839,7 @@ export const reprocessIntegration = functions.https.onCall(
               taxCodeOverride,
             });
 
-      const fiscalService = new AvalaraFiscalService(credentials);
+      const fiscalService = new AvalaraFiscalService(credentials, data.tenantId);
       const integrationResponse = await fiscalService.sendFiscalDocument(jsonDocument as any);
 
       // Polling de status
@@ -968,8 +980,21 @@ export const avalaraAuthTest = functions.https.onCall(async (request) => {
     // Caso contrário, tentar autenticação real
     console.log('Iniciando autenticação real para ambiente:', data.environment);
 
-    const service = new AvalaraFiscalService(data);
-    const token = await service['tokenManager'].getAccessToken();
+    // Persistir credenciais e limpar cache para garantir que o teste usa o secret do payload
+    await secretManager.saveSecret(data.tenantId, data.environment, data.clientSecret);
+    try {
+      await admin.firestore()
+        .collection('tenants').doc(data.tenantId)
+        .collection('auth_cache').doc(data.environment)
+        .delete();
+    } catch { /* não-crítico */ }
+
+    let token: string;
+    try {
+      token = await getAvalaraToken(data.tenantId, data.environment);
+    } catch (authErr) {
+      throw new Error(`AUTH_FAILURE: Falha ao autenticar na Avalara: ${authErr instanceof Error ? authErr.message : String(authErr)}`);
+    }
 
     if (!token) {
       throw new Error('Token não foi retornado pela API Avalara');

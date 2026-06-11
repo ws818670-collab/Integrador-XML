@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useAuth, useCredentials, useClients } from '../context';
+import { useAuth, useCredentials, useClients, useUI } from '../context';
 import { httpsCallable } from 'firebase/functions';
 import { functions, firestore } from '../firebase-config';
 import { CredentialsForm } from '../components/CredentialsForm';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { collection, getDocs, doc, getDoc, updateDoc } from 'firebase/firestore';
-import { createNewTenant, sendCurrentUserPasswordResetEmail, updateUserProfile as updateAuthUserProfile } from '../services/authService';
+import { createNewTenant, sendCurrentUserPasswordResetEmail, updateUserProfile as updateAuthUserProfile, saveCredentialsSecurely, deleteCredentialsSecurely } from '../services/authService';
 import { linkUserToClients } from '../services/userManagementService';
 import '../styles/settings-page.css';
 
@@ -48,17 +48,15 @@ export function SettingsPage() {
     savedAt: contextSavedAt,
   } = useCredentials();
   const { selectedClientId } = useClients();
-  const [isValidating, setIsValidating] = useState(false);
-  const [isSaved, setIsSaved] = useState(false);
-  const [savedAt, setSavedAt] = useState<Date | undefined>();
+  const { showToast } = useUI();
+  const [isSaving, setIsSaving] = useState(false);
   const [initialCredentials, setInitialCredentials] = useState<{
     clientId: string;
     environment: 'sandbox' | 'production';
     hasSecret?: boolean;
   } | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isDeletingCredentials, setIsDeletingCredentials] = useState(false);
+  const [pendingDeleteEnv, setPendingDeleteEnv] = useState<'sandbox' | 'production' | null>(null);
 
   // Tab ativa
   const [activeTab, setActiveTab] = useState<SettingsTab>('credentials');
@@ -85,9 +83,6 @@ export function SettingsPage() {
   const [selectedClientIds, setSelectedClientIds] = useState<string[]>([]);
   const [isLinkingUser, setIsLinkingUser] = useState(false);
   const [linkMessage, setLinkMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-
-  // State para credenciais (alterado de isValidated para isSavedSuccessfully)
-  const [isSavedSuccessfully, setIsSavedSuccessfully] = useState(false);
 
   // State para gerenciar tenants/clientes
   const [tenants, setTenants] = useState<any[]>([]);
@@ -491,14 +486,6 @@ export function SettingsPage() {
   }, [defaultFormData, editingTenantId, formData, profileName, selectedClientIds.length, selectedUserId, userProfile?.name]);
 
   const activeFeedback = useMemo(() => {
-    if (activeTab === 'credentials') {
-      return errorMessage
-        ? { type: 'error' as const, text: errorMessage }
-        : successMessage
-          ? { type: 'success' as const, text: successMessage }
-          : null;
-    }
-
     if (activeTab === 'profile') {
       return profileMessage;
     }
@@ -512,7 +499,7 @@ export function SettingsPage() {
     }
 
     return null;
-  }, [activeTab, errorMessage, linkMessage, profileMessage, successMessage, taxCodesImportMessage, tenantMessage]);
+  }, [activeTab, linkMessage, profileMessage, taxCodesImportMessage, tenantMessage]);
 
   const requestTabChange = (nextTab: SettingsTab) => {
     if (nextTab === activeTab) return;
@@ -560,6 +547,7 @@ export function SettingsPage() {
           name: sanitizedName,
           updatedAt: new Date(),
         },
+        sessionExpired: false,
       });
       setProfileMessage({ type: 'success', text: '✅ Perfil atualizado com sucesso.' });
     } catch (error) {
@@ -770,9 +758,6 @@ export function SettingsPage() {
   useEffect(() => {
     if (!selectedClientId) {
       setInitialCredentials(null);
-      setIsSavedSuccessfully(false);
-      setIsSaved(false);
-      setSavedAt(undefined);
       return;
     }
 
@@ -782,16 +767,17 @@ export function SettingsPage() {
         environment: contextEnvironment,
         hasSecret: contextHasSecret,
       });
-      setIsSavedSuccessfully(true);
-      setSavedAt(contextSavedAt || undefined);
       return;
     }
 
     setInitialCredentials(null);
-    setIsSavedSuccessfully(false);
-    setIsSaved(false);
-    setSavedAt(undefined);
+    // contextSavedAt está aqui como trigger intencional: força re-sync quando savedAt muda
   }, [selectedClientId, contextClientId, contextEnvironment, contextHasSecret, contextSavedAt]);
+
+  // Bug fix: fechar painel de confirmação de exclusão ao trocar de cliente
+  useEffect(() => {
+    setPendingDeleteEnv(null);
+  }, [selectedClientId]);
 
   useEffect(() => {
     setProfileName(String(userProfile?.name || ''));
@@ -906,134 +892,75 @@ export function SettingsPage() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [hasUnsavedChanges]);
 
-  const handleValidate = async (credentials: {
+  const handleSaveCredentials = async (credentials: {
     clientId: string;
     clientSecret: string;
     environment: 'sandbox' | 'production';
   }) => {
-    setIsValidating(true);
-    setErrorMessage(null);
-    setSuccessMessage(null);
-
-    // Debug: Verificar o valor de selectedClientId
-    console.log('[SettingsPage] handleValidate - selectedClientId:', selectedClientId);
-
-    // Validar se um cliente está selecionado
     if (!selectedClientId) {
-      setErrorMessage('❌ Selecione um cliente na barra superior antes de salvar credenciais');
-      setIsValidating(false);
+      showToast('Selecione um cliente na barra superior antes de salvar credenciais', 'error');
       return;
     }
 
-    try {
-      const avalaraAuth = httpsCallable(functions, 'avalaraAuth');
+    setIsSaving(true);
 
-      const payload = {
+    try {
+      await saveCredentialsSecurely({
         clientId: credentials.clientId,
         clientSecret: credentials.clientSecret,
         environment: credentials.environment,
         tenantId: selectedClientId,
-      };
-
-      // Debug: Verificar payload antes de enviar
-      console.log('[SettingsPage] Enviando payload:', {
-        ...payload,
-        clientSecret: '***HIDDEN***',
       });
 
-      const response = await avalaraAuth(payload);
+      setCredentials({
+        clientId: credentials.clientId,
+        environment: credentials.environment,
+        hasSecret: true,
+        savedAt: new Date(),
+      });
 
-      if ((response.data as any).success) {
-        // Manter isSavedSuccessfully como true permanentemente
-        // (resetar apenas quando o usuário alterar as credenciais)
-        setIsSavedSuccessfully(true);
-        setIsSaved(true);
-        setSavedAt(new Date());
+      setInitialCredentials({
+        clientId: credentials.clientId,
+        environment: credentials.environment,
+        hasSecret: true,
+      });
 
-        // 🔑 IMPORTANTE: Atualizar o contexto global para que MainPage saiba que credenciais estão configuradas
-        setCredentials({
-          clientId: credentials.clientId,
-          environment: credentials.environment,
-          validated: true,
-          hasSecret: true,
-          savedAt: new Date(),
-        });
-
-        setInitialCredentials({
-          clientId: credentials.clientId,
-          environment: credentials.environment,
-          hasSecret: true,
-        });
-
-        setSuccessMessage(`✅ Credenciais ${credentials.environment} validadas e salvas com sucesso.`);
-
-        // Apenas resetar o isSaved (a mensagem "Salvo no banco de dados") após 5s
-        setTimeout(() => {
-          setIsSaved(false);
-        }, 5000);
-      } else {
-        setIsSavedSuccessfully(false);
-        setErrorMessage((response.data as any).message || 'Erro ao validar credenciais');
-      }
+      showToast('Credenciais salvas com sucesso', 'success');
     } catch (error: any) {
-      setIsSavedSuccessfully(false);
-      setErrorMessage(error.message || 'Erro ao validar credenciais na Avalara');
-      console.error('Erro:', error);
+      showToast(`Erro ao salvar credenciais de ${credentials.environment}. Tente novamente.`, 'error');
+      console.error('Erro ao salvar credenciais:', error);
     } finally {
-      setIsValidating(false);
+      setIsSaving(false);
     }
   };
   
-  const handleDeleteCredentials = async (payload: {
-    clientId: string;
-    environment: 'sandbox' | 'production';
-  }) => {
-    const confirmed = window.confirm(
-      `Confirmar exclusão das credenciais ${payload.environment.toUpperCase()} do cliente selecionado?`
-    );
+  const handleDeleteCredentials = (environment: 'sandbox' | 'production') => {
+    setPendingDeleteEnv(environment);
+  };
 
-    if (!confirmed) {
-      return;
-    }
-
-    if (!selectedClientId) {
-      setErrorMessage('❌ Selecione um cliente na barra superior antes de excluir credenciais');
-      return;
-    }
+  const handleConfirmDelete = async () => {
+    if (!pendingDeleteEnv || !selectedClientId) return;
 
     setIsDeletingCredentials(true);
-    setErrorMessage(null);
-    setSuccessMessage(null);
 
     try {
-      const deleteCredentialsSecurely = httpsCallable(functions, 'deleteCredentialsSecurely');
-      const response = await deleteCredentialsSecurely({
-        tenantId: selectedClientId,
-        environment: payload.environment,
+      await deleteCredentialsSecurely(selectedClientId, pendingDeleteEnv);
+
+      setInitialCredentials(null);
+      setCredentials({
+        clientId: null,
+        environment: pendingDeleteEnv,
+        hasSecret: false,
+        savedAt: null,
       });
 
-      if ((response.data as any)?.success) {
-        setIsSavedSuccessfully(false);
-        setIsSaved(false);
-        setSavedAt(undefined);
-        setInitialCredentials(null);
-        setCredentials({
-          clientId: null,
-          environment: payload.environment,
-          validated: false,
-          hasSecret: false,
-          savedAt: null,
-        });
-
-        setSuccessMessage(`✅ Credenciais ${payload.environment} excluidas com sucesso para o cliente selecionado.`);
-      } else {
-        setErrorMessage((response.data as any)?.message || 'Erro ao excluir credenciais');
-      }
+      showToast(`Credenciais ${pendingDeleteEnv} removidas com sucesso`, 'success');
     } catch (error: any) {
-      setErrorMessage(error.message || 'Erro ao excluir credenciais');
+      showToast(`Erro ao excluir credenciais de ${pendingDeleteEnv}. Tente novamente.`, 'error');
       console.error('Erro ao excluir credenciais:', error);
     } finally {
       setIsDeletingCredentials(false);
+      setPendingDeleteEnv(null);
     }
   };
 
@@ -1056,7 +983,6 @@ export function SettingsPage() {
       const result = await createNewTenant({
         name: formData.name,
         cnpj: normalizedCnpjs[0] || undefined,
-        cnpjs: normalizedCnpjs.length > 0 ? normalizedCnpjs : undefined,
         enabledModels: formData.enabledModels,
       });
 
@@ -1391,19 +1317,49 @@ export function SettingsPage() {
         {/* TAB 1: CREDENCIAIS */}
         {activeTab === 'credentials' && (
           <div>
+            {pendingDeleteEnv && (
+              <div style={{
+                padding: '16px', borderRadius: '8px', border: '1px solid var(--color-status-rejected)',
+                background: 'var(--color-background-raised)', marginBottom: '12px'
+              }}>
+                <p style={{ margin: '0 0 12px', fontSize: '14px', color: 'var(--color-foreground)' }}>
+                  Excluir credenciais de <strong>{pendingDeleteEnv}</strong> do tenant{' '}
+                  <strong>{tenants.find(t => t.id === selectedClientId)?.name || selectedClientId}</strong>?
+                  Esta ação é irreversível e o token OAuth será invalidado imediatamente.
+                </p>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    onClick={handleConfirmDelete}
+                    disabled={isDeletingCredentials}
+                    style={{
+                      background: 'var(--color-status-rejected)', color: 'white', border: 'none',
+                      borderRadius: '6px', padding: '8px 16px', cursor: isDeletingCredentials ? 'not-allowed' : 'pointer',
+                      opacity: isDeletingCredentials ? 0.7 : 1,
+                    }}
+                  >
+                    {isDeletingCredentials ? 'Excluindo...' : 'Confirmar exclusão'}
+                  </button>
+                  <button
+                    onClick={() => setPendingDeleteEnv(null)}
+                    disabled={isDeletingCredentials}
+                    style={{
+                      background: 'var(--color-background-raised)', border: '1px solid var(--color-border)',
+                      borderRadius: '6px', padding: '8px 16px', cursor: isDeletingCredentials ? 'not-allowed' : 'pointer',
+                      color: 'var(--color-foreground)',
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            )}
+
             <CredentialsForm
-              onValidate={handleValidate}
+              onSave={handleSaveCredentials}
               onDeleteCredentials={handleDeleteCredentials}
-              onEnvironmentChange={(nextEnv) => {
-                setCredentials({ environment: nextEnv });
-                localStorage.setItem('selectedEnvironment', nextEnv);
-              }}
+              onEnvironmentChange={(nextEnv) => setCredentials({ environment: nextEnv })}
               initialCredentials={initialCredentials}
-              isSavedSuccessfully={isSavedSuccessfully}
-              currentEnv={contextEnvironment}
-              isSaved={isSaved}
-              savedAt={savedAt}
-              isValidating={isValidating}
+              isSaving={isSaving}
               isDeleting={isDeletingCredentials}
             />
 

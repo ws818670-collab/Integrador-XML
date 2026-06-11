@@ -4,7 +4,7 @@ baseline_commit: 20e5a421934e916edcf56605401b7d6151de1da3
 
 # Story 1.5: Gestão de Usuários e Grupos de Acesso
 
-Status: in-progress
+Status: done
 
 ## Story
 
@@ -221,22 +221,24 @@ claude-sonnet-4-6
 - T2: `renderUsersTab()` implementado com: carregamento condicional por tab, skeleton rows, formulário inline de criação, painel expand por usuário com checkboxes de tenant (link/unlink otimístico), seção de Grupos via `GroupsManagement`.
 - T3.1: `createUser()` em `authService.ts` já passa `email`, `password`, `name`, `role` para `createUserSecurely` — confirmado sem alteração.
 - TypeScript compilou limpo em functions e hosting após todas as alterações.
+- Review Patches: Callable corrigido para calcular `allowedClientIds` como união de clientIds diretos + clientIds de grupos; frontend recarrega usuário do Firestore após link/unlink (estado local preciso); `logGroupAudit` adicionado a todas as operações de grupo (AC6 ✅); proteção double-click via `linkingKeys`; row do usuário exibe nomes de tenants e grupos (AC1 ✅).
 
 ### File List
 
 - `functions/src/callables/createUserSecurely.ts` — lazy getters para `db` e `auth`
-- `functions/src/callables/linkUserToClientsCallable.ts` — lazy getter para `db`, import AuditLogger, audit log em update-user-access
-- `hosting/src/pages/AdminPage.tsx` — users tab completa: estado, effects, handlers, renderUsersTab, integração GroupsManagement
+- `functions/src/callables/linkUserToClientsCallable.ts` — lazy getter para `db`, import AuditLogger, audit log em update-user-access, allowedClientIds calculado como união com grupos
+- `hosting/src/pages/AdminPage.tsx` — users tab completa: estado, effects, handlers, renderUsersTab, integração GroupsManagement; grupos/tenants carregados juntos; nomes exibidos no row; proteção double-click; reload do usuário após link/unlink
+- `hosting/src/services/authService.ts` — import addDoc, helper logGroupAudit, audit logging em createGroup/deleteGroup/addUserToGroup/removeUserFromGroup/addClientToGroup/removeClientFromGroup
 
 ### Review Findings
 
 - [x] [Review][Decision] Frontend usa `linkClientToUser`/`unlinkClientFromUser` direto → RESOLVIDO opção B: frontend chamará o callable `linkUserToClients`; callable será corrigido para incluir `refreshUserAllowedClients` após update
 - [x] [Review][Decision] `users.filter(u => u.role !== 'admin')` → RESOLVIDO opção A: intencional, admins têm acesso irrestrito — adicionar comentário explicativo
-- [ ] [Review][Patch] `linkUserToClients` callable: `allowedClientIds: uniqueClientIds` apaga acesso derivado de grupos — deveria ser a união de clientIds diretos + todos os clientIds dos grupos do usuário [functions/src/callables/linkUserToClientsCallable.ts:83-87]
-- [ ] [Review][Patch] Atualização otimista de `handleLinkTenant`/`handleUnlinkTenant` espelha só `clientIds`, mas `allowedClientIds` real inclui tenants via grupos — estado local diverge do Firestore após a operação. Solução: recarregar o usuário afetado após cada link/unlink em vez de calcular localmente [hosting/src/pages/AdminPage.tsx:392-432]
-- [ ] [Review][Patch] AC6 FAIL: operações de grupo (`createGroup`, `addUserToGroup`, `addClientToGroup`, etc.) são Firestore-diretas sem nenhum `AuditLogger.log` — viola AC6 que exige log de toda ação administrativa. Requer callable de auditoria ou logging nas funções de grupo existentes [hosting/src/services/authService.ts + hosting/src/components/GroupsManagement.tsx]
-- [ ] [Review][Patch] Sem proteção contra double-click em "Vincular"/"Remover" — sem estado de loading/disabled, dois cliques rápidos disparam duas chamadas concorrentes para o mesmo user+tenant [hosting/src/pages/AdminPage.tsx:914-926]
-- [ ] [Review][Patch] AC1 PARTIAL: lista de usuários exibe contagem de tenants/grupos (`{user.clientIds.length} tenant(s)`) mas não os nomes; spec diz "linked tenants, groups" (implica nomes visíveis) [hosting/src/pages/AdminPage.tsx:827-829]
+- [x] [Review][Patch] `linkUserToClients` callable: `allowedClientIds: uniqueClientIds` apaga acesso derivado de grupos — deveria ser a união de clientIds diretos + todos os clientIds dos grupos do usuário [functions/src/callables/linkUserToClientsCallable.ts:83-87]
+- [x] [Review][Patch] Atualização otimista de `handleLinkTenant`/`handleUnlinkTenant` espelha só `clientIds`, mas `allowedClientIds` real inclui tenants via grupos — estado local diverge do Firestore após a operação. Solução: recarregar o usuário afetado após cada link/unlink em vez de calcular localmente [hosting/src/pages/AdminPage.tsx:392-432]
+- [x] [Review][Patch] AC6 FAIL: operações de grupo (`createGroup`, `addUserToGroup`, `addClientToGroup`, etc.) são Firestore-diretas sem nenhum `AuditLogger.log` — viola AC6 que exige log de toda ação administrativa. Requer callable de auditoria ou logging nas funções de grupo existentes [hosting/src/services/authService.ts + hosting/src/components/GroupsManagement.tsx]
+- [x] [Review][Patch] Sem proteção contra double-click em "Vincular"/"Remover" — sem estado de loading/disabled, dois cliques rápidos disparam duas chamadas concorrentes para o mesmo user+tenant [hosting/src/pages/AdminPage.tsx:914-926]
+- [x] [Review][Patch] AC1 PARTIAL: lista de usuários exibe contagem de tenants/grupos (`{user.clientIds.length} tenant(s)`) mas não os nomes; spec diz "linked tenants, groups" (implica nomes visíveis) [hosting/src/pages/AdminPage.tsx:827-829]
 - [x] [Review][Defer] `formatDate` com Firestore Timestamp produz "Invalid Date" — `listAllClients` já converte via `.toDate()`, mas se algum documento antigo vier sem conversão o display quebra — deferred, pre-existing
 - [x] [Review][Defer] `onRefresh` inline arrow recriada a cada render — `GroupsManagement` não usa em dep array hoje, sem impacto atual — deferred, pre-existing
 - [x] [Review][Defer] `AuditLogger.log` await após Firestore update comprometido — `AuditLogger` já tem try/catch interno; baixo risco hoje — deferred, pre-existing
@@ -248,3 +250,4 @@ claude-sonnet-4-6
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-06-09 | 1.0 | Implementação completa (T1+T2+T3+T4) — cold-start fixes, audit log, users tab com grupos | claude-sonnet-4-6 |
+| 2026-06-10 | 1.1 | Review patches — allowedClientIds corrigido (callable+Firestore direto), logGroupAudit (AC6), proteção double-click, reload pós-link/unlink, exibição de nomes (AC1) | claude-sonnet-4-6 |

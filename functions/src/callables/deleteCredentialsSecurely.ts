@@ -4,8 +4,8 @@ import { SecretManagerService } from '../services/secretManager';
 import { requireTenantAccess } from '../services/tenantAccess';
 import { AuditLogger } from '../services/auditLogger';
 
-const db = admin.firestore();
-const secretManager = new SecretManagerService();
+const getDb = () => admin.firestore();
+const getSecretManager = () => new SecretManagerService();
 
 /**
  * Exclui credenciais Avalara de forma segura para um tenant + ambiente.
@@ -40,7 +40,7 @@ export const deleteCredentialsSecurely = functions.https.onCall(async (request) 
     await requireTenantAccess(tenantId, request.auth);
 
     // Remover metadata do Firestore (idempotente)
-    await db
+    await getDb()
       .collection('tenants')
       .doc(tenantId)
       .collection('credentials')
@@ -48,7 +48,18 @@ export const deleteCredentialsSecurely = functions.https.onCall(async (request) 
       .delete();
 
     // Remover secret no Secret Manager (idempotente: se nao existir, so registra warning)
-    await secretManager.deleteSecret(tenantId, environment);
+    await getSecretManager().deleteSecret(tenantId, environment);
+
+    // Invalidar token cacheado — credenciais removidas, token não pode mais ser usado
+    try {
+      await getDb()
+        .collection('tenants').doc(tenantId)
+        .collection('auth_cache').doc(environment)
+        .delete();
+      console.log(`🔑 Cache de token invalidado para ${tenantId}/${environment}`);
+    } catch (cacheErr) {
+      console.warn(`⚠️ Falha ao invalidar cache de token (não-crítico):`, cacheErr);
+    }
 
     await AuditLogger.log(
       'CREDENTIALS_DELETED',

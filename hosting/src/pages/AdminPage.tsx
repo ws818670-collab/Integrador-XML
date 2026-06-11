@@ -5,6 +5,7 @@ import { SkeletonLoader } from '../components/SkeletonLoader';
 import {
   createNewTenant, updateTenant, listAllClients,
   createUser, listAllUsers, linkClientToUser, unlinkClientFromUser,
+  getUserProfile, listAllGroups,
 } from '../services/authService';
 import type { Client, UserProfile } from '../types/auth';
 import { GroupsManagement } from '../components/GroupsManagement';
@@ -72,6 +73,9 @@ export function AdminPage() {
   const [userCreateForm, setUserCreateForm] = useState({ name: '', email: '', password: '' });
   const [isCreatingUser, setIsCreatingUser] = useState(false);
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
+  const [groups, setGroups] = useState<{ id: string; name: string }[]>([]);
+  // Rastreia operações link/unlink em andamento: chave = `${userId}:${tenantId}`
+  const [linkingKeys, setLinkingKeys] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (currentTab !== 'users') return;
@@ -79,8 +83,11 @@ export function AdminPage() {
     async function loadUsers() {
       setIsLoadingUsers(true);
       try {
-        const loaded = await listAllUsers();
-        if (!cancelled) setUsers(loaded);
+        const [loaded, loadedGroups] = await Promise.all([listAllUsers(), listAllGroups()]);
+        if (!cancelled) {
+          setUsers(loaded);
+          setGroups(loadedGroups.map(g => ({ id: g.id, name: g.name })));
+        }
       } catch (error) {
         if (!cancelled) {
           const msg = error instanceof Error ? error.message : 'Erro desconhecido';
@@ -227,32 +234,42 @@ export function AdminPage() {
   };
 
   const handleLinkTenant = async (userId: string, tenantId: string) => {
+    const key = `${userId}:${tenantId}`;
+    if (linkingKeys.has(key)) return;
+    setLinkingKeys(prev => new Set(prev).add(key));
     try {
       await linkClientToUser(userId, tenantId);
-      setUsers(prev => prev.map(u =>
-        u.uid === userId
-          ? { ...u, clientIds: [...u.clientIds, tenantId], allowedClientIds: [...(u.allowedClientIds ?? []), tenantId] }
-          : u
-      ));
+      // Recarregar do Firestore para refletir allowedClientIds correto (inclui acesso via grupos)
+      const updated = await getUserProfile(userId);
+      if (updated) setUsers(prev => prev.map(u => u.uid === userId
+        ? { ...updated, clientIds: updated.clientIds ?? [], groupIds: updated.groupIds ?? [] }
+        : u));
       showToast('Acesso ao tenant vinculado', 'success');
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'Erro desconhecido';
       showToast(`Erro ao vincular tenant: ${msg}`, 'error');
+    } finally {
+      setLinkingKeys(prev => { const next = new Set(prev); next.delete(key); return next; });
     }
   };
 
   const handleUnlinkTenant = async (userId: string, tenantId: string) => {
+    const key = `${userId}:${tenantId}`;
+    if (linkingKeys.has(key)) return;
+    setLinkingKeys(prev => new Set(prev).add(key));
     try {
       await unlinkClientFromUser(userId, tenantId);
-      setUsers(prev => prev.map(u =>
-        u.uid === userId
-          ? { ...u, clientIds: u.clientIds.filter(id => id !== tenantId), allowedClientIds: (u.allowedClientIds ?? []).filter(id => id !== tenantId) }
-          : u
-      ));
+      // Recarregar do Firestore para refletir allowedClientIds correto (inclui acesso via grupos)
+      const updated = await getUserProfile(userId);
+      if (updated) setUsers(prev => prev.map(u => u.uid === userId
+        ? { ...updated, clientIds: updated.clientIds ?? [], groupIds: updated.groupIds ?? [] }
+        : u));
       showToast('Acesso ao tenant removido', 'success');
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'Erro desconhecido';
       showToast(`Erro ao remover tenant: ${msg}`, 'error');
+    } finally {
+      setLinkingKeys(prev => { const next = new Set(prev); next.delete(key); return next; });
     }
   };
 
@@ -555,8 +572,15 @@ export function AdminPage() {
                   <div style={{ fontSize: '12px', color: 'var(--color-foreground-muted)', marginTop: '3px' }}>
                     {user.email}
                     {' · '}
-                    {user.clientIds.length} tenant(s)
-                    {user.groupIds.length > 0 && ` · ${user.groupIds.length} grupo(s)`}
+                    {user.clientIds.length === 0
+                      ? 'Sem tenants'
+                      : user.clientIds.map(id => tenants.find(t => t.id === id)?.name ?? id).join(', ')}
+                    {user.groupIds.length > 0 && (
+                      <>
+                        {' · Grupos: '}
+                        {user.groupIds.map(id => groups.find(g => g.id === id)?.name ?? id).join(', ')}
+                      </>
+                    )}
                   </div>
                 </div>
                 <button
@@ -587,22 +611,25 @@ export function AdminPage() {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                       {tenants.map(tenant => {
                         const linked = user.clientIds.includes(tenant.id);
+                        const busy = linkingKeys.has(`${user.uid}:${tenant.id}`);
                         return (
                           <div key={tenant.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '6px', background: linked ? 'var(--color-background-raised)' : 'transparent', border: '1px solid var(--color-border)' }}>
                             <span style={{ fontSize: '13px' }}>{tenant.name}</span>
                             <button
+                              disabled={busy}
                               onClick={() => linked ? handleUnlinkTenant(user.uid, tenant.id) : handleLinkTenant(user.uid, tenant.id)}
                               style={{
                                 padding: '4px 12px',
                                 fontSize: '12px',
                                 border: 'none',
                                 borderRadius: '4px',
-                                cursor: 'pointer',
+                                cursor: busy ? 'not-allowed' : 'pointer',
+                                opacity: busy ? 0.6 : 1,
                                 background: linked ? 'var(--color-status-rejected)' : 'var(--color-primary)',
                                 color: 'var(--color-primary-foreground)',
                               }}
                             >
-                              {linked ? 'Remover' : 'Vincular'}
+                              {busy ? '...' : linked ? 'Remover' : 'Vincular'}
                             </button>
                           </div>
                         );

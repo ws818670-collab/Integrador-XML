@@ -4,8 +4,8 @@ import { SecretManagerService } from '../services/secretManager';
 import { AuditLogger } from '../services/auditLogger';
 import { requireTenantAccess } from '../services/tenantAccess';
 
-const db = admin.firestore();
-const secretManager = new SecretManagerService();
+const getDb = () => admin.firestore();
+const getSecretManager = () => new SecretManagerService();
 
 /**
  * Cloud Function para salvar credenciais Avalara de forma segura (POR CLIENTE/TENANT)
@@ -59,10 +59,10 @@ export const saveCredentialsSecurely = functions.https.onCall(async (request) =>
     console.log(`💾 Salvando credenciais Avalara para tenant ${tenantId} (${environment})`);
 
     // 1. Salvar clientSecret no Secret Manager (seguro, sem acesso frontend)
-    await secretManager.saveSecret(tenantId, environment, clientSecret);
+    await getSecretManager().saveSecret(tenantId, environment, clientSecret);
 
     // 2. Salvar metadata no Firestore (credenciais do cliente)
-    await db
+    await getDb()
       .collection('tenants')
       .doc(tenantId)
       .collection('credentials')
@@ -75,7 +75,18 @@ export const saveCredentialsSecurely = functions.https.onCall(async (request) =>
         updatedBy: request.auth.uid,
       });
 
-    // 3. Registrar auditoria
+    // 3. Invalidar token cacheado — forçar re-autenticação com novas credenciais
+    try {
+      await getDb()
+        .collection('tenants').doc(tenantId)
+        .collection('auth_cache').doc(environment)
+        .delete();
+      console.log(`🔑 Cache de token invalidado para ${tenantId}/${environment}`);
+    } catch (cacheErr) {
+      console.warn(`⚠️ Falha ao invalidar cache de token (não-crítico):`, cacheErr);
+    }
+
+    // 4. Registrar auditoria
     await AuditLogger.logCredentialsSaved(
       request.auth.uid,
       tenantId,

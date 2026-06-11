@@ -13,6 +13,7 @@ import {
   updateDoc,
   collection,
   getDocs,
+  addDoc,
   Timestamp,
   deleteDoc,
 } from 'firebase/firestore';
@@ -81,6 +82,18 @@ export async function saveCredentialsSecurely(
   
   const result = await call(input);
   return result.data;
+}
+
+/**
+ * Exclui credenciais de forma segura (remove do Secret Manager e Firestore)
+ */
+export async function deleteCredentialsSecurely(
+  tenantId: string,
+  environment: Environment
+): Promise<void> {
+  await ensureSignedIn();
+  const call = httpsCallable<{ tenantId: string; environment: Environment }, void>(functions, 'deleteCredentialsSecurely');
+  await call({ tenantId, environment });
 }
 
 /**
@@ -600,6 +613,22 @@ export function onAuthStateChangedListener(
 // GERENCIAMENTO DE GRUPOS
 // ============================================
 
+async function logGroupAudit(
+  action: string,
+  details: { before?: unknown; after?: unknown; [key: string]: unknown }
+): Promise<void> {
+  try {
+    await addDoc(collection(firestore, 'audit_logs'), {
+      action,
+      timestamp: Timestamp.now(),
+      userId: auth.currentUser?.uid ?? 'unknown',
+      details,
+    });
+  } catch {
+    // Não falhar a operação se a auditoria falhar
+  }
+}
+
 interface Group {
   id: string;
   name: string;
@@ -641,6 +670,10 @@ export async function createGroup(
 
   await setDoc(newGroupRef, group);
 
+  await logGroupAudit('create-group', {
+    after: { groupId: newGroupRef.id, name, clientIds, userIds },
+  });
+
   return {
     id: newGroupRef.id,
     ...group,
@@ -680,7 +713,10 @@ export async function updateGroup(
   updates: Partial<Omit<Group, 'id' | 'createdBy' | 'createdAt'>>
 ): Promise<void> {
   const groupRef = doc(firestore, 'groups', groupId);
-  
+
+  const beforeDoc = await getDoc(groupRef);
+  const beforeSnapshot = beforeDoc.exists() ? { ...beforeDoc.data(), id: groupId } : null;
+
   // Remove campos undefined para evitar erro do Firestore
   const cleanUpdates: Record<string, any> = {};
   Object.entries(updates).forEach(([key, value]) => {
@@ -688,7 +724,7 @@ export async function updateGroup(
       cleanUpdates[key] = value;
     }
   });
-  
+
   await updateDoc(groupRef, {
     ...cleanUpdates,
     updatedAt: new Date(),
@@ -703,6 +739,13 @@ export async function updateGroup(
       );
     }
   }
+
+  if (beforeSnapshot) {
+    await logGroupAudit('update-group', {
+      before: beforeSnapshot,
+      after: { ...cleanUpdates, id: groupId },
+    });
+  }
 }
 
 /**
@@ -716,13 +759,13 @@ export async function addUserToGroup(userId: string, groupId: string): Promise<v
     throw new Error('Grupo não encontrado');
   }
 
-  const currentUserIds = groupDoc.data().userIds || [];
-  if (!currentUserIds.includes(userId)) {
-    currentUserIds.push(userId);
-  }
+  const previousUserIds: string[] = groupDoc.data().userIds || [];
+  const updatedUserIds = previousUserIds.includes(userId)
+    ? previousUserIds
+    : [...previousUserIds, userId];
 
   await updateDoc(groupRef, {
-    userIds: currentUserIds,
+    userIds: updatedUserIds,
     updatedAt: new Date(),
   });
 
@@ -741,6 +784,11 @@ export async function addUserToGroup(userId: string, groupId: string): Promise<v
   }
 
   await refreshUserAllowedClients(userId);
+
+  await logGroupAudit('add-user-to-group', {
+    before: { groupId, userIds: previousUserIds },
+    after: { groupId, userIds: updatedUserIds, userId },
+  });
 }
 
 /**
@@ -749,11 +797,15 @@ export async function addUserToGroup(userId: string, groupId: string): Promise<v
 export async function removeUserFromGroup(userId: string, groupId: string): Promise<void> {
   const groupRef = doc(firestore, 'groups', groupId);
   const groupDoc = await getDoc(groupRef);
-  
+
+  let previousUserIds: string[] = [];
+  let updatedUserIds: string[] = [];
+
   if (groupDoc.exists()) {
-    const userIds = (groupDoc.data().userIds || []).filter((id: string) => id !== userId);
+    previousUserIds = groupDoc.data().userIds || [];
+    updatedUserIds = previousUserIds.filter((id: string) => id !== userId);
     await updateDoc(groupRef, {
-      userIds,
+      userIds: updatedUserIds,
       updatedAt: new Date(),
     });
   }
@@ -770,6 +822,11 @@ export async function removeUserFromGroup(userId: string, groupId: string): Prom
   }
 
   await refreshUserAllowedClients(userId);
+
+  await logGroupAudit('remove-user-from-group', {
+    before: { groupId, userIds: previousUserIds },
+    after: { groupId, userIds: updatedUserIds, userId },
+  });
 }
 
 /**
@@ -783,13 +840,13 @@ export async function addClientToGroup(clientId: string, groupId: string): Promi
     throw new Error('Grupo não encontrado');
   }
 
-  const currentClientIds = groupDoc.data().clientIds || [];
-  if (!currentClientIds.includes(clientId)) {
-    currentClientIds.push(clientId);
-  }
+  const previousClientIds: string[] = groupDoc.data().clientIds || [];
+  const updatedClientIds = previousClientIds.includes(clientId)
+    ? previousClientIds
+    : [...previousClientIds, clientId];
 
   await updateDoc(groupRef, {
-    clientIds: currentClientIds,
+    clientIds: updatedClientIds,
     updatedAt: new Date(),
   });
 
@@ -797,6 +854,11 @@ export async function addClientToGroup(clientId: string, groupId: string): Promi
   await Promise.all(
     userIds.map((userId: string) => refreshUserAllowedClients(userId))
   );
+
+  await logGroupAudit('add-client-to-group', {
+    before: { groupId, clientIds: previousClientIds },
+    after: { groupId, clientIds: updatedClientIds, clientId },
+  });
 }
 
 /**
@@ -805,11 +867,12 @@ export async function addClientToGroup(clientId: string, groupId: string): Promi
 export async function removeClientFromGroup(clientId: string, groupId: string): Promise<void> {
   const groupRef = doc(firestore, 'groups', groupId);
   const groupDoc = await getDoc(groupRef);
-  
+
   if (groupDoc.exists()) {
-    const clientIds = (groupDoc.data().clientIds || []).filter((id: string) => id !== clientId);
+    const previousClientIds: string[] = groupDoc.data().clientIds || [];
+    const updatedClientIds = previousClientIds.filter((id: string) => id !== clientId);
     await updateDoc(groupRef, {
-      clientIds,
+      clientIds: updatedClientIds,
       updatedAt: new Date(),
     });
 
@@ -817,6 +880,11 @@ export async function removeClientFromGroup(clientId: string, groupId: string): 
     await Promise.all(
       userIds.map((userId: string) => refreshUserAllowedClients(userId))
     );
+
+    await logGroupAudit('remove-client-from-group', {
+      before: { groupId, clientIds: previousClientIds },
+      after: { groupId, clientIds: updatedClientIds, clientId },
+    });
   }
 }
 
@@ -824,10 +892,11 @@ export async function removeClientFromGroup(clientId: string, groupId: string): 
  * Deleta um grupo
  */
 export async function deleteGroup(groupId: string): Promise<void> {
-  // Remover groupId de todos os usuários do grupo
   const groupRef = doc(firestore, 'groups', groupId);
   const groupDoc = await getDoc(groupRef);
-  
+
+  const groupSnapshot = groupDoc.exists() ? { ...groupDoc.data(), id: groupId } : null;
+
   if (groupDoc.exists()) {
     const userIds = groupDoc.data().userIds || [];
     for (const userId of userIds) {
@@ -845,8 +914,14 @@ export async function deleteGroup(groupId: string): Promise<void> {
     }
   }
 
-  // Deletar o grupo
   await deleteDoc(groupRef);
+
+  if (groupSnapshot) {
+    await logGroupAudit('delete-group', {
+      before: groupSnapshot,
+      after: null,
+    });
+  }
 }
 
 /**
