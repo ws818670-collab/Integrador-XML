@@ -5,7 +5,7 @@ baseline_commit: a73edd346a69ebdc92c24ff1a072d237c65a8565
 # História 3.3: Backend — Polling Assíncrono via Cloud Tasks e Máquina de Estados
 
 **Épico:** 3 — Upload, Validação e Integração de XMLs Fiscais
-**Status:** in-progress
+**Status:** review
 
 ## Story
 

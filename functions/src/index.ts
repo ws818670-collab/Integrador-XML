@@ -63,6 +63,9 @@ export const deleteIntegrationLogs = functions.https.onCall(async (request) => {
 // Handler assíncrono de polling com Cloud Tasks (retry exponencial)
 export { processPollingTask } from './callables/processPollingTask';
 
+// Reprocessamento manual de integrações com falha (Story 3.4)
+export { reprocessXML } from './callables/reprocessXML';
+
 // Gerar URL assinada para download de arquivos (evita CORS)
 export { getSignedUrl } from './callables/getSignedUrl';
 
