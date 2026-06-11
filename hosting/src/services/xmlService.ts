@@ -225,6 +225,58 @@ export async function uploadXMLToStorage(
 }
 
 /**
+ * Fluxo Story 3.5: uploadXML (Story 3.1) → logId → processXMLDirect (Story 3.2)
+ */
+export async function uploadAndProcessXML(params: {
+  file: File;
+  modelo: '55' | '57';
+  tenantId: string;
+  environment: 'sandbox' | 'production';
+  operacao?: 0 | 1;
+}): Promise<{ success: boolean; logId: string; integrationId?: string }> {
+  await ensureSignedIn();
+
+  const content = await params.file.text();
+
+  const uploadFn = httpsCallable<
+    { modelo: '55' | '57'; fileName: string; content: string; tenantId: string; environment: string },
+    { success: boolean; logId: string; filePath: string }
+  >(functions, 'uploadXML');
+
+  const uploadResult = await uploadFn({
+    modelo: params.modelo,
+    fileName: params.file.name,
+    content,
+    tenantId: params.tenantId,
+    environment: params.environment,
+  });
+
+  if (!uploadResult.data?.success || !uploadResult.data?.logId) {
+    throw new Error(`Falha no upload: ${params.file.name}`);
+  }
+
+  const { logId } = uploadResult.data;
+
+  const processFn = httpsCallable<
+    { tenantId: string; logId: string; environment?: string; operacao?: number },
+    { success: boolean; integrationId?: string }
+  >(functions, 'processXMLDirect');
+
+  const processResult = await processFn({
+    tenantId: params.tenantId,
+    logId,
+    environment: params.environment,
+    ...(params.operacao !== undefined ? { operacao: params.operacao } : {}),
+  });
+
+  return {
+    success: processResult.data?.success ?? false,
+    logId,
+    integrationId: processResult.data?.integrationId,
+  };
+}
+
+/**
  * Lê arquivo XML e retorna seu conteúdo como string
  */
 export async function readXMLFile(file: File): Promise<string> {

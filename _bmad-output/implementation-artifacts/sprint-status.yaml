@@ -76,7 +76,7 @@ development_status:
   3-2-backend-conversao-xml-json-e-envio-ao-avalara: review
   3-3-backend-polling-assincrono-via-cloud-tasks-e-maquina-de-estados: review
   3-4-backend-reprocessamento-manual-de-integracoes-com-falha: review
-  3-5-interface-de-upload-selecao-de-ambiente-e-zona-de-drag-and-drop: backlog
+  3-5-interface-de-upload-selecao-de-ambiente-e-zona-de-drag-and-drop: review
   3-6-dashboard-com-contadores-de-status-e-integracoes-recentes: backlog
   epic-3-retrospective: optional
 

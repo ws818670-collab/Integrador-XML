@@ -22,6 +22,7 @@ interface FileValidationStatus {
 
 interface XMLUploadPanelProps {
   onFilesSelected: (files: File[]) => void;
+  onValidationChange?: (validFiles: File[], invalidCount: number) => void;
   isProcessing?: boolean;
   uploadedFiles?: XMLFile[];
   onRemoveFile?: (fileId: string) => void;
@@ -29,17 +30,20 @@ interface XMLUploadPanelProps {
   selectedModelo?: '55' | '57';
   cteOperacao?: 0 | 1 | null;
   enabledModels?: ('55' | '57')[]; // Modelos habilitados para o cliente
+  fileErrors?: Record<string, string>; // logId → errorMessage (erros de backend por arquivo)
 }
 
 export function XMLUploadPanel({
   onFilesSelected,
+  onValidationChange,
   isProcessing = false,
   uploadedFiles = [],
   onRemoveFile,
   isEnabled = true,
   selectedModelo = '55',
   cteOperacao = null,
-  enabledModels = ['55', '57'] // Padrão: ambos habilitados
+  enabledModels = ['55', '57'],
+  fileErrors = {},
 }: XMLUploadPanelProps) {
   const [dragActive, setDragActive] = React.useState(false);
   const [selectedFiles, setSelectedFiles] = React.useState<File[]>([]);
@@ -188,6 +192,15 @@ export function XMLUploadPanel({
     setFileValidations((prev) => ({ ...prev, ...validations }));
     setIsValidating(false);
   };
+
+  // Notifica o pai sempre que as validações mudam
+  React.useEffect(() => {
+    if (!onValidationChange) return;
+    const validFiles = selectedFiles.filter((_, i) => fileValidations[i]?.isValid === true);
+    const invalidCount = Object.values(fileValidations).filter(v => !v.isValid).length;
+    onValidationChange(validFiles, invalidCount);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fileValidations]);
 
   const formatFileSize = (bytes: number): string => {
     if (bytes === 0) return '0 Bytes';
@@ -378,15 +391,20 @@ export function XMLUploadPanel({
                       </div>
                       {validation?.error && (
                         <div style={{
-                          marginTop: '6px',
-                          padding: '8px',
-                          backgroundColor: '#fecaca',
-                          border: '1px solid #f87171',
-                          borderRadius: '4px',
-                          fontSize: '12px',
-                          color: '#991b1b'
+                          marginTop: '6px', padding: '8px',
+                          backgroundColor: '#fecaca', border: '1px solid #f87171',
+                          borderRadius: '4px', fontSize: '12px', color: '#991b1b'
                         }}>
                           ⚠️ {validation.error}
+                        </div>
+                      )}
+                      {fileErrors[file.name] && (
+                        <div style={{
+                          marginTop: '6px', padding: '8px',
+                          backgroundColor: '#fef2f2', border: '1px solid #fca5a5',
+                          borderRadius: '4px', fontSize: '12px', color: '#b91c1c'
+                        }}>
+                          ❌ Backend: {fileErrors[file.name]}
                         </div>
                       )}
                     </div>

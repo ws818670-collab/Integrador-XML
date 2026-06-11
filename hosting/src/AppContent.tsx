@@ -7,6 +7,7 @@ import { SkeletonLoader } from './components/SkeletonLoader';
 
 // Lazy loading das páginas para code splitting
 const MainPage = lazy(() => import('./pages/MainPage').then(m => ({ default: m.MainPage })));
+const UploadPage = lazy(() => import('./pages/UploadPage').then(m => ({ default: m.UploadPage })));
 const LogsPage = lazy(() => import('./pages/LogsPage').then(m => ({ default: m.LogsPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then(m => ({ default: m.SettingsPage })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then(m => ({ default: m.DashboardPage })));
@@ -122,6 +123,20 @@ export function AppContent() {
             <AppLayout>
               <Suspense fallback={<SkeletonLoader type="page" />}>
                 <MainPage />
+              </Suspense>
+            </AppLayout>
+          </PrivateRoute>
+        }
+      />
+
+      {/* Upload XML (Story 3.5) */}
+      <Route
+        path="/upload"
+        element={
+          <PrivateRoute isAuthenticated={isAuthenticated} isLoading={isLoading}>
+            <AppLayout>
+              <Suspense fallback={<SkeletonLoader type="page" />}>
+                <UploadPage />
               </Suspense>
             </AppLayout>
           </PrivateRoute>
