@@ -121,6 +121,8 @@ export function useLogs() {
     selectedLogId: state.logs.selectedLogId,
     productionConfirmOpen: state.logs.productionConfirmOpen,
     productionConfirmData: state.logs.productionConfirmData,
+    isLogsLoading: state.logs.isLogsLoading,
+    logsError: state.logs.logsError,
     setIntegrationLogs: actions.setIntegrationLogs,
     selectLog: actions.selectLog,
     openProductionConfirm: actions.openProductionConfirm,

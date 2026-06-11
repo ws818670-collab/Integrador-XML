@@ -1,4 +1,5 @@
 export { useAuth } from './useAuth';
+export { useIntegrationLogs } from './useIntegrationLogs';
 export { useClients } from './useClients';
 export { useCredentials } from './useCredentials';
 export { useFileProcessing } from './useFileProcessing';

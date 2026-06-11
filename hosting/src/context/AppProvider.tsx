@@ -9,6 +9,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { DEFAULT_PREFERENCES, getUserPreferences, saveUserPreferences, mergePreferences } from '../services/preferencesService';
 import { useTheme } from '../hooks/useTheme';
 import { useDensity } from '../hooks/useDensity';
+import { useIntegrationLogs } from '../hooks/useIntegrationLogs';
 
 /**
  * GlobalAppState: Estado centralizado da aplicação
@@ -98,6 +99,8 @@ export interface GlobalAppState {
       cteOperacao: 'Entrada' | 'Saida' | 'N/A';
       previewText: string;
     } | null;
+    isLogsLoading: boolean;
+    logsError: string | null;
   };
 
   // UI State
@@ -162,6 +165,8 @@ export interface AppContextType {
     openProductionConfirm: (data: GlobalAppState['logs']['productionConfirmData']) => void;
     closeProductionConfirm: () => void;
     refreshLogs: () => Promise<void>;
+    setLogsError: (msg: string | null) => void;
+    setLogsLoading: (loading: boolean) => void;
 
     // UI actions
     toggleEnvironmentSelector: () => void;
@@ -232,6 +237,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       selectedLogId: null,
       productionConfirmOpen: false,
       productionConfirmData: null,
+      isLogsLoading: true,
+      logsError: null,
     },
     ui: {
       environmentSelectorOpen: false,
@@ -514,97 +521,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     loadClients();
   }, [state.auth.isAuthenticated, state.auth.userProfile]);
 
-  // Load integration logs when authenticated
-  useEffect(() => {
-    if (!state.auth.isAuthenticated || !state.auth.userProfile) {
-      console.log('[AppProvider] Logs: usuário não autenticado');
-      setState((prev) => ({
-        ...prev,
-        logs: { integrationLogs: [], selectedLogId: null, productionConfirmOpen: false, productionConfirmData: null },
-      }));
-      return;
-    }
+  // Callbacks estáveis para o hook de logs (evita dependência circular context ↔ hook)
+  const _setIntegrationLogs = useCallback(
+    (logs: IntegrationLog[]) => setState((prev) => ({ ...prev, logs: { ...prev.logs, integrationLogs: logs } })),
+    []
+  );
+  const _setLogsError = useCallback(
+    (msg: string | null) => setState((prev) => ({ ...prev, logs: { ...prev.logs, logsError: msg } })),
+    []
+  );
+  const _setLogsLoading = useCallback(
+    (loading: boolean) => setState((prev) => ({ ...prev, logs: { ...prev.logs, isLogsLoading: loading } })),
+    []
+  );
 
-    const loadLogs = async () => {
-      try {
-        const userProfile = state.auth.userProfile;
-        if (!userProfile) {
-          console.log('[AppProvider] Logs: perfil não carregado');
-          return;
-        }
-
-        console.log('[AppProvider] Logs: iniciando carregamento', {
-          userRole: userProfile.role,
-          userClientIds: userProfile.clientIds,
-          availableClients: state.clients.list.map(c => ({ id: c.id, name: c.name })),
-        });
-
-        let allLogs: any[] = [];
-
-        // Carregar logs somente do cliente atualmente selecionado no navbar.
-        const selectedTenantId = state.clients.selectedId;
-        let tenantIds: string[] = [];
-        if (selectedTenantId) {
-          tenantIds = [selectedTenantId];
-          console.log('[AppProvider] Logs: filtro ativo pelo cliente selecionado:', selectedTenantId);
-        } else {
-          console.log('[AppProvider] Logs: nenhum cliente selecionado para filtrar');
-        }
-
-        if (tenantIds.length === 0) {
-          console.log('[AppProvider] Logs: nenhum cliente disponível');
-          setState((prev) => ({
-            ...prev,
-            logs: { integrationLogs: [], selectedLogId: null, productionConfirmOpen: false, productionConfirmData: null },
-          }));
-          return;
-        }
-
-        // Carregar logs de cada cliente
-        for (const clientId of tenantIds) {
-          try {
-            console.log(`[AppProvider] Logs: carregando para cliente ${clientId}`);
-            let logs = await fetchIntegrationLogs(
-              clientId,
-              { environment: state.credentials.environment },
-              true
-            );
-            if (logs.length === 0) {
-              console.log(`[AppProvider] Logs: nenhum log encontrado em ${state.credentials.environment} para ${clientId}; tentando sem filtro de ambiente`);
-              logs = await fetchIntegrationLogs(clientId, { limit: 5000 }, true);
-            }
-            console.log(`[AppProvider] Logs: recebidos ${logs.length} logs do cliente ${clientId}`);
-            allLogs = allLogs.concat(logs);
-          } catch (error) {
-            console.warn(`[AppProvider] Erro ao carregar logs do cliente ${clientId}:`, error);
-          }
-        }
-
-        console.log('[AppProvider] Logs: total recebido:', allLogs.length);
-
-        // Ordenar por data decrescente (mais recentes primeiro)
-        allLogs.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
-        setState((prev) => ({
-          ...prev,
-          logs: {
-            integrationLogs: allLogs,
-            selectedLogId: null,
-            productionConfirmOpen: false,
-            productionConfirmData: null,
-          },
-        }));
-      } catch (error) {
-        console.error('[AppProvider] Erro ao carregar logs de integração:', error);
-        setState((prev) => ({
-          ...prev,
-          logs: { integrationLogs: [], selectedLogId: null, productionConfirmOpen: false, productionConfirmData: null },
-        }));
-      }
-    };
-
-    loadLogs();
-  }, [state.auth.isAuthenticated, state.auth.userProfile, state.clients.list, state.clients.selectedId, state.credentials.environment]);
+  // Logs em tempo real via onSnapshot — Story 4.1
+  useIntegrationLogs(state.clients.selectedId, _setIntegrationLogs, _setLogsError, _setLogsLoading);
 
   // Actions
   const actions: AppContextType['actions'] = {
@@ -815,10 +747,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ),
 
     // Logs
-    setIntegrationLogs: useCallback(
-      (logs) => setState((prev) => ({ ...prev, logs: { ...prev.logs, integrationLogs: logs } })),
-      []
-    ),
+    setIntegrationLogs: _setIntegrationLogs,
     selectLog: useCallback(
       (logId) => setState((prev) => ({ ...prev, logs: { ...prev.logs, selectedLogId: logId } })),
       []
@@ -830,6 +759,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     closeProductionConfirm: useCallback(() => {
       setState((prev) => ({ ...prev, logs: { ...prev.logs, productionConfirmOpen: false, productionConfirmData: null } }));
     }, []),
+    setLogsError: _setLogsError,
+    setLogsLoading: _setLogsLoading,
     refreshLogs: useCallback(async () => {
       try {
         const userProfile = state.auth.userProfile;
