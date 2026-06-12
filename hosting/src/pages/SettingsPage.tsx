@@ -5,6 +5,8 @@ import { httpsCallable } from 'firebase/functions';
 import { functions, firestore } from '../firebase-config';
 import { CredentialsForm } from '../components/CredentialsForm';
 import { SkeletonLoader } from '../components/SkeletonLoader';
+import { FiscalRulesSettings } from '../components/FiscalRulesSettings';
+import { TaxCodeSettings } from '../components/TaxCodeSettings';
 import { collection, getDocs, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { createNewTenant, sendCurrentUserPasswordResetEmail, updateUserProfile as updateAuthUserProfile, saveCredentialsSecurely, deleteCredentialsSecurely } from '../services/authService';
 import { linkUserToClients } from '../services/userManagementService';
@@ -16,7 +18,7 @@ import '../styles/settings-page.css';
  * Inclui: Credenciais Avalara, Create Tenant, Usuários, Clientes e Vincular Usuários
  */
 export function SettingsPage() {
-    type SettingsTab = 'credentials' | 'profile' | 'new-client' | 'clients-table' | 'users' | 'link-users';
+    type SettingsTab = 'credentials' | 'profile' | 'new-client' | 'clients-table' | 'users' | 'link-users' | 'fiscal-rules' | 'tax-codes';
 
     const navigate = useNavigate();
     const location = useLocation();
@@ -457,6 +459,8 @@ export function SettingsPage() {
             { id: 'clients-table' as const, label: `Tabela Clientes (${tenants.length})`, icon: '📋' },
             { id: 'users' as const, label: `Usuários (${users.length})`, icon: '👥' },
             { id: 'link-users' as const, label: 'Vincular Usuários', icon: '🔗' },
+            { id: 'fiscal-rules' as const, label: 'Regras Fiscais', icon: '📜' },
+            { id: 'tax-codes' as const, label: 'Tax Codes', icon: '🏷️' },
           ]
         : []),
     ],
@@ -517,7 +521,7 @@ export function SettingsPage() {
 
   const getTabFromSearch = (search: string): SettingsTab | null => {
     const tab = new URLSearchParams(search).get('tab');
-    const allowedTabs: SettingsTab[] = ['credentials', 'profile', 'new-client', 'clients-table', 'users', 'link-users'];
+    const allowedTabs: SettingsTab[] = ['credentials', 'profile', 'new-client', 'clients-table', 'users', 'link-users', 'fiscal-rules', 'tax-codes'];
     return tab && allowedTabs.includes(tab as SettingsTab) ? (tab as SettingsTab) : null;
   };
 
@@ -3055,6 +3059,13 @@ export function SettingsPage() {
               Você pode atribuir um usuário a múltiplos tenants. Um usuário só pode acessar os tenants que estão vinculados aqui.
             </div>
           </div>
+        )}
+        {activeTab === 'fiscal-rules' && userProfile?.role === 'admin' && (
+          <FiscalRulesSettings tenantId={selectedClientId || ''} />
+        )}
+
+        {activeTab === 'tax-codes' && userProfile?.role === 'admin' && (
+          <TaxCodeSettings tenantId={selectedClientId || ''} />
         )}
         </div>
       </div>

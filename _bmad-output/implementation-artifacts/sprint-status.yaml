@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-06-08
-last_updated: 2026-06-12  # epic-5 in-progress; 5-1 → review; 5-2 → review; 5-3 → review
+last_updated: 2026-06-12  # epic-5 in-progress; 5-1→5-5 → review
 project: Integrador-XML
 project_key: NOKEY
 tracking_system: file-system
@@ -100,8 +100,8 @@ development_status:
   5-1-backend-tipos-e-schema-de-versionamento-de-regras-fiscais: review
   5-2-backend-callable-e-servico-de-gestao-de-versoes-de-regras-fiscais: review
   5-3-backend-pipeline-de-mapeamento-configuravel-e-tax-code-overrides-por-tenant: review
-  5-4-interface-gestao-de-versoes-de-regras-fiscais: backlog
-  5-5-interface-tax-code-overrides-com-importacao-em-lote-via-excel: backlog
+  5-4-interface-gestao-de-versoes-de-regras-fiscais: review
+  5-5-interface-tax-code-overrides-com-importacao-em-lote-via-excel: review
   epic-5-retrospective: optional
 
   # ─────────────────────────────────────────────────────────────────────────
