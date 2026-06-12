@@ -71,6 +71,12 @@ export const deleteCredentialsSecurely = functions.https.onCall(async (request) 
       tenantId,
       environment
     );
+    await AuditLogger.logAdminAction({
+      action: 'delete-credentials',
+      tenantId,
+      performedBy: request.auth.uid,
+      after: { environment },
+    });
 
     return {
       success: true,

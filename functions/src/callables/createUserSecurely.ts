@@ -83,6 +83,12 @@ export const createUserSecurely = functions.https.onCall(async (request) => {
       Array.isArray(clientIds) ? clientIds : [],
       request
     );
+    await AuditLogger.logAdminAction({
+      action: 'create-user',
+      tenantId: '',
+      performedBy: request.auth.uid,
+      after: { email, role, clientIds: Array.isArray(clientIds) ? clientIds : [], uid: userRecord.uid },
+    });
 
     console.log(`✅ Usuário criado com sucesso: ${email} (${userRecord.uid}) - Role: ${role}`);
 

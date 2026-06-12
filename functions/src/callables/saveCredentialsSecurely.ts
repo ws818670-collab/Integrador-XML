@@ -94,6 +94,12 @@ export const saveCredentialsSecurely = functions.https.onCall(async (request) =>
       clientId,
       request
     );
+    await AuditLogger.logAdminAction({
+      action: 'save-credentials',
+      tenantId,
+      performedBy: request.auth.uid,
+      after: { environment, clientId },
+    });
 
     console.log(`✅ Credenciais do tenant ${tenantId} salvas com sucesso`);
 

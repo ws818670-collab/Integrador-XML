@@ -8,6 +8,7 @@ interface LogsListProps {
   logs?: IntegrationLog[];
   selectedIds?: Set<string>;
   onSelectionChange?: (ids: Set<string>) => void;
+  showTenantColumn?: boolean;
 }
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; border: string }> = {
@@ -36,6 +37,7 @@ export function LogsList({
   logs,
   selectedIds,
   onSelectionChange,
+  showTenantColumn = false,
 }: LogsListProps) {
   const { integrationLogs, selectedLogId, selectLog } = useLogs();
   const { openExecutionDetails } = useExecutionDetails();
@@ -43,6 +45,8 @@ export function LogsList({
   const { clients } = useClients();
   const navigate = useNavigate();
   const visibleLogs = logs ?? integrationLogs;
+  const getTenantName = (id: string) =>
+    clients.find((c) => c.id === id)?.name ?? (id ? id.slice(0, 8) : '—');
 
   // Highlight em tempo real ao detectar mudança de status
   const prevStatusRef = useRef<Map<string, string>>(new Map());
@@ -103,6 +107,10 @@ export function LogsList({
     return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   };
 
+  const gridCols = showTenantColumn
+    ? '30px 118px 78px 80px 1fr 112px'
+    : '30px 118px 78px 1fr 112px';
+
   if (isLoading) {
     return (
       <div style={{ padding: '12px' }}>
@@ -112,10 +120,11 @@ export function LogsList({
           .log-row-highlight { animation: row-highlight 200ms ease-out; }
         `}</style>
         {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} style={{ display: 'grid', gridTemplateColumns: '30px 118px 78px 1fr 112px', gap: '8px', alignItems: 'center', padding: '10px', border: '1px solid #e5e7eb', borderRadius: '6px', marginBottom: '6px' }}>
+          <div key={i} style={{ display: 'grid', gridTemplateColumns: gridCols, gap: '8px', alignItems: 'center', padding: '10px', border: '1px solid #e5e7eb', borderRadius: '6px', marginBottom: '6px' }}>
             <div style={{ ...SKELETON_STYLE, width: '14px', height: '14px' }} />
             <div style={{ ...SKELETON_STYLE, width: '80px', height: '20px', borderRadius: '999px' }} />
             <div style={{ ...SKELETON_STYLE, width: '50px', height: '16px' }} />
+            {showTenantColumn && <div style={{ ...SKELETON_STYLE, width: '60px', height: '14px' }} />}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
               <div style={{ ...SKELETON_STYLE, width: '120px', height: '14px' }} />
               <div style={{ ...SKELETON_STYLE, width: '60px', height: '12px' }} />
@@ -184,7 +193,7 @@ export function LogsList({
       `}</style>
       <div style={{
         display: 'grid',
-        gridTemplateColumns: '30px 118px 78px 1fr 112px',
+        gridTemplateColumns: gridCols,
         gap: '8px',
         padding: '8px 10px',
         fontSize: '11px',
@@ -210,6 +219,7 @@ export function LogsList({
         </div>
         <div>Status</div>
         <div>Modelo</div>
+        {showTenantColumn && <div>Tenant</div>}
         <div>Documento</div>
         <div>Data/Hora</div>
       </div>
@@ -228,7 +238,7 @@ export function LogsList({
             onDoubleClick={() => openExecutionDetails(log.id)}
             style={{
               display: 'grid',
-              gridTemplateColumns: '30px 118px 78px 1fr 112px',
+              gridTemplateColumns: gridCols,
               gap: '8px',
               alignItems: 'center',
               padding: '10px',
@@ -283,6 +293,13 @@ export function LogsList({
             <div style={{ fontSize: '13px', color: '#0f172a', fontWeight: 600 }}>
               {log.modelo === '55' ? 'NF-e 55' : log.modelo === '57' ? 'CT-e 57' : `Mod. ${log.modelo}`}
             </div>
+
+            {showTenantColumn && (
+              <div style={{ fontSize: '11px', color: '#475569', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                title={log.tenantId ?? ''}>
+                {getTenantName(log.tenantId ?? '')}
+              </div>
+            )}
 
             <div style={{ minWidth: 0 }}>
               <div

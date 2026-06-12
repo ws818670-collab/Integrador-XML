@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
 import { LogsList } from '../components/LogsList';
 import { LogDetail } from '../components/LogDetail';
-import { useLogs, useClients } from '../context';
+import { useLogs, useClients, useAuth } from '../context';
 import { useEffect, useMemo, useState } from 'react';
 import { deleteIntegrationLogs, fetchAllLogsForExport, type IntegrationLog } from '../services/xmlService';
 
@@ -27,6 +27,8 @@ export function LogsPage() {
   const [searchParams] = useSearchParams();
   const { refreshLogs, integrationLogs, isLogsLoading } = useLogs();
   const { clients, selectedClientId } = useClients();
+  const { userProfile } = useAuth();
+  const isAdmin = userProfile?.role === 'admin';
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [executionDay, setExecutionDay] = useState('');
   const [periodStart, setPeriodStart] = useState('');
@@ -537,6 +539,7 @@ export function LogsPage() {
               selectedIds={selectedLogIds}
               onSelectionChange={setSelectedLogIds}
               isLoading={isLogsLoading}
+              showTenantColumn={isAdmin}
             />
           </div>
         </div>

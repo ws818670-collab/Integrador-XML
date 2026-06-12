@@ -58,6 +58,7 @@ export interface ManualStatusCheckResponse {
 
 export interface IntegrationLog {
   id: string;
+  tenantId?: string;
   fileName: string;
   modelo: string;
   status: 'pending' | 'processing' | 'success' | 'failed' | 'PENDING' | 'PROCESSING' | 'SENT' | 'confirmed' | 'rejected' | 'FAILED' | 'RETRYING' | string;

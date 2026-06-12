@@ -9,6 +9,16 @@
 import * as admin from 'firebase-admin';
 import * as functions from 'firebase-functions';
 import { removeUndefinedRecursive } from '../utils/firestoreUtils';
+import { tenantCollection } from './tenantAccess';
+
+export interface AdminActionLog {
+  action: string;
+  tenantId: string;
+  performedBy: string;
+  timestamp: admin.firestore.Timestamp;
+  before?: Record<string, unknown>;
+  after?: Record<string, unknown>;
+}
 
 export interface AuditLog {
   action: string; // 'CREDENTIALS_SAVED', 'CREDENTIALS_UPDATED', 'USER_CREATED', 'PRODUCTION_EXECUTED', etc
@@ -293,6 +303,37 @@ export class AuditLogger {
       request,
       tenantId
     );
+  }
+
+  /**
+   * Auditoria: Ação administrativa padronizada (RF-09.3)
+   * Registra em /tenants/{tenantId}/auditLogs/{logId} via tenantCollection()
+   */
+  static async logAdminAction(params: {
+    action: string;
+    tenantId: string;
+    performedBy: string;
+    before?: Record<string, unknown>;
+    after?: Record<string, unknown>;
+    timestamp?: admin.firestore.Timestamp;
+  }): Promise<void> {
+    try {
+      const entry: AdminActionLog = {
+        action: params.action,
+        tenantId: params.tenantId,
+        performedBy: params.performedBy,
+        timestamp: params.timestamp ?? admin.firestore.Timestamp.now(),
+        ...(params.before ? { before: removeUndefinedRecursive(params.before as Record<string, unknown>) } : {}),
+        ...(params.after  ? { after:  removeUndefinedRecursive(params.after  as Record<string, unknown>) } : {}),
+      };
+      if (params.tenantId) {
+        await tenantCollection(params.tenantId, 'auditLogs').add(entry);
+      }
+      await getDb().collection('audit_logs').add({ ...entry, userId: params.performedBy });
+      console.log(`📋 AUDIT ADMIN: ${params.action} por ${params.performedBy}`);
+    } catch (error) {
+      console.error('❌ Erro ao registrar auditoria admin:', error);
+    }
   }
 
   /**

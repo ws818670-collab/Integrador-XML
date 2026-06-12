@@ -109,6 +109,13 @@ export const linkUserToClients = functions.https.onCall(async (request) => {
       { before: { clientIds: previousClientIds }, after: { clientIds: uniqueClientIds }, targetUserId: userId },
       request
     );
+    await AuditLogger.logAdminAction({
+      action: 'link-user-to-clients',
+      tenantId: uniqueClientIds[0] ?? '',
+      performedBy: request.auth.uid,
+      before: { userId, clientIds: previousClientIds },
+      after: { userId, clientIds: uniqueClientIds },
+    });
 
     // Log de sucesso
     console.log(`[linkUserToClients] Usuário ${userId} vinculado a ${uniqueClientIds.length} cliente(s)`);

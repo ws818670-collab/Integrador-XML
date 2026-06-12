@@ -78,13 +78,13 @@ export const updateTenant = functions.https.onCall(async (request) => {
 
     await tenantRef.update(updateData);
 
-    await AuditLogger.log(
-      'update-tenant',
-      request.auth.uid,
-      { before, after: updateData },
-      request,
-      data.tenantId
-    );
+    await AuditLogger.logAdminAction({
+      action: 'update-tenant',
+      tenantId: data.tenantId,
+      performedBy: request.auth.uid,
+      before: before as Record<string, unknown>,
+      after: updateData as Record<string, unknown>,
+    });
 
     console.log(`[updateTenant] ✅ Tenant ${data.tenantId} atualizado por ${request.auth.uid}`);
 
