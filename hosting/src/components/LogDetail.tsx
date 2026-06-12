@@ -8,7 +8,7 @@ type DetailTab = 'info' | 'json' | 'logs' | 'arquivos';
  * LogDetail: Exibe detalhes do log selecionado
  * Lado direito - mostra correlation ID, mensagens de erro, logs técnicos, JSON, etc
  */
-const REPROCESSABLE = new Set(['FAILED', 'failed', 'rejected']);
+const REPROCESSABLE = new Set(['FAILED', 'failed', 'REJECTED', 'rejected']);
 
 export function LogDetail() {
   const { integrationLogs, selectedLogId } = useLogs();
@@ -240,13 +240,13 @@ export function LogDetail() {
                 fontSize: '12px',
                 padding: '4px 10px',
                 borderRadius: '999px',
-                backgroundColor: selectedLog.status === 'confirmed' || selectedLog.status === 'success' ? '#dcfce7'
-                  : selectedLog.status === 'FAILED' || selectedLog.status === 'failed' || selectedLog.status === 'rejected' ? '#fee2e2'
-                  : selectedLog.status === 'SENT' ? '#ede9fe'
+                backgroundColor: selectedLog.status === 'confirmed' || selectedLog.status === 'success' || selectedLog.status === 'CONFIRMED' ? '#dcfce7'
+                  : selectedLog.status === 'FAILED' || selectedLog.status === 'failed' || selectedLog.status === 'rejected' || selectedLog.status === 'REJECTED' ? '#fee2e2'
+                  : selectedLog.status === 'SENT' || selectedLog.status === 'sent' ? '#ede9fe'
                   : '#fef3c7',
-                color: selectedLog.status === 'confirmed' || selectedLog.status === 'success' ? '#166534'
-                  : selectedLog.status === 'FAILED' || selectedLog.status === 'failed' || selectedLog.status === 'rejected' ? '#991b1b'
-                  : selectedLog.status === 'SENT' ? '#5b21b6'
+                color: selectedLog.status === 'confirmed' || selectedLog.status === 'success' || selectedLog.status === 'CONFIRMED' ? '#166534'
+                  : selectedLog.status === 'FAILED' || selectedLog.status === 'failed' || selectedLog.status === 'rejected' || selectedLog.status === 'REJECTED' ? '#991b1b'
+                  : selectedLog.status === 'SENT' || selectedLog.status === 'sent' ? '#5b21b6'
                   : '#92400e',
                 fontWeight: 600,
               }}

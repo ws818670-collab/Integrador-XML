@@ -46,6 +46,10 @@ async function parseExcelFile(file: File): Promise<ParsedOverride[]> {
             customCode: String(r['customCode']).trim(),
             ...(r['description'] ? { description: String(r['description']).trim() } : {}),
           }));
+        if (overrides.length > 1000) {
+          reject(new Error(`Arquivo contém ${overrides.length} linhas válidas. Máximo permitido: 1000.`));
+          return;
+        }
         resolve(overrides);
       } catch (err) {
         reject(err);
@@ -261,8 +265,8 @@ export function TaxCodeSettings({ tenantId }: TaxCodeSettingsProps) {
                       <>
                         <button
                           onClick={handleSaveEdit}
-                          disabled={busy}
-                          style={{ padding: '3px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: '#3f48cc', color: 'white', cursor: 'pointer', marginRight: '4px', fontWeight: 600 }}
+                          disabled={busy || !editValues.customCode.trim()}
+                          style={{ padding: '3px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: '#3f48cc', color: 'white', cursor: busy || !editValues.customCode.trim() ? 'not-allowed' : 'pointer', marginRight: '4px', fontWeight: 600 }}
                         >
                           Salvar
                         </button>

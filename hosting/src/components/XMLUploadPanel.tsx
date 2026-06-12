@@ -30,7 +30,7 @@ interface XMLUploadPanelProps {
   selectedModelo?: '55' | '57';
   cteOperacao?: 0 | 1 | null;
   enabledModels?: ('55' | '57')[]; // Modelos habilitados para o cliente
-  fileErrors?: Record<string, string>; // logId → errorMessage (erros de backend por arquivo)
+  fileErrors?: Record<string, string>; // fileName → errorMessage (erros de backend por arquivo)
 }
 
 export function XMLUploadPanel({
@@ -199,8 +199,7 @@ export function XMLUploadPanel({
     const validFiles = selectedFiles.filter((_, i) => fileValidations[i]?.isValid === true);
     const invalidCount = Object.values(fileValidations).filter(v => !v.isValid).length;
     onValidationChange(validFiles, invalidCount);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fileValidations]);
+  }, [fileValidations, selectedFiles]);
 
   const formatFileSize = (bytes: number): string => {
     if (bytes === 0) return '0 Bytes';
@@ -433,9 +432,11 @@ export function XMLUploadPanel({
                     onClick={() => {
                       setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
                       setFileValidations((prev) => {
-                        const newValidations = { ...prev };
-                        delete newValidations[index];
-                        return newValidations;
+                        return Object.fromEntries(
+                          Object.entries(prev)
+                            .filter(([i]) => Number(i) !== index)
+                            .map(([, v], newIdx) => [newIdx, v])
+                        );
                       });
                     }}
                     className="btn btn-sm"

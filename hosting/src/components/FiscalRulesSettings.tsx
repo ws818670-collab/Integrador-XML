@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../firebase-config';
 import type { FiscalRuleVersion } from '../types/fiscalRules';
@@ -50,6 +50,7 @@ export function FiscalRulesSettings({ tenantId }: FiscalRulesSettingsProps) {
   const [actionMsg, setActionMsg] = useState<string | null>(null);
   const [rollbackDialog, setRollbackDialog] = useState<RollbackDialog | null>(null);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
 
   const loadVersions = useCallback(async () => {
     if (!tenantId) return;
@@ -74,6 +75,8 @@ export function FiscalRulesSettings({ tenantId }: FiscalRulesSettingsProps) {
   }, [loadVersions]);
 
   const handleActivate = async (model: '55' | '57', versionId: string) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setActionMsg(null);
     try {
@@ -83,6 +86,7 @@ export function FiscalRulesSettings({ tenantId }: FiscalRulesSettingsProps) {
     } catch (e: any) {
       setActionMsg(`❌ ${e.message}`);
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -129,7 +133,7 @@ export function FiscalRulesSettings({ tenantId }: FiscalRulesSettingsProps) {
         <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: '#1f2937' }}>{label}</h3>
         <button
           onClick={() => setRollbackDialog({ open: true, model, reason: '' })}
-          disabled={busy || versions.filter(v => !v.deprecated).length < 2}
+          disabled={busy || !versions.some(v => v.active) || versions.filter(v => !v.deprecated && !v.active).length < 1}
           style={{
             padding: '5px 12px', fontSize: '12px', borderRadius: '6px',
             border: '1px solid #f97316', background: 'white', color: '#f97316',

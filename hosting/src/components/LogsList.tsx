@@ -53,6 +53,10 @@ export function LogsList({
   const [changedIds, setChangedIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
+    const visibleIds = new Set(visibleLogs.map(l => l.id));
+    for (const key of prevStatusRef.current.keys()) {
+      if (!visibleIds.has(key)) prevStatusRef.current.delete(key);
+    }
     const changed = new Set<string>();
     visibleLogs.forEach(log => {
       const prev = prevStatusRef.current.get(log.id);
