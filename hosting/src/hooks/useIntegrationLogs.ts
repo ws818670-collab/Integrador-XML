@@ -14,12 +14,14 @@ function normalizeDateField(value: unknown): string {
 }
 
 export function useIntegrationLogs(
-  tenantId: string | null,
+  tenantId: string | null | undefined,
   setIntegrationLogs: (logs: IntegrationLog[]) => void,
   setLogsError: (msg: string | null) => void,
   setLogsLoading: (loading: boolean) => void
 ) {
   useEffect(() => {
+    // undefined = hook disabled (ex: admin usa useAdminLogs em vez deste)
+    if (tenantId === undefined) return;
     if (!tenantId) {
       setIntegrationLogs([]);
       setLogsLoading(false);

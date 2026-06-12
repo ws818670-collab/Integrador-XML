@@ -197,7 +197,7 @@ export class AvalaraFiscalService {
       const data = response.data as any;
       const httpStatusCode = Number(data?.httpStatusCode || response.status || 200);
       const rawStatus: string = data?.status || data?.integrationStatus
-        || (httpStatusCode >= 400 ? 'REJECTED' : 'CONFIRMED');
+        || (httpStatusCode >= 400 ? 'rejected' : 'pending');
       const normalizedStatus = rawStatus.toLowerCase();
 
       let errorMessage: string | undefined;
@@ -242,10 +242,13 @@ export class AvalaraFiscalService {
           'Content-Type': 'application/json',
         },
       });
-      const avalaraDocumentId = typeof response.data === 'string'
+      const rawId = typeof response.data === 'string'
         ? response.data
-        : (response.data as any)?.id || String(response.data);
-      return { avalaraDocumentId, rawResponse: response.data };
+        : (response.data as any)?.id;
+      if (!rawId || typeof rawId !== 'string') {
+        throw new Error(`Avalara retornou resposta sem ID de documento válido: ${JSON.stringify(response.data)}`);
+      }
+      return { avalaraDocumentId: rawId, rawResponse: response.data };
     } catch (error) {
       if (axios.isAxiosError(error) && error.response) {
         const status = error.response.status;

@@ -537,8 +537,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   // Logs em tempo real — operador: tenant único; admin: todos os tenants (Story 4.3)
+  // undefined = hook desabilitado para admin (evita clear+loading=false antes do useAdminLogs abrir subscriber)
   const _isAdmin = state.auth.userProfile?.role === 'admin';
-  useIntegrationLogs(_isAdmin ? null : state.clients.selectedId, _setIntegrationLogs, _setLogsError, _setLogsLoading);
+  useIntegrationLogs(_isAdmin ? undefined : state.clients.selectedId, _setIntegrationLogs, _setLogsError, _setLogsLoading);
   useAdminLogs(_isAdmin, _setIntegrationLogs, _setLogsError, _setLogsLoading);
 
   // Actions

@@ -17,7 +17,7 @@ import { tenantDoc } from '../services/tenantAccess';
 
 const logManager = new IntegrationLogManager();
 const SYSTEM_USER = 'system:polling-task';
-const TERMINAL_STATUSES = new Set(['confirmed', 'rejected', 'CONFIRMED', 'FAILED', 'failed']);
+const TERMINAL_STATUSES = new Set(['confirmed', 'rejected', 'failed']);
 
 function parseTaskPayload(body: any): {
   tenantId?: string;
@@ -56,6 +56,7 @@ export const processPollingTask = functions.https.onRequest(async (req, res) => 
     return;
   }
 
+  let capturedFromState = '';
   try {
     console.log(`[Polling] log=${logId} tentativa=${attempt}`);
 
@@ -71,9 +72,10 @@ export const processPollingTask = functions.https.onRequest(async (req, res) => 
 
     const logData = logSnap.data() as Record<string, any>;
     const currentStatus: string = logData.status || '';
+    capturedFromState = currentStatus.toUpperCase();
 
     // Idempotência: estado terminal → nada a fazer
-    if (TERMINAL_STATUSES.has(currentStatus)) {
+    if (TERMINAL_STATUSES.has(currentStatus.toLowerCase())) {
       console.log(`processPollingTask: log ${logId} já terminal (${currentStatus})`);
       res.status(200).json({ skipped: true, status: currentStatus });
       return;
@@ -85,7 +87,7 @@ export const processPollingTask = functions.https.onRequest(async (req, res) => 
     if (!avalaraDocumentId) {
       const msg = 'avalaraDocumentId ausente no log';
       console.error(`processPollingTask: ${msg} — log ${logId}`);
-      await _fail(tenantId, logId, msg, attempt, modelo as '55' | '57', req);
+      await _fail(tenantId, logId, msg, attempt, modelo as '55' | '57', req, capturedFromState);
       res.status(200).json({ error: 'missing_avalara_id' });
       return;
     }
@@ -128,7 +130,7 @@ export const processPollingTask = functions.https.onRequest(async (req, res) => 
       );
       if (!retried) {
         const msg = `Esgotadas todas as tentativas de polling (${attempt})`;
-        await _fail(tenantId, logId, msg, attempt, modelo as '55' | '57', req);
+        await _fail(tenantId, logId, msg, attempt, modelo as '55' | '57', req, capturedFromState);
         console.warn(`[Polling] log=${logId} → esgotado após ${attempt} tentativas`);
       } else {
         console.log(`[Polling] log=${logId} → retry enfileirado (tentativa ${attempt + 1})`);
@@ -141,7 +143,7 @@ export const processPollingTask = functions.https.onRequest(async (req, res) => 
         tenantId, logId, modelo as '55' | '57', attempt, `Status desconhecido: ${avalaraStatus}`
       );
       if (!retried) {
-        await _fail(tenantId, logId, `Status desconhecido após ${attempt} tentativas: ${avalaraStatus}`, attempt, modelo as '55' | '57', req);
+        await _fail(tenantId, logId, `Status desconhecido após ${attempt} tentativas: ${avalaraStatus}`, attempt, modelo as '55' | '57', req, capturedFromState);
       }
     }
 
@@ -158,10 +160,10 @@ export const processPollingTask = functions.https.onRequest(async (req, res) => 
       ).catch(() => false);
 
       if (!retried) {
-        await _fail(tenantId, logId, errorMsg, attempt || 1, (modelo || '55') as '55' | '57', req);
+        await _fail(tenantId, logId, errorMsg, attempt || 1, (modelo || '55') as '55' | '57', req, capturedFromState);
       }
     } else if (tenantId && logId) {
-      await _fail(tenantId, logId, errorMsg, attempt || 1, (modelo || '55') as '55' | '57', req);
+      await _fail(tenantId, logId, errorMsg, attempt || 1, (modelo || '55') as '55' | '57', req, capturedFromState);
     }
   }
 
@@ -175,11 +177,12 @@ async function _fail(
   errorMsg: string,
   attempt: number,
   modelo: '55' | '57',
-  req: any
+  req: any,
+  fromState: string = 'SENT'
 ): Promise<void> {
   try {
     await StateManager.transitionWithError(tenantId, logId, 'FAILED', errorMsg);
-    await AuditLogger.logStateTransition(tenantId, SYSTEM_USER, logId, 'SENT', 'FAILED', errorMsg, req);
+    await AuditLogger.logStateTransition(tenantId, SYSTEM_USER, logId, fromState || 'SENT', 'FAILED', errorMsg, req);
     await logManager.updateLog(tenantId, logId, {
       status: 'failed',
       error: errorMsg,

@@ -154,14 +154,14 @@ export function CredentialsForm({
             borderRadius: '8px',
             fontWeight: 600,
             fontSize: '14px',
-            cursor: isSaving || isDeleting || !clientId || !clientSecret ? 'not-allowed' : 'pointer',
-            opacity: isSaving || isDeleting || !clientId || !clientSecret ? 0.6 : 1,
+            cursor: isSaving || isDeleting || !clientId || (!clientSecret && !hasExistingSecret) ? 'not-allowed' : 'pointer',
+            opacity: isSaving || isDeleting || !clientId || (!clientSecret && !hasExistingSecret) ? 0.6 : 1,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             gap: '6px',
           }}
-          disabled={isSaving || isDeleting || !clientId || !clientSecret}
+          disabled={isSaving || isDeleting || !clientId || (!clientSecret && !hasExistingSecret)}
         >
           {isSaving ? (
             <>
