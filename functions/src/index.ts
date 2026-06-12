@@ -119,6 +119,9 @@ export {
 // Gerenciamento de regras fiscais — callable canônica (Story 5.2)
 export { manageFiscalRules } from './callables/manageFiscalRules';
 
+// Tax code overrides por tenant — callable canônica (Story 5.3)
+export { manageTaxCodeOverrides } from './callables/manageTaxCodeOverrides';
+
 // Validação de qualidade de dados externos
 export {
   validateExternalData,

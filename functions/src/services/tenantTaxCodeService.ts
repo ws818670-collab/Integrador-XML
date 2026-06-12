@@ -1,5 +1,7 @@
 import * as admin from 'firebase-admin';
 import xml2js from 'xml2js';
+import type { TaxCodeOverride } from '../types/taxCodeOverride';
+import { tenantCollection } from './tenantAccess';
 
 type Environment = 'sandbox' | 'production';
 
@@ -267,4 +269,45 @@ export async function getTenantTaxCodeOverride(
 ): Promise<TenantTaxCodeOverride | undefined> {
   const selection = await getTenantTaxCodeSelection(tenantId, environment, context);
   return selection.override;
+}
+
+function _deepReplaceValues(
+  obj: Record<string, unknown>,
+  overrideMap: Map<string, string>
+): Record<string, unknown> {
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(obj)) {
+    if (typeof value === 'string' && overrideMap.has(value)) {
+      result[key] = overrideMap.get(value);
+    } else if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+      result[key] = _deepReplaceValues(value as Record<string, unknown>, overrideMap);
+    } else if (Array.isArray(value)) {
+      result[key] = value.map((item) =>
+        item !== null && typeof item === 'object'
+          ? _deepReplaceValues(item as Record<string, unknown>, overrideMap)
+          : typeof item === 'string' && overrideMap.has(item)
+          ? overrideMap.get(item)
+          : item
+      );
+    } else {
+      result[key] = value;
+    }
+  }
+  return result;
+}
+
+export async function applyOverrides(
+  tenantId: string,
+  jsonPayload: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+  const snap = await tenantCollection(tenantId, 'taxCodeOverrides').get();
+  if (snap.empty) return jsonPayload;
+
+  const overrideMap = new Map<string, string>();
+  snap.docs.forEach((doc) => {
+    const data = doc.data() as TaxCodeOverride;
+    overrideMap.set(data.originalCode, data.customCode);
+  });
+
+  return _deepReplaceValues(jsonPayload, overrideMap);
 }
