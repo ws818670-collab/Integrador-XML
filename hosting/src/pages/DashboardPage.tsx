@@ -380,7 +380,7 @@ export function DashboardPage() {
         const ts = new Date(log.createdAt).getTime();
         if (inRange(ts, periodMeta.startMs, periodMeta.endMs) && isKnownStatus(log.status)) {
           result.total += 1;
-          result[log.status] += 1;
+          result[log.status as 'success' | 'pending' | 'processing' | 'failed'] += 1;
         }
 
         if (

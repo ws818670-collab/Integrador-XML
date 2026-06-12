@@ -790,7 +790,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           console.log('[AppProvider] RefreshLogs: nenhum cliente disponível');
           setState((prev) => ({
             ...prev,
-            logs: { integrationLogs: [], selectedLogId: null, productionConfirmOpen: false, productionConfirmData: null },
+            logs: { integrationLogs: [], selectedLogId: null, productionConfirmOpen: false, productionConfirmData: null, isLogsLoading: false, logsError: null },
           }));
           return;
         }
@@ -826,6 +826,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
             selectedLogId: null,
             productionConfirmOpen: false,
             productionConfirmData: null,
+            isLogsLoading: false,
+            logsError: null,
           },
         }));
       } catch (error) {

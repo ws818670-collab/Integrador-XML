@@ -87,7 +87,7 @@ export function NavBar() {
 
   const menuItems = [
     { path: '/dashboard', label: 'Dashboard', icon: 'dashboard' as NavIconName },
-    { path: '/', label: 'Upload XML', icon: 'upload' as NavIconName },
+    { path: '/upload', label: 'Upload XML', icon: 'upload' as NavIconName },
     { path: '/logs', label: 'Logs', icon: 'logs' as NavIconName },
   ];
 
