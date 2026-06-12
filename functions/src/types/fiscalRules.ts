@@ -14,6 +14,7 @@ export interface FiscalRuleVersion {
   tenantId: string;
   model: '55' | '57';
   version: string;
+  createdBy: string;
   active: boolean;
   deprecated: boolean;
   appliedCount: number;

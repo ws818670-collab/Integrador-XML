@@ -11,7 +11,7 @@ class _RetentionService {
         const snap = await tenantDoc(tenantId, 'config', 'settings').get();
         if (snap.exists) {
           const d = (snap.data() ?? {}).retentionDays;
-          if (typeof d === 'number' && d > 0) days = d;
+          if (typeof d === 'number' && Number.isInteger(d) && d >= 1 && d <= 3650) days = d;
         }
       } catch (_) {
         // usa default

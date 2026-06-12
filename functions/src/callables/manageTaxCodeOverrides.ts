@@ -78,27 +78,36 @@ export const manageTaxCodeOverrides = functions.https.onCall(async (request) => 
       for (let i = 0; i < overrides.length; i += BATCH_SIZE) {
         const chunk = overrides.slice(i, i + BATCH_SIZE);
         const batch = db.batch();
+        let chunkCreated = 0;
+        let chunkUpdated = 0;
         for (const item of chunk) {
-          try {
-            const ref = tenantDoc(tenantId, 'taxCodeOverrides', item.originalCode);
-            const data: TaxCodeOverride = {
-              originalCode: item.originalCode,
-              customCode: item.customCode,
-              ...(item.description !== undefined ? { description: item.description } : {}),
-              updatedAt: admin.firestore.Timestamp.now(),
-              updatedBy: uid,
-            };
-            batch.set(ref, data);
-            if (existingCodes.has(item.originalCode)) {
-              updated++;
-            } else {
-              created++;
-            }
-          } catch (e: any) {
-            errors.push(`${item.originalCode}: ${e.message}`);
+          if (!item.originalCode || !item.customCode) {
+            errors.push(`Item inválido: originalCode e customCode são obrigatórios`);
+            continue;
+          }
+          const ref = tenantDoc(tenantId, 'taxCodeOverrides', item.originalCode);
+          const data: TaxCodeOverride = {
+            originalCode: item.originalCode,
+            customCode: item.customCode,
+            ...(item.description !== undefined ? { description: item.description } : {}),
+            updatedAt: admin.firestore.Timestamp.now(),
+            updatedBy: uid,
+          };
+          batch.set(ref, data);
+          if (existingCodes.has(item.originalCode)) {
+            chunkUpdated++;
+          } else {
+            chunkCreated++;
           }
         }
-        await batch.commit();
+        try {
+          await batch.commit();
+          created += chunkCreated;
+          updated += chunkUpdated;
+          chunk.forEach((item) => existingCodes.add(item.originalCode));
+        } catch (e: any) {
+          errors.push(`Batch chunk ${Math.floor(i / BATCH_SIZE) + 1}: ${e.message}`);
+        }
       }
 
       await AuditLogger.logAdminAction({

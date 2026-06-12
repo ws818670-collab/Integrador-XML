@@ -3,13 +3,16 @@ import * as admin from 'firebase-admin';
 import { requireTenantAccess, tenantCollection } from '../services/tenantAccess';
 import { AuditLogger } from '../services/auditLogger';
 
+const MAX_ITERATIONS = 1000;
+
 async function deleteInBatches(
   query: admin.firestore.Query,
   db: admin.firestore.Firestore
 ): Promise<number> {
   let deleted = 0;
   let hasMore = true;
-  while (hasMore) {
+  let iterations = 0;
+  while (hasMore && iterations++ < MAX_ITERATIONS) {
     const snap = await query.limit(500).get();
     if (snap.empty) { hasMore = false; break; }
     const batch = db.batch();

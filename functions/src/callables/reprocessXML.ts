@@ -21,18 +21,11 @@ const converter = new XMLToJsonConverter();
 const logManager = new IntegrationLogManager();
 const storageService = new StorageService();
 
-// Status que indicam documento já integrado ou em processamento
-const BLOCKED_STATUSES = new Set([
-  'PENDING', 'pending',
-  'PROCESSING', 'processing',
-  'SENT', 'sent',
-  'CONFIRMED', 'confirmed',
-]);
+// Status que indicam documento já integrado ou em processamento (lowercase — normalizar input antes de checar)
+const BLOCKED_STATUSES = new Set(['pending', 'processing', 'sent', 'confirmed', 'retrying']);
 
 // Status que permitem reprocessamento
-const REPROCESSABLE_STATUSES = new Set([
-  'FAILED', 'failed', 'rejected',
-]);
+const REPROCESSABLE_STATUSES = new Set(['failed', 'rejected']);
 
 export const reprocessXML = functions.https.onCall(async (request) => {
   if (!request.auth) {
@@ -60,16 +53,17 @@ export const reprocessXML = functions.https.onCall(async (request) => {
 
   const logData = logSnap.data() as Record<string, any>;
   const currentStatus: string = logData.status || '';
+  const normalizedStatus = currentStatus.toLowerCase();
 
   // Verificar estado
-  if (BLOCKED_STATUSES.has(currentStatus)) {
+  if (BLOCKED_STATUSES.has(normalizedStatus)) {
     throw new functions.https.HttpsError(
       'failed-precondition',
       'Documento já está em processamento ou foi integrado com sucesso.'
     );
   }
 
-  if (!REPROCESSABLE_STATUSES.has(currentStatus)) {
+  if (!REPROCESSABLE_STATUSES.has(normalizedStatus)) {
     throw new functions.https.HttpsError(
       'failed-precondition',
       `Estado '${currentStatus}' não permite reprocessamento.`
@@ -89,7 +83,7 @@ export const reprocessXML = functions.https.onCall(async (request) => {
 
     // FAILED → RETRYING
     await StateManager.transitionState(tenantId, logId, 'RETRYING', `Retry manual #${newRetryCount}`);
-    await AuditLogger.logStateTransition(tenantId, userId, logId, 'FAILED', 'RETRYING', `Reprocessamento manual #${newRetryCount}`, request);
+    await AuditLogger.logStateTransition(tenantId, userId, logId, currentStatus.toUpperCase(), 'RETRYING', `Reprocessamento manual #${newRetryCount}`, request);
     logs.push(`✅ FAILED → RETRYING`);
 
     // RETRYING → PROCESSING

@@ -20,6 +20,7 @@ class _FiscalRulesService {
       tenantId,
       model,
       version,
+      createdBy,
       active: false,
       deprecated: false,
       appliedCount: 0,
@@ -35,15 +36,22 @@ class _FiscalRulesService {
     versionId: string
   ): Promise<void> {
     const db = admin.firestore();
-    const batch = db.batch();
     const versionsRef = this._versionsRef(tenantId, model);
+    const targetRef = versionsRef.doc(versionId);
 
+    const targetSnap = await targetRef.get();
+    if (!targetSnap.exists) {
+      throw new Error(`Versão ${versionId} não encontrada`);
+    }
+    if ((targetSnap.data() as FiscalRuleVersion).deprecated) {
+      throw new Error(`Versão ${versionId} está deprecada e não pode ser ativada`);
+    }
+
+    const batch = db.batch();
     const activeSnap = await versionsRef.where('active', '==', true).get();
     activeSnap.docs.forEach((doc) => {
       batch.update(doc.ref, { active: false });
     });
-
-    const targetRef = versionsRef.doc(versionId);
     batch.update(targetRef, { active: true });
     await batch.commit();
   }
@@ -65,27 +73,27 @@ class _FiscalRulesService {
     model: '55' | '57',
     rollbackReason: string
   ): Promise<void> {
+    const db = admin.firestore();
     const versionsRef = this._versionsRef(tenantId, model);
 
-    const activeSnap = await versionsRef.where('active', '==', true).get();
-    if (activeSnap.empty) {
-      throw new Error('Nenhuma versão ativa para fazer rollback');
-    }
-    const currentActiveDoc = activeSnap.docs[0];
+    await db.runTransaction(async (t) => {
+      const activeSnap = await t.get(versionsRef.where('active', '==', true));
+      if (activeSnap.empty) {
+        throw new Error('Nenhuma versão ativa para fazer rollback');
+      }
+      const currentActiveDoc = activeSnap.docs[0];
 
-    const allSnap = await versionsRef.orderBy('createdAt', 'desc').get();
-    const previousDoc = allSnap.docs.find(
-      (doc) => doc.id !== currentActiveDoc.id && !doc.data()['deprecated']
-    );
-    if (!previousDoc) {
-      throw new Error('Nenhuma versão anterior não-deprecada disponível para rollback');
-    }
+      const allSnap = await t.get(versionsRef.orderBy('createdAt', 'desc'));
+      const previousDoc = allSnap.docs.find(
+        (doc) => doc.id !== currentActiveDoc.id && !doc.data()['deprecated']
+      );
+      if (!previousDoc) {
+        throw new Error('Nenhuma versão anterior não-deprecada disponível para rollback');
+      }
 
-    const db = admin.firestore();
-    const batch = db.batch();
-    batch.update(currentActiveDoc.ref, { active: false, rollbackReason });
-    batch.update(previousDoc.ref, { active: true });
-    await batch.commit();
+      t.update(currentActiveDoc.ref, { active: false, rollbackReason });
+      t.update(previousDoc.ref, { active: true });
+    });
   }
 
   async getActiveVersion(

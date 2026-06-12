@@ -82,17 +82,13 @@ export class AuditLogger {
         ...(userAgent ? { userAgent } : {})
       };
 
-      // Salvar em auditLogs da root (admin-only)
-      await getDb().collection('audit_logs').add(auditEntry);
-
-      // Também salvar em tenant se fornecido
+      const db = getDb();
+      const batch = db.batch();
+      batch.set(db.collection('audit_logs').doc(), auditEntry);
       if (tenantId) {
-        await getDb()
-          .collection('tenants')
-          .doc(tenantId)
-          .collection('audit_logs')
-          .add(auditEntry);
+        batch.set(tenantCollection(tenantId, 'auditLogs').doc(), auditEntry);
       }
+      await batch.commit();
 
       console.log(`📋 AUDITORIA: ${action} por ${userId}`, details);
     } catch (error) {
@@ -333,10 +329,14 @@ export class AuditLogger {
         ...(params.before ? { before: removeUndefinedRecursive(params.before as Record<string, unknown>) } : {}),
         ...(params.after  ? { after:  removeUndefinedRecursive(params.after  as Record<string, unknown>) } : {}),
       };
+      const db = getDb();
+      const adminBatch = db.batch();
+      const entryWithUserId = { ...entry, userId: params.performedBy };
       if (params.tenantId) {
-        await tenantCollection(params.tenantId, 'auditLogs').add(entry);
+        adminBatch.set(tenantCollection(params.tenantId, 'auditLogs').doc(), entryWithUserId);
       }
-      await getDb().collection('audit_logs').add({ ...entry, userId: params.performedBy });
+      adminBatch.set(db.collection('audit_logs').doc(), entryWithUserId);
+      await adminBatch.commit();
       console.log(`📋 AUDIT ADMIN: ${params.action} por ${params.performedBy}`);
     } catch (error) {
       console.error('❌ Erro ao registrar auditoria admin:', error);
