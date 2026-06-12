@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-06-08
-last_updated: 2026-06-12  # epic-6 in-progress; 6-1 → review
+last_updated: 2026-06-12  # code-review Groups A+B+C+D concluído; todas as 17 stories → done
 project: Integrador-XML
 project_key: NOKEY
 tracking_system: file-system
@@ -48,7 +48,7 @@ development_status:
   # RFs: RF-01.1–1.5, RF-02.1–2.3, RF-03.1–3.3
   # UX-DRs: UX-DR1, UX-DR8, UX-DR9, UX-DR10, UX-DR12, UX-DR13, UX-DR14, UX-DR15
   # ─────────────────────────────────────────────────────────────────────────
-  epic-1: in-progress
+  epic-1: done
   1-1-sistema-de-design-tokens-de-cor-e-temas-dark-light: done
   1-2-layout-base-sidebar-e-topbar-com-navegacao-por-papel: done
   1-3-autenticacao-e-controle-de-acesso-multi-tenant: done
@@ -71,13 +71,13 @@ development_status:
   # RFs: RF-05.1–5.6, RF-06.1, RF-08.1–8.6
   # UX-DRs: UX-DR3, UX-DR4, UX-DR5, UX-DR6, UX-DR11
   # ─────────────────────────────────────────────────────────────────────────
-  epic-3: in-progress
-  3-1-backend-upload-validacao-e-criacao-do-log-de-integracao: review
-  3-2-backend-conversao-xml-json-e-envio-ao-avalara: review
-  3-3-backend-polling-assincrono-via-cloud-tasks-e-maquina-de-estados: review
-  3-4-backend-reprocessamento-manual-de-integracoes-com-falha: review
-  3-5-interface-de-upload-selecao-de-ambiente-e-zona-de-drag-and-drop: review
-  3-6-dashboard-com-contadores-de-status-e-integracoes-recentes: review
+  epic-3: done
+  3-1-backend-upload-validacao-e-criacao-do-log-de-integracao: done
+  3-2-backend-conversao-xml-json-e-envio-ao-avalara: done
+  3-3-backend-polling-assincrono-via-cloud-tasks-e-maquina-de-estados: done
+  3-4-backend-reprocessamento-manual-de-integracoes-com-falha: done
+  3-5-interface-de-upload-selecao-de-ambiente-e-zona-de-drag-and-drop: done
+  3-6-dashboard-com-contadores-de-status-e-integracoes-recentes: done
   epic-3-retrospective: optional
 
   # ─────────────────────────────────────────────────────────────────────────
@@ -85,10 +85,10 @@ development_status:
   # RFs: RF-09.1–9.5
   # UX-DRs: UX-DR2, UX-DR7, UX-DR20
   # ─────────────────────────────────────────────────────────────────────────
-  epic-4: in-progress
-  4-1-hook-de-integracao-em-tempo-real-useintegrationlogs-com-onsnapshot: review
-  4-2-interface-de-logs-tabela-filtravel-com-detalhe-e-reprocessamento: review
-  4-3-log-de-auditoria-de-acoes-administrativas-e-acesso-centralizado-pelo-admin: review
+  epic-4: done
+  4-1-hook-de-integracao-em-tempo-real-useintegrationlogs-com-onsnapshot: done
+  4-2-interface-de-logs-tabela-filtravel-com-detalhe-e-reprocessamento: done
+  4-3-log-de-auditoria-de-acoes-administrativas-e-acesso-centralizado-pelo-admin: done
   epic-4-retrospective: optional
 
   # ─────────────────────────────────────────────────────────────────────────
@@ -96,12 +96,12 @@ development_status:
   # RFs: RF-06.2–6.6, RF-07.1–7.6
   # UX-DRs: UX-DR17, UX-DR18
   # ─────────────────────────────────────────────────────────────────────────
-  epic-5: in-progress
-  5-1-backend-tipos-e-schema-de-versionamento-de-regras-fiscais: review
-  5-2-backend-callable-e-servico-de-gestao-de-versoes-de-regras-fiscais: review
-  5-3-backend-pipeline-de-mapeamento-configuravel-e-tax-code-overrides-por-tenant: review
-  5-4-interface-gestao-de-versoes-de-regras-fiscais: review
-  5-5-interface-tax-code-overrides-com-importacao-em-lote-via-excel: review
+  epic-5: done
+  5-1-backend-tipos-e-schema-de-versionamento-de-regras-fiscais: done
+  5-2-backend-callable-e-servico-de-gestao-de-versoes-de-regras-fiscais: done
+  5-3-backend-pipeline-de-mapeamento-configuravel-e-tax-code-overrides-por-tenant: done
+  5-4-interface-gestao-de-versoes-de-regras-fiscais: done
+  5-5-interface-tax-code-overrides-com-importacao-em-lote-via-excel: done
   epic-5-retrospective: optional
 
   # ─────────────────────────────────────────────────────────────────────────
@@ -109,8 +109,8 @@ development_status:
   # RFs: RF-10.1–10.3
   # UX-DRs: UX-DR19
   # ─────────────────────────────────────────────────────────────────────────
-  epic-6: in-progress
-  6-1-backend-servico-de-retencao-e-campo-expiresat-em-documentos-de-log: review
-  6-2-backend-callables-de-politica-de-retencao-e-limpeza-manual: review
-  6-3-interface-de-configuracoes-de-retencao-de-dados: review
+  epic-6: done
+  6-1-backend-servico-de-retencao-e-campo-expiresat-em-documentos-de-log: done
+  6-2-backend-callables-de-politica-de-retencao-e-limpeza-manual: done
+  6-3-interface-de-configuracoes-de-retencao-de-dados: done
   epic-6-retrospective: optional
