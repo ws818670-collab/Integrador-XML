@@ -122,6 +122,10 @@ export { manageFiscalRules } from './callables/manageFiscalRules';
 // Tax code overrides por tenant — callable canônica (Story 5.3)
 export { manageTaxCodeOverrides } from './callables/manageTaxCodeOverrides';
 
+// Política de retenção de dados por tenant (Story 6.2)
+export { setRetentionPolicy } from './callables/setRetentionPolicy';
+export { triggerManualCleanup } from './callables/triggerManualCleanup';
+
 // Validação de qualidade de dados externos
 export {
   validateExternalData,
