@@ -10,12 +10,14 @@ import * as admin from 'firebase-admin';
 import * as functions from 'firebase-functions';
 import { removeUndefinedRecursive } from '../utils/firestoreUtils';
 import { tenantCollection } from './tenantAccess';
+import { RetentionService } from './retentionService';
 
 export interface AdminActionLog {
   action: string;
   tenantId: string;
   performedBy: string;
   timestamp: admin.firestore.Timestamp;
+  expiresAt?: admin.firestore.Timestamp;
   before?: Record<string, unknown>;
   after?: Record<string, unknown>;
 }
@@ -23,6 +25,7 @@ export interface AdminActionLog {
 export interface AuditLog {
   action: string; // 'CREDENTIALS_SAVED', 'CREDENTIALS_UPDATED', 'USER_CREATED', 'PRODUCTION_EXECUTED', etc
   timestamp: admin.firestore.Timestamp;
+  expiresAt?: admin.firestore.Timestamp;
   userId: string;
   tenantId?: string;
   environment?: 'sandbox' | 'production';
@@ -65,10 +68,12 @@ export class AuditLogger {
       const userAgent = request?.rawRequest?.headers?.['user-agent'] ||
         (request?.headers?.['user-agent'] as string) ||
         'unknown';
+      const expiresAt = await RetentionService.calculateExpiresAt(tenantId);
 
       const auditEntry: AuditLog = {
         action,
         timestamp: admin.firestore.Timestamp.now(),
+        expiresAt,
         userId,
         details: cleanDetails,
         ...(tenantId ? { tenantId } : {}),
@@ -318,11 +323,13 @@ export class AuditLogger {
     timestamp?: admin.firestore.Timestamp;
   }): Promise<void> {
     try {
+      const expiresAt = await RetentionService.calculateExpiresAt(params.tenantId);
       const entry: AdminActionLog = {
         action: params.action,
         tenantId: params.tenantId,
         performedBy: params.performedBy,
         timestamp: params.timestamp ?? admin.firestore.Timestamp.now(),
+        expiresAt,
         ...(params.before ? { before: removeUndefinedRecursive(params.before as Record<string, unknown>) } : {}),
         ...(params.after  ? { after:  removeUndefinedRecursive(params.after  as Record<string, unknown>) } : {}),
       };

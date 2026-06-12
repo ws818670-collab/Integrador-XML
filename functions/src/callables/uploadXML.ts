@@ -18,10 +18,9 @@ import { requireTenantAccess, tenantCollection } from '../services/tenantAccess'
 import { XMLValidator } from '../services/xmlValidator';
 import { IdempotencyManager } from '../services/idempotencyManager';
 import { StorageService } from '../services/storageService';
+import { RetentionService } from '../services/retentionService';
 
 const storageService = new StorageService();
-
-const EXPIRES_AT_DAYS = 90;
 
 export const uploadXML = functions.https.onCall(async (request) => {
   if (!request.auth) {
@@ -94,9 +93,7 @@ export const uploadXML = functions.https.onCall(async (request) => {
 
   // 5. Criar log de integração com schema canônico
   const now = admin.firestore.Timestamp.now();
-  const expiresAt = admin.firestore.Timestamp.fromDate(
-    new Date(now.toDate().getTime() + EXPIRES_AT_DAYS * 24 * 60 * 60 * 1000)
-  );
+  const expiresAt = await RetentionService.calculateExpiresAt(tenantId);
 
   const logData: Record<string, unknown> = {
     // Campos canônicos
