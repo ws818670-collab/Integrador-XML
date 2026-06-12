@@ -20,6 +20,7 @@ import { StateManager } from '../services/stateManager';
 import TaskQueueManager from '../services/taskQueueManager';
 import { XMLValidator } from '../services/xmlValidator';
 import { getTenantTaxCodeOverride } from '../services/tenantTaxCodeService';
+import { FiscalRulesService } from '../services/fiscalRulesService';
 
 const converter = new XMLToJsonConverter();
 const logManager = new IntegrationLogManager();
@@ -226,6 +227,15 @@ async function _convertAndSend(params: {
 }): Promise<Record<string, unknown>> {
   const { tenantId, logId, xmlContent, modelo, environment, operacao, clientName, clientId, userId, request, logs } = params;
 
+  // 0. Identificar versão de regra ativa para registrar no log (não bloqueia se falhar)
+  let activeRuleVersionId: string | null = null;
+  try {
+    const activeVersion = await FiscalRulesService.getActiveVersion(tenantId, modelo);
+    activeRuleVersionId = activeVersion?.id ?? null;
+  } catch (_) {
+    logs.push(`⚠️ Não foi possível obter versão de regra ativa — mappingRuleVersion será null`);
+  }
+
   // 1. Converter XML → JSON
   logs.push(`🔄 Convertendo XML para JSON (Modelo ${modelo})...`);
   const taxCodeOverride = await getTenantTaxCodeOverride(tenantId, environment, { xmlContent, modelo, operacao });
@@ -256,12 +266,12 @@ async function _convertAndSend(params: {
   await AuditLogger.logStateTransition(tenantId, userId, logId, 'PROCESSING', 'SENT', 'XML enviado', request);
   await StateManager.setAvalaraId(tenantId, logId, avalaraDocumentId);
 
-  // 5. Atualizar log com avalaraDocumentId e jsonStoragePath
+  // 5. Atualizar log com avalaraDocumentId, jsonStoragePath e mappingRuleVersion
   await logManager.updateLog(tenantId, logId, {
     status: 'pending',
     integrationId: avalaraDocumentId,
     jsonStoragePath,
-    xmlStoragePath: params.xmlContent ? undefined : undefined, // já salvo no log PENDING
+    mappingRuleVersion: activeRuleVersionId,
   } as any);
 
   // 6. Enfileirar polling assíncrono (Story 3.3)

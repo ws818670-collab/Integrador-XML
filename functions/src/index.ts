@@ -116,6 +116,9 @@ export {
   deprecateFiscalRuleVersion
 } from './callables/fiscalRuleVersionCallable';
 
+// Gerenciamento de regras fiscais — callable canônica (Story 5.2)
+export { manageFiscalRules } from './callables/manageFiscalRules';
+
 // Validação de qualidade de dados externos
 export {
   validateExternalData,
