@@ -5,6 +5,18 @@ import { useLogs, useClients } from '../context';
 import { useEffect, useMemo, useState } from 'react';
 import { deleteIntegrationLogs, fetchAllLogsForExport, type IntegrationLog } from '../services/xmlService';
 
+const STATUS_OPTIONS = [
+  { value: 'all',        label: 'Todos' },
+  { value: 'PENDING',    label: 'Aguardando' },
+  { value: 'PROCESSING', label: 'Processando' },
+  { value: 'SENT',       label: 'Enviado' },
+  { value: 'confirmed',  label: 'Confirmado' },
+  { value: 'success',    label: 'Sucesso (legado)' },
+  { value: 'rejected',   label: 'Rejeitado' },
+  { value: 'FAILED',     label: 'Falhou' },
+  { value: 'failed',     label: 'Falhou (legado)' },
+];
+
 /**
  * LogsPage: Página de histórico com layout Master-Detail
  * Deep link: /logs
@@ -13,7 +25,7 @@ import { deleteIntegrationLogs, fetchAllLogsForExport, type IntegrationLog } fro
  */
 export function LogsPage() {
   const [searchParams] = useSearchParams();
-  const { refreshLogs, integrationLogs } = useLogs();
+  const { refreshLogs, integrationLogs, isLogsLoading } = useLogs();
   const { clients, selectedClientId } = useClients();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [executionDay, setExecutionDay] = useState('');
@@ -22,7 +34,9 @@ export function LogsPage() {
   const [noteNumber, setNoteNumber] = useState('');
   const [noteKey, setNoteKey] = useState('');
   const [filtersExpanded, setFiltersExpanded] = useState(true);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'success' | 'failed' | 'pending' | 'processing'>('all');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [modeloFilter, setModeloFilter] = useState<'all' | '55' | '57'>('all');
+  const [envFilter, setEnvFilter] = useState<'all' | 'sandbox' | 'production'>('all');
   const [selectedLogIds, setSelectedLogIds] = useState<Set<string>>(new Set());
   const [isDeletingLogs, setIsDeletingLogs] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -32,8 +46,8 @@ export function LogsPage() {
     const statusParam = searchParams.get('status');
     const periodParam = searchParams.get('period');
 
-    if (statusParam && ['all', 'success', 'failed', 'pending', 'processing'].includes(statusParam)) {
-      setStatusFilter(statusParam as 'all' | 'success' | 'failed' | 'pending' | 'processing');
+    if (statusParam && STATUS_OPTIONS.some(o => o.value === statusParam)) {
+      setStatusFilter(statusParam);
     }
 
     if (periodParam === 'today') {
@@ -160,13 +174,15 @@ export function LogsPage() {
         if (!value || !value.includes(target)) return false;
       }
       if (statusFilter !== 'all' && log.status !== statusFilter) return false;
+      if (modeloFilter !== 'all' && log.modelo !== modeloFilter) return false;
+      if (envFilter !== 'all' && log.environment !== envFilter) return false;
       return true;
     });
   };
 
   const filteredLogs = useMemo(
     () => applyFilters(integrationLogs || []),
-    [integrationLogs, executionDay, periodStart, periodEnd, noteNumber, noteKey, statusFilter] // eslint-disable-line react-hooks/exhaustive-deps
+    [integrationLogs, executionDay, periodStart, periodEnd, noteNumber, noteKey, statusFilter, modeloFilter, envFilter] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const buildCSVRows = (logs: IntegrationLog[]) => {
@@ -216,6 +232,8 @@ export function LogsPage() {
     setNoteNumber('');
     setNoteKey('');
     setStatusFilter('all');
+    setModeloFilter('all');
+    setEnvFilter('all');
   };
 
   const hasActiveFilters = Boolean(
@@ -224,7 +242,9 @@ export function LogsPage() {
     periodEnd ||
     noteNumber.trim() ||
     noteKey.trim() ||
-    statusFilter !== 'all'
+    statusFilter !== 'all' ||
+    modeloFilter !== 'all' ||
+    envFilter !== 'all'
   );
 
   const activeFiltersCount = [
@@ -234,6 +254,8 @@ export function LogsPage() {
     noteNumber.trim(),
     noteKey.trim(),
     statusFilter !== 'all' ? statusFilter : '',
+    modeloFilter !== 'all' ? modeloFilter : '',
+    envFilter !== 'all' ? envFilter : '',
   ].filter(Boolean).length;
 
   const handleRefresh = async () => {
@@ -469,12 +491,24 @@ export function LogsPage() {
             </div>
             <div>
               <label style={{ fontSize: '12px', color: '#475569', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Status</label>
-              <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as 'all' | 'success' | 'failed' | 'pending' | 'processing')} style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12px', backgroundColor: '#fff' }}>
+              <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12px', backgroundColor: '#fff' }}>
+                {STATUS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={{ fontSize: '12px', color: '#475569', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Modelo</label>
+              <select value={modeloFilter} onChange={(e) => setModeloFilter(e.target.value as 'all' | '55' | '57')} style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12px', backgroundColor: '#fff' }}>
                 <option value="all">Todos</option>
-                <option value="success">Sucesso</option>
-                <option value="failed">Falha</option>
-                <option value="pending">Pendente</option>
-                <option value="processing">Processando</option>
+                <option value="55">NF-e 55</option>
+                <option value="57">CT-e 57</option>
+              </select>
+            </div>
+            <div>
+              <label style={{ fontSize: '12px', color: '#475569', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Ambiente</label>
+              <select value={envFilter} onChange={(e) => setEnvFilter(e.target.value as 'all' | 'sandbox' | 'production')} style={{ width: '100%', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12px', backgroundColor: '#fff' }}>
+                <option value="all">Todos</option>
+                <option value="sandbox">Sandbox</option>
+                <option value="production">Produção</option>
               </select>
             </div>
           </div>
@@ -502,6 +536,7 @@ export function LogsPage() {
               logs={filteredLogs}
               selectedIds={selectedLogIds}
               onSelectionChange={setSelectedLogIds}
+              isLoading={isLogsLoading}
             />
           </div>
         </div>

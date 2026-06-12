@@ -1,6 +1,6 @@
-import { useLogs } from '../context';
+import { useLogs, useClients, useUI } from '../context';
 import { useEffect, useState } from 'react';
-import { getStorageFileContent } from '../services/xmlService';
+import { getStorageFileContent, reprocessLog } from '../services/xmlService';
 
 type DetailTab = 'info' | 'json' | 'logs' | 'arquivos';
 
@@ -8,9 +8,14 @@ type DetailTab = 'info' | 'json' | 'logs' | 'arquivos';
  * LogDetail: Exibe detalhes do log selecionado
  * Lado direito - mostra correlation ID, mensagens de erro, logs técnicos, JSON, etc
  */
+const REPROCESSABLE = new Set(['FAILED', 'failed', 'rejected']);
+
 export function LogDetail() {
   const { integrationLogs, selectedLogId } = useLogs();
+  const { selectedClientId } = useClients();
+  const { showToast } = useUI();
   const [activeTab, setActiveTab] = useState<DetailTab>('info');
+  const [isReprocessing, setIsReprocessing] = useState(false);
   const [copyJsonStatus, setCopyJsonStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [downloadJsonStatus, setDownloadJsonStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [jsonFromStorage, setJsonFromStorage] = useState<string | null>(null);
@@ -174,6 +179,19 @@ export function LogDetail() {
     setTimeout(() => setDownloadJsonStatus('idle'), 2000);
   };
 
+  const handleReprocess = async () => {
+    if (!selectedLog || !selectedClientId || isReprocessing) return;
+    setIsReprocessing(true);
+    try {
+      await reprocessLog(selectedClientId, selectedLog.id);
+      showToast('Reprocessamento iniciado', 'success');
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Erro ao reprocessar', 'error');
+    } finally {
+      setIsReprocessing(false);
+    }
+  };
+
   if (!selectedLogId || !selectedLog) {
     return (
       <div style={{
@@ -210,21 +228,51 @@ export function LogDetail() {
         zIndex: 10,
         boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
       }}>
-        {/* Título e Status */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+        {/* Título, Status e botão Reprocessar */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
           <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600' }}>
-            {selectedLog.modelo === '55' ? '🧾 NFe 55' : selectedLog.modelo === '57' ? '📦 CTe 57' : '📄'} - Detalhes
+            {selectedLog.modelo === '55' ? '🧾 NF-e 55' : selectedLog.modelo === '57' ? '📦 CT-e 57' : '📄'} - Detalhes
           </h3>
-          <span style={{
-            fontSize: '12px',
-            padding: '4px 8px',
-            borderRadius: '4px',
-            backgroundColor: selectedLog.status === 'success' ? '#d1fae5' : selectedLog.status === 'failed' ? '#fee2e2' : '#fef3c7',
-            color: selectedLog.status === 'success' ? '#065f46' : selectedLog.status === 'failed' ? '#991b1b' : '#92400e',
-            fontWeight: '500',
-          }}>
-            {selectedLog.status.toUpperCase()}
-          </span>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <span
+              aria-label={`Status: ${selectedLog.status}`}
+              style={{
+                fontSize: '12px',
+                padding: '4px 10px',
+                borderRadius: '999px',
+                backgroundColor: selectedLog.status === 'confirmed' || selectedLog.status === 'success' ? '#dcfce7'
+                  : selectedLog.status === 'FAILED' || selectedLog.status === 'failed' || selectedLog.status === 'rejected' ? '#fee2e2'
+                  : selectedLog.status === 'SENT' ? '#ede9fe'
+                  : '#fef3c7',
+                color: selectedLog.status === 'confirmed' || selectedLog.status === 'success' ? '#166534'
+                  : selectedLog.status === 'FAILED' || selectedLog.status === 'failed' || selectedLog.status === 'rejected' ? '#991b1b'
+                  : selectedLog.status === 'SENT' ? '#5b21b6'
+                  : '#92400e',
+                fontWeight: 600,
+              }}
+            >
+              {selectedLog.status.toUpperCase()}
+            </span>
+            {REPROCESSABLE.has(selectedLog.status) && (
+              <button
+                type="button"
+                onClick={handleReprocess}
+                disabled={isReprocessing}
+                style={{
+                  padding: '5px 12px',
+                  backgroundColor: isReprocessing ? '#9ca3af' : '#f59e0b',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '6px',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  cursor: isReprocessing ? 'not-allowed' : 'pointer',
+                }}
+              >
+                {isReprocessing ? 'Reprocessando...' : 'Reprocessar'}
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Modelo e Data */}
@@ -275,34 +323,68 @@ export function LogDetail() {
       }}>
         {activeTab === 'info' && (
           <>
-            {/* Error Message */}
-            {selectedLog.error && (
-              <div style={{
-                backgroundColor: 'white',
-                padding: '16px',
-                borderRadius: '8px',
-                marginBottom: '16px',
-                borderLeft: '3px solid #ef4444',
-              }}>
-                <h4 style={{ margin: '0 0 8px 0', fontSize: '13px', fontWeight: '600', color: '#991b1b' }}>
-                  Erro
-                </h4>
-                <pre style={{
-                  margin: 0,
-                  padding: '8px',
-                  backgroundColor: '#fef2f2',
-                  borderRadius: '4px',
-                  fontSize: '12px',
-                  overflow: 'auto',
-                  color: '#7f1d1d',
-                  fontFamily: 'monospace',
-                  lineHeight: '1.4',
-                  maxHeight: '200px',
-                }}>
-                  {selectedLog.error}
+            {/* Timeline de transições */}
+            <div style={{ backgroundColor: 'white', padding: '16px', borderRadius: '8px', marginBottom: '16px' }}>
+              <h4 style={{ margin: '0 0 12px 0', fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>Linha do Tempo</h4>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                {[
+                  { label: 'Criado', ts: selectedLog.createdAt, always: true },
+                  { label: 'Enviado', ts: selectedLog.processedAt, always: false },
+                  { label: selectedLog.status.toUpperCase(), ts: selectedLog.updatedAt !== selectedLog.createdAt ? selectedLog.updatedAt : undefined, always: true },
+                ].filter(s => s.always || s.ts).map((step, i, arr) => (
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={{ textAlign: 'center' }}>
+                      <div style={{ fontSize: '11px', fontWeight: 700, color: '#374151' }}>{step.label}</div>
+                      {step.ts && (
+                        <div style={{ fontSize: '10px', color: '#94a3b8' }}>
+                          {new Date(step.ts).toLocaleString('pt-BR')}
+                        </div>
+                      )}
+                    </div>
+                    {i < arr.length - 1 && (
+                      <div style={{ color: '#cbd5e1', fontSize: '16px', userSelect: 'none' }}>→</div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Error Message / error */}
+            {(selectedLog.errorMessage || selectedLog.error) && (
+              <div style={{ backgroundColor: 'white', padding: '16px', borderRadius: '8px', marginBottom: '16px', borderLeft: '3px solid #ef4444' }}>
+                <h4 style={{ margin: '0 0 8px 0', fontSize: '13px', fontWeight: 600, color: '#991b1b' }}>Erro</h4>
+                <pre style={{ margin: 0, padding: '8px', backgroundColor: '#fef2f2', borderRadius: '4px', fontSize: '12px', overflow: 'auto', color: '#7f1d1d', fontFamily: 'monospace', lineHeight: '1.4', maxHeight: '200px', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                  {selectedLog.errorMessage || selectedLog.error}
                 </pre>
               </div>
             )}
+
+            {/* Metadados */}
+            <div style={{ backgroundColor: 'white', padding: '16px', borderRadius: '8px', marginBottom: '16px' }}>
+              <h4 style={{ margin: '0 0 12px 0', fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>Metadados</h4>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px', color: '#475569' }}>
+                {selectedLog.mappingRuleVersion && (
+                  <div><span style={{ fontWeight: 600 }}>Versão de regra:</span> {selectedLog.mappingRuleVersion}</div>
+                )}
+                {selectedLog.retryCount !== undefined && selectedLog.retryCount > 0 && (
+                  <div><span style={{ fontWeight: 600 }}>Tentativas:</span> {selectedLog.retryCount}</div>
+                )}
+                {selectedLog.environment && (
+                  <div><span style={{ fontWeight: 600 }}>Ambiente:</span> {selectedLog.environment}</div>
+                )}
+                {selectedLog.integrationId && (
+                  <div><span style={{ fontWeight: 600 }}>Ticket Avalara:</span> <code style={{ fontFamily: 'monospace', fontSize: '12px', backgroundColor: '#f1f5f9', padding: '1px 4px', borderRadius: '3px' }}>{selectedLog.integrationId}</code></div>
+                )}
+                {selectedLog.chaveAcesso && (
+                  <div>
+                    <span style={{ fontWeight: 600 }}>Chave de acesso:</span>
+                    <div style={{ fontFamily: 'monospace', fontSize: '11px', backgroundColor: '#f8fafc', padding: '6px 8px', borderRadius: '4px', marginTop: '4px', wordBreak: 'break-all', border: '1px solid #e2e8f0', color: '#0f172a' }}>
+                      {selectedLog.chaveAcesso}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
           </>
         )}
 

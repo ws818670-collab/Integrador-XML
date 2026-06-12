@@ -60,7 +60,7 @@ export interface IntegrationLog {
   id: string;
   fileName: string;
   modelo: string;
-  status: 'pending' | 'processing' | 'success' | 'failed';
+  status: 'pending' | 'processing' | 'success' | 'failed' | 'PENDING' | 'PROCESSING' | 'SENT' | 'confirmed' | 'rejected' | 'FAILED' | 'RETRYING' | string;
   environment?: 'sandbox' | 'production';
   correlationId?: string;
   integrationId?: string;
@@ -68,6 +68,10 @@ export interface IntegrationLog {
   serie?: string;
   chaveAcesso?: string;
   error?: string;
+  errorMessage?: string;
+  mappingRuleVersion?: string;
+  processedAt?: string;
+  retryCount?: number;
   processLogs?: string[];
   jsonFileName?: string;
   jsonData?: Record<string, any>;  // JSON processado
@@ -554,4 +558,10 @@ export async function getJSONDownloadUrl(modelo: '55' | '57', xmlFileName: strin
       error instanceof Error ? error.message : 'Erro ao buscar arquivo JSON'
     );
   }
+}
+
+export async function reprocessLog(tenantId: string, logId: string): Promise<void> {
+  await ensureSignedIn();
+  const callable = httpsCallable<{ tenantId: string; logId: string }, unknown>(functions, 'reprocessXML');
+  await callable({ tenantId, logId });
 }

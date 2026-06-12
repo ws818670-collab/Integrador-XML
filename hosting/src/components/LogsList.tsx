@@ -1,5 +1,6 @@
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useLogs, useExecutionDetails, useAuth, useClients } from '../context';
-import { SkeletonLoader } from './SkeletonLoader';
 import type { IntegrationLog } from '../services/xmlService';
 
 interface LogsListProps {
@@ -9,10 +10,27 @@ interface LogsListProps {
   onSelectionChange?: (ids: Set<string>) => void;
 }
 
-/**
- * LogsList: Lista de integrações para master-detail layout
- * Lado esquerdo - permite selecionar qual log visualizar em detalhe
- */
+const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; border: string }> = {
+  PENDING:    { label: 'Aguardando',  color: '#92400e', bg: '#fef3c7', border: '#fcd34d' },
+  pending:    { label: 'Aguardando',  color: '#92400e', bg: '#fef3c7', border: '#fcd34d' },
+  PROCESSING: { label: 'Processando', color: '#1e40af', bg: '#dbeafe', border: '#93c5fd' },
+  processing: { label: 'Processando', color: '#1e40af', bg: '#dbeafe', border: '#93c5fd' },
+  SENT:       { label: 'Enviado',     color: '#5b21b6', bg: '#ede9fe', border: '#c4b5fd' },
+  confirmed:  { label: 'Confirmado',  color: '#166534', bg: '#dcfce7', border: '#86efac' },
+  success:    { label: 'Confirmado',  color: '#166534', bg: '#dcfce7', border: '#86efac' },
+  CONFIRMED:  { label: 'Confirmado',  color: '#166534', bg: '#dcfce7', border: '#86efac' },
+  rejected:   { label: 'Rejeitado',   color: '#9a3412', bg: '#ffedd5', border: '#fdba74' },
+  FAILED:     { label: 'Falhou',      color: '#991b1b', bg: '#fee2e2', border: '#fca5a5' },
+  failed:     { label: 'Falhou',      color: '#991b1b', bg: '#fee2e2', border: '#fca5a5' },
+  RETRYING:   { label: 'Repetindo',   color: '#1e40af', bg: '#dbeafe', border: '#93c5fd' },
+};
+
+const SKELETON_STYLE: React.CSSProperties = {
+  backgroundColor: '#e2e8f0',
+  borderRadius: '4px',
+  animation: 'shimmer 1.5s ease-in-out infinite',
+};
+
 export function LogsList({
   isLoading = false,
   logs,
@@ -23,7 +41,28 @@ export function LogsList({
   const { openExecutionDetails } = useExecutionDetails();
   const { userProfile } = useAuth();
   const { clients } = useClients();
+  const navigate = useNavigate();
   const visibleLogs = logs ?? integrationLogs;
+
+  // Highlight em tempo real ao detectar mudança de status
+  const prevStatusRef = useRef<Map<string, string>>(new Map());
+  const [changedIds, setChangedIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    const changed = new Set<string>();
+    visibleLogs.forEach(log => {
+      const prev = prevStatusRef.current.get(log.id);
+      if (prev !== undefined && prev !== log.status) {
+        changed.add(log.id);
+      }
+      prevStatusRef.current.set(log.id, log.status);
+    });
+    if (changed.size > 0) {
+      setChangedIds(changed);
+      const timer = setTimeout(() => setChangedIds(new Set()), 200);
+      return () => clearTimeout(timer);
+    }
+  }, [visibleLogs]);
 
   const allSelected = visibleLogs.length > 0 && visibleLogs.every((l) => selectedIds?.has(l.id));
   const someSelected = !allSelected && visibleLogs.some((l) => selectedIds?.has(l.id));
@@ -47,97 +86,6 @@ export function LogsList({
     onSelectionChange(next);
   };
 
-  // Mostrar skeleton enquanto carrega
-  if (isLoading) {
-    return (
-      <div style={{ padding: '12px' }}>
-        <SkeletonLoader type="list" count={8} />
-      </div>
-    );
-  }
-
-  // Mensagem se não houver clientes disponíveis
-  if (!visibleLogs || visibleLogs.length === 0) {
-    // Se não há clientes carregados, mostrar mensagem diferente
-    if (clients.length === 0) {
-      return (
-        <div style={{
-          padding: '20px',
-          textAlign: 'center',
-          color: '#999',
-        }}>
-          <p style={{ fontSize: '14px', fontWeight: '500', marginBottom: '8px' }}>
-            ⚠️ Nenhum cliente disponível
-          </p>
-          <p style={{ fontSize: '12px', color: '#bbb', marginBottom: '12px' }}>
-            {userProfile?.role === 'admin' 
-              ? 'Nenhum tenant foi criado no Firestore. Crie dados em /tenants collection'
-              : 'Você não tem acesso a nenhum cliente'}
-          </p>
-          <p style={{ fontSize: '11px', color: '#ddd' }}>
-            {userProfile?.clientIds && userProfile.clientIds.length > 0
-              ? 'Clientes do usuário: ' + userProfile.clientIds.join(', ')
-              : 'Role: ' + (userProfile?.role || 'unknown')}
-          </p>
-        </div>
-      );
-    }
-
-    return (
-      <div style={{
-        padding: '20px',
-        textAlign: 'center',
-        color: '#999',
-      }}>
-        <p>Nenhuma integração encontrada</p>
-      </div>
-    );
-  }
-
-  // Função auxiliar para formatar data
-  const formatDate = (date: string | Date) => {
-    const d = new Date(date);
-    return d.toLocaleDateString('pt-BR', { 
-      day: '2-digit', 
-      month: '2-digit',
-      year: '2-digit'
-    });
-  };
-
-  const formatTime = (date: string | Date) => {
-    const d = new Date(date);
-    return d.toLocaleTimeString('pt-BR', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit'
-    });
-  };
-
-  // Ícone do status
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'success': return '✅';
-      case 'failed': return '❌';
-      case 'pending': return '⏳';
-      case 'processing': return '🔄';
-      default: return '📋';
-    }
-  };
-
-  // Cor do status
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'success':
-        return { bg: '#ecfdf5', border: '#d1fae5', text: '#065f46', label: 'Sucesso' };
-      case 'failed':
-        return { bg: '#fef2f2', border: '#fee2e2', text: '#991b1b', label: 'Falha' };
-      case 'processing':
-        return { bg: '#fffbeb', border: '#fef3c7', text: '#92400e', label: 'Processando' };
-      default:
-        return { bg: '#f3f4f6', border: '#e5e7eb', text: '#374151', label: status };
-    }
-  };
-
   const getDocumentName = (log: IntegrationLog) => {
     const source = log.fileName || log.jsonFileName || log.responseFileName || '';
     if (!source) return '-';
@@ -145,8 +93,95 @@ export function LogsList({
     return onlyName.length > 28 ? `${onlyName.slice(0, 28)}...` : onlyName;
   };
 
+  const formatDate = (date: string | Date) => {
+    const d = new Date(date);
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+  };
+
+  const formatTime = (date: string | Date) => {
+    const d = new Date(date);
+    return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  };
+
+  if (isLoading) {
+    return (
+      <div style={{ padding: '12px' }}>
+        <style>{`
+          @keyframes shimmer { 0%,100%{opacity:1} 50%{opacity:0.4} }
+          @keyframes row-highlight { 0%{background-color:#fef9c3} 100%{background-color:transparent} }
+          .log-row-highlight { animation: row-highlight 200ms ease-out; }
+        `}</style>
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} style={{ display: 'grid', gridTemplateColumns: '30px 118px 78px 1fr 112px', gap: '8px', alignItems: 'center', padding: '10px', border: '1px solid #e5e7eb', borderRadius: '6px', marginBottom: '6px' }}>
+            <div style={{ ...SKELETON_STYLE, width: '14px', height: '14px' }} />
+            <div style={{ ...SKELETON_STYLE, width: '80px', height: '20px', borderRadius: '999px' }} />
+            <div style={{ ...SKELETON_STYLE, width: '50px', height: '16px' }} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div style={{ ...SKELETON_STYLE, width: '120px', height: '14px' }} />
+              <div style={{ ...SKELETON_STYLE, width: '60px', height: '12px' }} />
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div style={{ ...SKELETON_STYLE, width: '70px', height: '12px' }} />
+              <div style={{ ...SKELETON_STYLE, width: '55px', height: '12px' }} />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (!visibleLogs || visibleLogs.length === 0) {
+    if (clients.length === 0) {
+      return (
+        <div style={{ padding: '20px', textAlign: 'center', color: '#999' }}>
+          <p style={{ fontSize: '14px', fontWeight: '500', marginBottom: '8px' }}>
+            ⚠️ Nenhum cliente disponível
+          </p>
+          <p style={{ fontSize: '12px', color: '#bbb', marginBottom: '12px' }}>
+            {userProfile?.role === 'admin'
+              ? 'Nenhum tenant foi criado no Firestore.'
+              : 'Você não tem acesso a nenhum cliente'}
+          </p>
+        </div>
+      );
+    }
+
+    return (
+      <div style={{ padding: '32px 20px', textAlign: 'center', color: '#94a3b8' }}>
+        <div style={{ fontSize: '40px', marginBottom: '12px' }}>📭</div>
+        <p style={{ margin: '0 0 8px 0', fontSize: '14px', fontWeight: 600, color: '#475569' }}>
+          Nenhuma integração encontrada
+        </p>
+        <p style={{ margin: '0 0 16px 0', fontSize: '12px' }}>
+          Nenhum arquivo foi processado para este filtro.
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate('/upload')}
+          style={{
+            padding: '8px 16px',
+            backgroundColor: '#3f48cc',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '6px',
+            fontSize: '13px',
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
+          Fazer primeiro upload
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div style={{ height: '100%', overflow: 'auto', padding: '8px' }}>
+      <style>{`
+        @keyframes shimmer { 0%,100%{opacity:1} 50%{opacity:0.4} }
+        @keyframes row-highlight { 0%{background-color:#fef9c3} 100%{background-color:transparent} }
+        .log-row-highlight { animation: row-highlight 200ms ease-out; }
+      `}</style>
       <div style={{
         display: 'grid',
         gridTemplateColumns: '30px 118px 78px 1fr 112px',
@@ -180,13 +215,15 @@ export function LogsList({
       </div>
 
       {visibleLogs.map((log) => {
-        const statusColor = getStatusColor(log.status);
+        const cfg = STATUS_CONFIG[log.status] ?? { label: log.status, color: '#374151', bg: '#f3f4f6', border: '#e5e7eb' };
         const isSelected = selectedLogId === log.id;
         const isChecked = selectedIds?.has(log.id) ?? false;
+        const isHighlighted = changedIds.has(log.id);
 
         return (
           <div
             key={log.id}
+            className={isHighlighted ? 'log-row-highlight' : undefined}
             onClick={() => selectLog(log.id)}
             onDoubleClick={() => openExecutionDetails(log.id)}
             style={{
@@ -225,35 +262,32 @@ export function LogsList({
               />
             </div>
             <div>
-              <span style={{
-                fontSize: '11px',
-                padding: '3px 8px',
-                borderRadius: '999px',
-                backgroundColor: statusColor.bg,
-                color: statusColor.text,
-                border: `1px solid ${statusColor.border}`,
-                fontWeight: 600,
-                whiteSpace: 'nowrap',
-              }}>
-                {getStatusIcon(log.status)} {statusColor.label}
+              <span
+                aria-label={`Status: ${log.status}`}
+                style={{
+                  fontSize: '11px',
+                  padding: '3px 8px',
+                  borderRadius: '999px',
+                  backgroundColor: cfg.bg,
+                  color: cfg.color,
+                  border: `1px solid ${cfg.border}`,
+                  fontWeight: 600,
+                  whiteSpace: 'nowrap',
+                  display: 'inline-block',
+                }}
+              >
+                {cfg.label}
               </span>
             </div>
 
             <div style={{ fontSize: '13px', color: '#0f172a', fontWeight: 600 }}>
-              {log.modelo === '55' ? 'NFe 55' : log.modelo === '57' ? 'CTe 57' : `Modelo ${log.modelo}`}
+              {log.modelo === '55' ? 'NF-e 55' : log.modelo === '57' ? 'CT-e 57' : `Mod. ${log.modelo}`}
             </div>
 
             <div style={{ minWidth: 0 }}>
               <div
                 title={log.fileName || log.jsonFileName || log.responseFileName || '-'}
-                style={{
-                  fontSize: '12px',
-                  color: '#0f172a',
-                  fontWeight: 600,
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                }}
+                style={{ fontSize: '12px', color: '#0f172a', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
               >
                 {getDocumentName(log)}
               </div>
