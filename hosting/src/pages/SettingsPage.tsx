@@ -7,6 +7,7 @@ import { CredentialsForm } from '../components/CredentialsForm';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { FiscalRulesSettings } from '../components/FiscalRulesSettings';
 import { TaxCodeSettings } from '../components/TaxCodeSettings';
+import { RetentionSettings } from '../components/RetentionSettings';
 import { collection, getDocs, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { createNewTenant, sendCurrentUserPasswordResetEmail, updateUserProfile as updateAuthUserProfile, saveCredentialsSecurely, deleteCredentialsSecurely } from '../services/authService';
 import { linkUserToClients } from '../services/userManagementService';
@@ -18,7 +19,7 @@ import '../styles/settings-page.css';
  * Inclui: Credenciais Avalara, Create Tenant, Usuários, Clientes e Vincular Usuários
  */
 export function SettingsPage() {
-    type SettingsTab = 'credentials' | 'profile' | 'new-client' | 'clients-table' | 'users' | 'link-users' | 'fiscal-rules' | 'tax-codes';
+    type SettingsTab = 'credentials' | 'profile' | 'new-client' | 'clients-table' | 'users' | 'link-users' | 'fiscal-rules' | 'tax-codes' | 'retention';
 
     const navigate = useNavigate();
     const location = useLocation();
@@ -461,6 +462,7 @@ export function SettingsPage() {
             { id: 'link-users' as const, label: 'Vincular Usuários', icon: '🔗' },
             { id: 'fiscal-rules' as const, label: 'Regras Fiscais', icon: '📜' },
             { id: 'tax-codes' as const, label: 'Tax Codes', icon: '🏷️' },
+            { id: 'retention' as const, label: 'Retenção', icon: '🗑️' },
           ]
         : []),
     ],
@@ -521,7 +523,7 @@ export function SettingsPage() {
 
   const getTabFromSearch = (search: string): SettingsTab | null => {
     const tab = new URLSearchParams(search).get('tab');
-    const allowedTabs: SettingsTab[] = ['credentials', 'profile', 'new-client', 'clients-table', 'users', 'link-users', 'fiscal-rules', 'tax-codes'];
+    const allowedTabs: SettingsTab[] = ['credentials', 'profile', 'new-client', 'clients-table', 'users', 'link-users', 'fiscal-rules', 'tax-codes', 'retention'];
     return tab && allowedTabs.includes(tab as SettingsTab) ? (tab as SettingsTab) : null;
   };
 
@@ -3066,6 +3068,10 @@ export function SettingsPage() {
 
         {activeTab === 'tax-codes' && userProfile?.role === 'admin' && (
           <TaxCodeSettings tenantId={selectedClientId || ''} />
+        )}
+
+        {activeTab === 'retention' && userProfile?.role === 'admin' && (
+          <RetentionSettings tenantId={selectedClientId || ''} />
         )}
         </div>
       </div>

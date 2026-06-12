@@ -112,5 +112,5 @@ development_status:
   epic-6: in-progress
   6-1-backend-servico-de-retencao-e-campo-expiresat-em-documentos-de-log: review
   6-2-backend-callables-de-politica-de-retencao-e-limpeza-manual: review
-  6-3-interface-de-configuracoes-de-retencao-de-dados: backlog
+  6-3-interface-de-configuracoes-de-retencao-de-dados: review
   epic-6-retrospective: optional
