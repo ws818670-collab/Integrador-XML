@@ -122,6 +122,9 @@ export { manageFiscalRules } from './callables/manageFiscalRules';
 // Tax code overrides por tenant — callable canônica (Story 5.3)
 export { manageTaxCodeOverrides } from './callables/manageTaxCodeOverrides';
 
+// Estatísticas de consumo mensais por tenant (Dashboard de Consumo v2)
+export { getConsumptionStats } from './callables/getConsumptionStats';
+
 // Política de retenção de dados por tenant (Story 6.2)
 export { setRetentionPolicy } from './callables/setRetentionPolicy';
 export { triggerManualCleanup } from './callables/triggerManualCleanup';

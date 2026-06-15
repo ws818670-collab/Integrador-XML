@@ -1,5 +1,11 @@
 # Deferred Work
 
+## Deferred from: Dashboard de Consumo v2 (2026-06-15)
+
+- **Admin sem paginação em `tenants.get()`** (`getConsumptionStats.ts`): a função lê todos os tenants em uma chamada sem `limit()`. Para ~10 clientes, sem impacto. Se escalar para 100+ tenants com 12 meses, pode atingir timeout de 60s da Cloud Function. Adicionar paginação/chunking quando o número de tenants crescer.
+- **`total` incrementado na criação, não na conclusão** (`stateManager.ts:createIntegrationState`): XMLs criados mas que nunca chegam ao estado terminal (ex: falha de rede logo após upload) geram um `pending` fantasma que nunca some. Decisão intencional de design (`pending = total - confirmed - failed`). Se isso se tornar ruído no dashboard, migrar o incremento de `total` para a transição `PENDING → PROCESSING` em vez da criação do estado.
+- **Acesso não-admin depende das regras Firestore em `users/{uid}`**: se as regras do Firestore permitirem que o usuário escreva no próprio documento, ele pode manipular `allowedClientIds` para ver stats de outros tenants. Pré-existente — verificar e endurecer as security rules do Firestore para o path `users/{uid}` se necessário.
+
 ## Deferred from: code review of 1-5-gestao-de-usuarios-e-grupos-de-acesso (2026-06-09)
 
 - `formatDate` com Firestore Timestamp — `listAllClients` já converte via `.toDate()`, mas se algum documento antigo vazar sem conversão o display quebra com "Invalid Date". Corrigir na camada de deserialização.

@@ -29,6 +29,11 @@ function getDb() {
   return admin.firestore();
 }
 
+function getMonthKey(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
 export type IntegrationState = 'PENDING' | 'PROCESSING' | 'SENT' | 'CONFIRMED' | 'FAILED' | 'RETRYING';
 
 export interface StateTransition {
@@ -104,6 +109,7 @@ export class StateManager {
         stateDoc,
         { merge: false }
       );
+      void StateManager.incrementConsumptionStat(tenantId, { total: true });
     } catch (error) {
       console.error('Erro ao criar estado de integração:', error);
       // Não lançar erro - state tracking é nice-to-have
@@ -158,6 +164,13 @@ export class StateManager {
         transitionHistory: admin.firestore.FieldValue.arrayUnion(newTransition),
         updatedAt: now
       });
+
+      if (toState === 'CONFIRMED') {
+        const modeloField = currentData.modelo === '57' ? 'modelo57' : 'modelo55';
+        void StateManager.incrementConsumptionStat(tenantId, { confirmed: true, [modeloField]: true });
+      } else if (toState === 'FAILED') {
+        void StateManager.incrementConsumptionStat(tenantId, { failed: true });
+      }
 
       return true;
     } catch (error) {
@@ -214,6 +227,8 @@ export class StateManager {
         error: errorMessage,
         updatedAt: now
       });
+
+      void StateManager.incrementConsumptionStat(tenantId, { failed: true });
 
       return true;
     } catch (error) {
@@ -289,6 +304,33 @@ export class StateManager {
     } catch (error) {
       console.error('Erro ao definir Avalara ID:', error);
       // Não lançar erro
+    }
+  }
+
+  /**
+   * Incrementa contadores mensais em consumption_stats/{YYYY-MM}.
+   * Fire-and-forget: erros são logados mas nunca relançados.
+   */
+  private static async incrementConsumptionStat(
+    tenantId: string,
+    fields: Partial<Record<'total' | 'confirmed' | 'failed' | 'modelo55' | 'modelo57', true>>
+  ): Promise<void> {
+    try {
+      const monthKey = getMonthKey();
+      const now = new Date();
+      const inc = admin.firestore.FieldValue.increment(1);
+      const updates: Record<string, unknown> = {
+        tenantId,
+        year: now.getFullYear(),
+        month: now.getMonth() + 1,
+        updatedAt: admin.firestore.Timestamp.now(),
+      };
+      for (const f of Object.keys(fields)) {
+        updates[f] = inc;
+      }
+      await tenantDoc(tenantId, 'consumption_stats', monthKey).set(updates, { merge: true });
+    } catch (err) {
+      console.error('[ConsumptionStats] incremento falhou:', err);
     }
   }
 
