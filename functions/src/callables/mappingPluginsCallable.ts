@@ -16,7 +16,7 @@ import {
   ExternalDataEnrichmentPlugin
 } from '../services/mappingPlugins';
 import { AuditLogger } from '../services/auditLogger';
-import { requireTenantAccess } from '../services/tenantAccess';
+import { requireTenantAccess, requireAdmin } from '../services/tenantAccess';
 
 // Inicializar plugins padrão
 function initializeDefaultPlugins(manager: MappingPluginManager) {
@@ -162,18 +162,7 @@ export const listMappingPlugins = functions.https.onCall(async (request) => {
  */
 export const validateMappingPlugins = functions.https.onCall(async (request) => {
   try {
-    if (!request.auth) {
-      throw new functions.https.HttpsError('unauthenticated', 'Usuário não autenticado');
-    }
-
-    // Verificar se é admin
-    const isAdmin = request.auth?.token?.role === 'admin';
-    if (!isAdmin) {
-      throw new functions.https.HttpsError(
-        'permission-denied',
-        'Apenas admins podem validar plugins'
-      );
-    }
+    await requireAdmin(request.auth);
 
     ensureInitialized();
 

@@ -98,8 +98,7 @@ export function NavBar() {
 
   const settingsItems = [
     { path: '/settings?tab=credentials', label: 'Credenciais', icon: 'credentials' as NavIconName },
-    { path: '/settings?tab=fiscal-rules', label: 'Regras Fiscais', icon: 'fiscal' as NavIconName },
-    { path: '/settings?tab=tax-codes', label: 'Tax Codes', icon: 'taxcode' as NavIconName },
+    { path: '/settings?tab=clients-table', label: 'Clientes', icon: 'tenants' as NavIconName },
     { path: '/settings?tab=retention', label: 'Retenção', icon: 'retention' as NavIconName },
   ];
 

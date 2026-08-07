@@ -9,6 +9,7 @@
  */
 
 import * as functions from 'firebase-functions';
+import * as admin from 'firebase-admin';
 import { XMLToJsonConverter } from '../services/xmlToJsonConverter';
 import { StorageService } from '../services/storageService';
 import { AvalaraFiscalService } from '../services/avalaraFiscalService';
@@ -19,8 +20,8 @@ import { AuditLogger } from '../services/auditLogger';
 import { StateManager } from '../services/stateManager';
 import TaskQueueManager from '../services/taskQueueManager';
 import { XMLValidator } from '../services/xmlValidator';
-import { getTenantTaxCodeOverride } from '../services/tenantTaxCodeService';
-import { FiscalRulesService } from '../services/fiscalRulesService';
+import { CnpjTaxMapping } from '../services/xmlToJsonConverter';
+import { enforceRateLimit } from '../services/rateLimiter';
 
 const converter = new XMLToJsonConverter();
 const logManager = new IntegrationLogManager();
@@ -65,6 +66,7 @@ export const processXMLDirect = functions.https.onCall(async (request) => {
     }
 
     await requireTenantAccess(tenantId, request.auth);
+    await enforceRateLimit({ action: 'processXMLDirect', uid: userId, maxCalls: 60, windowSeconds: 300 });
 
     // -----------------------------------------------------------------------
     // MODO NOVO (Story 3.2): logId fornecido — lê log PENDING do Firestore
@@ -227,26 +229,46 @@ async function _convertAndSend(params: {
 }): Promise<Record<string, unknown>> {
   const { tenantId, logId, xmlContent, modelo, environment, operacao, clientName, clientId, userId, request, logs } = params;
 
-  // 0. Identificar versão de regra ativa para registrar no log (não bloqueia se falhar)
-  let activeRuleVersionId: string | null = null;
+  // 1. Carregar mapeamentos CNPJ do Firestore (taxComplianceCompanies)
+  let cnpjMappings: CnpjTaxMapping[] = [];
   try {
-    const activeVersion = await FiscalRulesService.getActiveVersion(tenantId, modelo);
-    activeRuleVersionId = activeVersion?.id ?? null;
-  } catch (_) {
-    logs.push(`⚠️ Não foi possível obter versão de regra ativa — mappingRuleVersion será null`);
+    const tenantSnap = await admin.firestore().collection('tenants').doc(tenantId).get();
+    const raw = tenantSnap.data()?.taxComplianceCompanies;
+    if (Array.isArray(raw)) {
+      cnpjMappings = raw.map((item: any) => ({
+        cnpj: String(item?.cnpj || '').replace(/\D/g, ''),
+        sandbox: {
+          codigoEmpresa: String(item?.sandbox?.codigoEmpresa || ''),
+          codigoContribuinte: String(item?.sandbox?.codigoContribuinte || ''),
+        },
+        production: {
+          codigoEmpresa: String(item?.production?.codigoEmpresa || ''),
+          codigoContribuinte: String(item?.production?.codigoContribuinte || ''),
+        },
+      })).filter((m: CnpjTaxMapping) => m.cnpj);
+      logs.push(`✅ ${cnpjMappings.length} mapeamento(s) CNPJ carregados do Firestore`);
+    }
+  } catch (e) {
+    logs.push(`⚠️ Não foi possível carregar taxComplianceCompanies: ${e instanceof Error ? e.message : String(e)}`);
   }
 
-  // 1. Converter XML → JSON
+  // 2. Converter XML → JSON
   logs.push(`🔄 Convertendo XML para JSON (Modelo ${modelo})...`);
-  const taxCodeOverride = await getTenantTaxCodeOverride(tenantId, environment, { xmlContent, modelo, operacao });
-
   const jsonDocument = modelo === '55'
-    ? await converter.convertNFe55(xmlContent, { clientName, clientId, environment, taxCodeOverride })
-    : await converter.convertCTe57(xmlContent, { operacao, clientName, clientId, environment, taxCodeOverride });
+    ? await converter.convertNFe55(xmlContent, { clientName, clientId, environment, cnpjMappings })
+    : await converter.convertCTe57(xmlContent, { operacao, clientName, clientId, environment, cnpjMappings });
 
   logs.push(`✅ Conversão concluída`);
 
-  // 2. Salvar JSON em Storage
+  // 3. Extrair campos fiscais do XML para salvar no log
+  const chaveMatch = xmlContent.match(/\bNFe(\d{44})\b|\bCTe(\d{44})\b|<chNFe>(\d{44})<\/chNFe>|<chCTe>(\d{44})<\/chCTe>|Id="(?:NFe|CTe)(\d{44})"/);
+  const chaveAcesso = chaveMatch ? (chaveMatch[1] || chaveMatch[2] || chaveMatch[3] || chaveMatch[4] || chaveMatch[5] || '') : '';
+  const numeroMatch = xmlContent.match(/<nNF>(\d+)<\/nNF>|<nCT>(\d+)<\/nCT>/);
+  const numero = numeroMatch ? (numeroMatch[1] || numeroMatch[2] || '') : '';
+  const serieMatch = xmlContent.match(/<serie>(\d+)<\/serie>/);
+  const serie = serieMatch ? serieMatch[1] : '';
+
+  // 4. Salvar JSON em Storage
   const timestamp = Date.now();
   const jsonStoragePath = `${tenantId}/nfe-${modelo}/json-enviados/${logId}_${timestamp}.json`;
   try {
@@ -256,22 +278,25 @@ async function _convertAndSend(params: {
     logs.push(`⚠️ Não foi possível salvar JSON: ${saveErr instanceof Error ? saveErr.message : String(saveErr)}`);
   }
 
-  // 3. Enviar ao Avalara
+  // 5. Enviar ao Avalara
   logs.push(`🚀 Enviando para Avalara (${environment.toUpperCase()})...`);
   const { avalaraDocumentId, rawResponse } = await AvalaraFiscalService.send(tenantId, environment, jsonDocument as Record<string, unknown>);
   logs.push(`✅ Avalara respondeu: ${avalaraDocumentId}`);
 
-  // 4. PROCESSING → SENT
+  // 6. PROCESSING → SENT
   await StateManager.transitionState(tenantId, logId, 'SENT', 'XML enviado para Avalara');
   await AuditLogger.logStateTransition(tenantId, userId, logId, 'PROCESSING', 'SENT', 'XML enviado', request);
   await StateManager.setAvalaraId(tenantId, logId, avalaraDocumentId);
 
-  // 5. Atualizar log com avalaraDocumentId, jsonStoragePath e mappingRuleVersion
+  // 7. Atualizar log com avalaraDocumentId, jsonStoragePath, campos fiscais
   await logManager.updateLog(tenantId, logId, {
     status: 'pending',
     integrationId: avalaraDocumentId,
     jsonStoragePath,
-    mappingRuleVersion: activeRuleVersionId,
+    jsonFileName: jsonStoragePath,
+    ...(chaveAcesso && { chaveAcesso }),
+    ...(numero && { numero }),
+    ...(serie && { serie }),
   } as any);
 
   // 6. Enfileirar polling assíncrono (Story 3.3)

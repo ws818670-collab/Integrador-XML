@@ -14,7 +14,7 @@ import { IdempotencyManager } from './services/idempotencyManager';
 import { StateManager } from './services/stateManager';
 import TaskQueueManager from './services/taskQueueManager';
 import { XMLValidator } from './services/xmlValidator';
-import { getTenantTaxCodeOverride } from './services/tenantTaxCodeService';
+import { enforceRateLimit } from './services/rateLimiter';
 
 // Inicializar Firebase Admin
 admin.initializeApp();
@@ -105,25 +105,18 @@ export { queryLogs, getLogStats, checkLogsIntegrity, migrateOldLogs } from './ca
 // Sistema de plugins para mapeamentos por cliente
 export { applyMappingWithPlugins, listMappingPlugins, validateMappingPlugins } from './callables/mappingPluginsCallable';
 
-// Versionamento de regras fiscais (com auditoria e rollback)
-export {
-  createFiscalRuleVersion,
-  activateFiscalRuleVersion,
-  listFiscalRuleVersions,
-  recordRuleApplication,
-  requestFiscalRollback,
-  getFiscalRuleStats,
-  deprecateFiscalRuleVersion
-} from './callables/fiscalRuleVersionCallable';
-
-// Gerenciamento de regras fiscais — callable canônica (Story 5.2)
-export { manageFiscalRules } from './callables/manageFiscalRules';
-
-// Tax code overrides por tenant — callable canônica (Story 5.3)
-export { manageTaxCodeOverrides } from './callables/manageTaxCodeOverrides';
 
 // Estatísticas de consumo mensais por tenant (Dashboard de Consumo v2)
 export { getConsumptionStats } from './callables/getConsumptionStats';
+
+// Exclusão total de tenant (admin only)
+export { deleteTenant } from './callables/deleteTenant';
+
+// Exclusão de usuário (admin only)
+export { deleteUser } from './callables/deleteUser';
+
+// Auditoria de ações administrativas feitas direto do frontend (grupos/vínculos)
+export { logAdminEvent } from './callables/logAdminEvent';
 
 // Política de retenção de dados por tenant (Story 6.2)
 export { setRetentionPolicy } from './callables/setRetentionPolicy';
@@ -241,6 +234,7 @@ export const avalaraAuth = functions.https.onCall(async (request) => {
     }
 
     await requireTenantAccess(data.tenantId, request.auth);
+    await enforceRateLimit({ action: 'avalaraAuth', uid: request.auth.uid, maxCalls: 10, windowSeconds: 300 });
 
     console.log('💳 Autenticando credenciais para ambiente:', data.environment);
 
@@ -365,6 +359,7 @@ export const processXMLManual = functions.https.onCall(
       }
 
       await requireTenantAccess(tenantId, request.auth);
+      await enforceRateLimit({ action: 'processXMLManual', uid: request.auth.uid, maxCalls: 60, windowSeconds: 300 });
 
       // Criar log no início para registrar qualquer falha (incluindo credenciais ausentes)
       currentLogId = await logManager.createLog(tenantId, filePath, modelo, 'processing', request.auth.uid);
@@ -515,32 +510,18 @@ export const processXMLManual = functions.https.onCall(
           logs.push(`🏛️ Cliente: ${clientName || clientId}`);
         }
 
-        const taxCodeOverride = await getTenantTaxCodeOverride(tenantId, environment, {
-          xmlContent,
-          modelo,
-          operacao,
-        });
-        if (taxCodeOverride?.codigoEmpresa || taxCodeOverride?.codigoContribuinte) {
-          logs.push(
-            `🏷️ Parametrizacao ativa (${environment.toUpperCase()}): ` +
-            `empresa=${taxCodeOverride.codigoEmpresa || '-'} | contribuinte=${taxCodeOverride.codigoContribuinte || '-'}`
-          );
-        }
-        
         const jsonDocument =
           modelo === '55'
             ? await converter.convertNFe55(xmlContent, {
                 clientName,
                 clientId,
                 environment,
-                taxCodeOverride,
               })
             : await converter.convertCTe57(xmlContent, {
                 operacao,
                 clientName,
                 clientId,
                 environment,
-                taxCodeOverride,
               });
         logs.push(`✅ JSON CONVERTIDO`);
         
@@ -769,6 +750,7 @@ export const reprocessIntegration = functions.https.onCall(
       }
 
       await requireTenantAccess(data.tenantId, request.auth);
+      await enforceRateLimit({ action: 'reprocessIntegration', uid: request.auth.uid, maxCalls: 30, windowSeconds: 300 });
 
       const logRef = tenantCollection(data.tenantId, 'integration_logs').doc(data.logId);
       const logDoc = await logRef.get();
@@ -795,20 +777,13 @@ export const reprocessIntegration = functions.https.onCall(
       }
 
       // Converter e enviar novamente
-      const taxCodeOverride = await getTenantTaxCodeOverride(data.tenantId, data.environment, {
-        xmlContent,
-        modelo: log.modelo,
-        operacao: typeof log?.operacao === 'number' ? log.operacao : undefined,
-      });
       const jsonDocument =
         log.modelo === '55'
           ? await converter.convertNFe55(xmlContent, {
               environment: data.environment,
-              taxCodeOverride,
             })
           : await converter.convertCTe57(xmlContent, {
               environment: data.environment,
-              taxCodeOverride,
             });
 
       const fiscalService = new AvalaraFiscalService(credentials, data.tenantId);
@@ -923,6 +898,7 @@ export const avalaraAuthTest = functions.https.onCall(async (request) => {
     }
 
     await requireTenantAccess(data.tenantId, request.auth);
+    await enforceRateLimit({ action: 'avalaraAuthTest', uid: request.auth.uid, maxCalls: 10, windowSeconds: 300 });
 
     // Modo teste: disponível apenas no emulador local
     if (data.clientId.toLowerCase().includes('test') || data.clientSecret.toLowerCase().includes('test')) {

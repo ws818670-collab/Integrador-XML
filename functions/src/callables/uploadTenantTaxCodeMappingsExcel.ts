@@ -1,6 +1,7 @@
 import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
 import * as XLSX from 'xlsx';
+import { requireAdmin } from '../services/tenantAccess';
 
 type Environment = 'sandbox' | 'production';
 
@@ -80,14 +81,7 @@ function getEnvironmentPayload(row: any[], indexes: {
 }
 
 export const uploadTenantTaxCodeMappingsExcel = functions.https.onCall(async (request) => {
-  if (!request.auth) {
-    throw new functions.https.HttpsError('unauthenticated', 'Usuario nao autenticado');
-  }
-
-  const role = request.auth.token?.role;
-  if (role !== 'admin') {
-    throw new functions.https.HttpsError('permission-denied', 'Apenas admin pode importar parametrizacao');
-  }
+  const callerUid = await requireAdmin(request.auth);
 
   const data = request.data as {
     fileName?: string;
@@ -225,7 +219,7 @@ export const uploadTenantTaxCodeMappingsExcel = functions.https.onCall(async (re
   const buildUpdatePayload = (row: ParsedRow): Record<string, unknown> => {
     const updatePayload: Record<string, unknown> = {
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      'taxComplianceCodes.updatedBy': request.auth!.uid,
+      'taxComplianceCodes.updatedBy': callerUid,
       'taxComplianceCodes.updatedFrom': 'excel',
       'taxComplianceCodes.updatedSourceFile': data.fileName || 'import.xlsx',
       'taxComplianceCodes.updatedAt': admin.firestore.FieldValue.serverTimestamp(),

@@ -8,7 +8,46 @@
 import * as functions from 'firebase-functions';
 import { ExternalDataQualityValidator, ValidationRule } from '../services/externalDataQualityValidator';
 import { AuditLogger } from '../services/auditLogger';
+import { requireTenantAccess } from '../services/tenantAccess';
 import * as path from 'path';
+
+// Diretório-base seguro para dados externos (planilhas empacotadas com a função).
+// Nenhum caminho fornecido pelo cliente é aceito fora daqui — apenas o nome do
+// arquivo (basename) é usado, prevenindo path traversal e leitura arbitrária
+// de arquivos do sistema de arquivos do container.
+const EXTERNAL_DATA_BASE_DIR = path.join(__dirname, '../..');
+
+/**
+ * Resolve com segurança o caminho de um arquivo de dados externos.
+ * - Para tipos conhecidos ('elera-cte'/'cadastros'), ignora qualquer path vindo
+ *   do cliente e usa sempre o arquivo fixo empacotado com a função.
+ * - Para 'custom', aceita apenas o nome do arquivo (sem diretórios) e resolve
+ *   dentro de EXTERNAL_DATA_BASE_DIR — nunca um caminho absoluto ou com "..".
+ */
+function resolveSafeFilePath(dataType: 'elera-cte' | 'cadastros' | 'custom', filePath?: string): string {
+  if (dataType === 'elera-cte') {
+    return path.join(EXTERNAL_DATA_BASE_DIR, 'DADOS CTE - ELERA.xlsx');
+  }
+  if (dataType === 'cadastros') {
+    return path.join(EXTERNAL_DATA_BASE_DIR, 'CADASTROS.xlsx');
+  }
+
+  if (!filePath || typeof filePath !== 'string') {
+    throw new functions.https.HttpsError('invalid-argument', 'filePath é obrigatório para dataType "custom"');
+  }
+
+  const safeName = path.basename(filePath);
+  if (!safeName || safeName === '.' || safeName === '..') {
+    throw new functions.https.HttpsError('invalid-argument', 'filePath inválido');
+  }
+
+  const resolved = path.join(EXTERNAL_DATA_BASE_DIR, safeName);
+  if (!resolved.startsWith(EXTERNAL_DATA_BASE_DIR + path.sep) && resolved !== EXTERNAL_DATA_BASE_DIR) {
+    throw new functions.https.HttpsError('invalid-argument', 'filePath inválido');
+  }
+
+  return resolved;
+}
 
 /**
  * Valida um arquivo de dados externo (Excel) conforme regras especificadas
@@ -59,24 +98,24 @@ export const validateExternalData = functions
         );
       }
 
-      // Determinar caminho e regras
-      let actualFilePath: string;
+      // Acesso ao tenant precisa ser verificado antes de qualquer operação de arquivo
+      const { isAdmin } = await requireTenantAccess(tenantId, request.auth);
+      if (dataType === 'custom' && !isAdmin) {
+        throw new functions.https.HttpsError(
+          'permission-denied',
+          'Apenas administradores podem validar arquivos customizados'
+        );
+      }
+
+      // Determinar caminho (resolvido com segurança, sem aceitar path arbitrário do cliente) e regras
+      const actualFilePath = resolveSafeFilePath(dataType, filePath);
       let validationRules: ValidationRule[] = [];
 
       if (dataType === 'elera-cte') {
-        actualFilePath = filePath || path.join(__dirname, '../..', 'DADOS CTE - ELERA.xlsx');
         validationRules = ExternalDataQualityValidator.getEleraDataCTERules();
       } else if (dataType === 'cadastros') {
-        actualFilePath = filePath || path.join(__dirname, '../..', 'CADASTROS.xlsx');
         validationRules = ExternalDataQualityValidator.getCadastrosRules();
       } else {
-        if (!filePath) {
-          throw new functions.https.HttpsError(
-            'invalid-argument',
-            'filePath é obrigatório para dataType "custom"'
-          );
-        }
-        actualFilePath = filePath;
         validationRules = rules || [];
       }
 
@@ -166,25 +205,22 @@ export const getDataQualityReport = functions
         );
       }
 
+      const { isAdmin } = await requireTenantAccess(tenantId, request.auth);
+      if (dataType === 'custom' && !isAdmin) {
+        throw new functions.https.HttpsError(
+          'permission-denied',
+          'Apenas administradores podem validar arquivos customizados'
+        );
+      }
+
       // Mesmo processo de validateExternalData, mas retorna relatório completo
-      let actualFilePath: string;
+      const actualFilePath = resolveSafeFilePath(dataType, filePath);
       let validationRules: ValidationRule[] = [];
 
       if (dataType === 'elera-cte') {
-        actualFilePath = filePath || path.join(__dirname, '../..', 'DADOS CTE - ELERA.xlsx');
         validationRules = ExternalDataQualityValidator.getEleraDataCTERules();
       } else if (dataType === 'cadastros') {
-        actualFilePath = filePath || path.join(__dirname, '../..', 'CADASTROS.xlsx');
         validationRules = ExternalDataQualityValidator.getCadastrosRules();
-      } else {
-        if (!filePath) {
-          throw new functions.https.HttpsError(
-            'invalid-argument',
-            'filePath é obrigatório para dataType "custom"'
-          );
-        }
-        actualFilePath = filePath;
-        validationRules = [];
       }
 
       const report = ExternalDataQualityValidator.validateExcelFile(
@@ -265,6 +301,8 @@ export const checkDataConsistency = functions
         );
       }
 
+      await requireTenantAccess(tenantId, request.auth);
+
       const results: Array<{
         dataType: 'elera-cte' | 'cadastros';
         fileName: string;
@@ -275,20 +313,20 @@ export const checkDataConsistency = functions
         issues: number;
       }> = [];
 
-      // Validar cada arquivo
+      // Validar cada arquivo (apenas tipos conhecidos — caminho sempre resolvido
+      // com segurança, ignorando qualquer filePath vindo do cliente)
       for (const check of checks) {
-        let actualFilePath: string;
         let validationRules: ValidationRule[] = [];
 
         if (check.dataType === 'elera-cte') {
-          actualFilePath = check.filePath || path.join(__dirname, '../..', 'DADOS CTE - ELERA.xlsx');
           validationRules = ExternalDataQualityValidator.getEleraDataCTERules();
         } else if (check.dataType === 'cadastros') {
-          actualFilePath = check.filePath || path.join(__dirname, '../..', 'CADASTROS.xlsx');
           validationRules = ExternalDataQualityValidator.getCadastrosRules();
         } else {
           continue;
         }
+
+        const actualFilePath = resolveSafeFilePath(check.dataType, undefined);
 
         const report = ExternalDataQualityValidator.validateExcelFile(
           actualFilePath,

@@ -94,6 +94,13 @@ export function LogsList({
     onSelectionChange(next);
   };
 
+  const extractNoteKey = (log: IntegrationLog): string => {
+    if (log.chaveAcesso) return log.chaveAcesso;
+    const raw = [log.correlationId, log.fileName, log.jsonFileName, log.responseFileName]
+      .filter(Boolean).join(' ');
+    return raw.match(/\b\d{44}\b/)?.[0] || '';
+  };
+
   const getDocumentName = (log: IntegrationLog) => {
     const source = log.fileName || log.jsonFileName || log.responseFileName || '';
     if (!source) return '-';
@@ -112,8 +119,8 @@ export function LogsList({
   };
 
   const gridCols = showTenantColumn
-    ? '30px 118px 78px 80px 1fr 112px'
-    : '30px 118px 78px 1fr 112px';
+    ? '30px 110px 70px 70px 1fr 108px'
+    : '30px 110px 70px 1fr 108px';
 
   if (isLoading) {
     return (
@@ -306,15 +313,37 @@ export function LogsList({
             )}
 
             <div style={{ minWidth: 0 }}>
-              <div
-                title={log.fileName || log.jsonFileName || log.responseFileName || '-'}
-                style={{ fontSize: '12px', color: '#0f172a', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
-              >
-                {getDocumentName(log)}
+              {/* Número + série da nota */}
+              <div style={{ display: 'flex', gap: '6px', alignItems: 'baseline', flexWrap: 'wrap' }}>
+                {log.numero ? (
+                  <span style={{ fontSize: '12px', color: '#0f172a', fontWeight: 700 }}>
+                    Nº {log.numero}{log.serie ? `/${log.serie}` : ''}
+                  </span>
+                ) : (
+                  <span
+                    title={log.fileName || log.jsonFileName || '-'}
+                    style={{ fontSize: '12px', color: '#0f172a', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '180px', display: 'inline-block' }}
+                  >
+                    {getDocumentName(log)}
+                  </span>
+                )}
               </div>
-              <div style={{ fontSize: '11px', color: '#64748b' }}>
-                ID: {log.id.slice(0, 8)}
-              </div>
+              {/* Chave de acesso truncada */}
+              {(log.chaveAcesso || extractNoteKey(log)) && (
+                <div
+                  title={log.chaveAcesso || extractNoteKey(log)}
+                  style={{ fontSize: '10px', color: '#64748b', fontFamily: 'monospace', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                >
+                  {(log.chaveAcesso || extractNoteKey(log)).slice(0, 22)}…
+                </div>
+              )}
+              {/* Ticket Avalara */}
+              {log.integrationId && (
+                <div style={{ fontSize: '10px', color: '#6366f1', fontFamily: 'monospace', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                  title={`Ticket Avalara: ${log.integrationId}`}>
+                  🎫 {log.integrationId.slice(0, 16)}…
+                </div>
+              )}
             </div>
 
             <div style={{ fontSize: '12px', color: '#334155' }}>

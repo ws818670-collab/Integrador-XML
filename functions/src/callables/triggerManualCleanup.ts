@@ -1,6 +1,6 @@
 import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
-import { requireTenantAccess, tenantCollection } from '../services/tenantAccess';
+import { requireAdmin, tenantCollection } from '../services/tenantAccess';
 import { AuditLogger } from '../services/auditLogger';
 
 const MAX_ITERATIONS = 1000;
@@ -25,20 +25,13 @@ async function deleteInBatches(
 }
 
 export const triggerManualCleanup = functions.https.onCall(async (request) => {
-  if (!request.auth) {
-    throw new functions.https.HttpsError('unauthenticated', 'Autenticação necessária.');
-  }
-  if (request.auth.token.role !== 'admin') {
-    throw new functions.https.HttpsError('permission-denied', 'Apenas administradores podem executar esta operação.');
-  }
+  const callerUid = await requireAdmin(request.auth);
 
   const { tenantId } = request.data as { tenantId: string };
 
   if (!tenantId) {
     throw new functions.https.HttpsError('invalid-argument', 'tenantId é obrigatório.');
   }
-
-  await requireTenantAccess(tenantId, request.auth);
 
   const db = admin.firestore();
   const now = admin.firestore.Timestamp.now();
@@ -57,7 +50,7 @@ export const triggerManualCleanup = functions.https.onCall(async (request) => {
   await AuditLogger.logAdminAction({
     action: 'manual-cleanup',
     tenantId,
-    performedBy: request.auth.uid,
+    performedBy: callerUid,
     after: { deletedCount },
   });
 

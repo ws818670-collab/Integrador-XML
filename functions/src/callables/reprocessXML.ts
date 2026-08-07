@@ -6,8 +6,9 @@
  * reutiliza o mesmo pipeline de conversão + envio da Story 3.2.
  */
 
+import * as admin from 'firebase-admin';
 import * as functions from 'firebase-functions';
-import { XMLToJsonConverter } from '../services/xmlToJsonConverter';
+import { XMLToJsonConverter, CnpjTaxMapping } from '../services/xmlToJsonConverter';
 import { StorageService } from '../services/storageService';
 import { AvalaraFiscalService } from '../services/avalaraFiscalService';
 import { IntegrationLogManager } from '../services/integrationLogManager';
@@ -15,7 +16,7 @@ import { requireTenantAccess, tenantDoc } from '../services/tenantAccess';
 import { AuditLogger } from '../services/auditLogger';
 import { StateManager } from '../services/stateManager';
 import TaskQueueManager from '../services/taskQueueManager';
-import { getTenantTaxCodeOverride } from '../services/tenantTaxCodeService';
+import { enforceRateLimit } from '../services/rateLimiter';
 
 const converter = new XMLToJsonConverter();
 const logManager = new IntegrationLogManager();
@@ -41,6 +42,8 @@ export const reprocessXML = functions.https.onCall(async (request) => {
   await requireTenantAccess(tenantId, request.auth);
 
   const userId = request.auth.uid;
+  await enforceRateLimit({ action: 'reprocessXML', uid: userId, maxCalls: 30, windowSeconds: 300 });
+
   const logs: string[] = [];
 
   // Ler log
@@ -74,6 +77,31 @@ export const reprocessXML = functions.https.onCall(async (request) => {
   const environment: 'sandbox' | 'production' = logData.environment || 'sandbox';
   const xmlStoragePath: string = logData.xmlStoragePath || logData.fileName;
   const newRetryCount: number = (logData.retryCount || 0) + 1;
+  const clientName: string | undefined = logData.clientName;
+  const clientId: string | undefined = logData.clientId || tenantId;
+
+  // Carregar mapeamentos CNPJ do Firestore (taxComplianceCompanies)
+  let cnpjMappings: CnpjTaxMapping[] = [];
+  try {
+    const tenantSnap = await admin.firestore().collection('tenants').doc(tenantId).get();
+    const raw = tenantSnap.data()?.taxComplianceCompanies;
+    if (Array.isArray(raw)) {
+      cnpjMappings = raw.map((item: any) => ({
+        cnpj: String(item?.cnpj || '').replace(/\D/g, ''),
+        sandbox: {
+          codigoEmpresa: String(item?.sandbox?.codigoEmpresa || ''),
+          codigoContribuinte: String(item?.sandbox?.codigoContribuinte || ''),
+        },
+        production: {
+          codigoEmpresa: String(item?.production?.codigoEmpresa || ''),
+          codigoContribuinte: String(item?.production?.codigoContribuinte || ''),
+        },
+      })).filter((m: CnpjTaxMapping) => m.cnpj);
+      logs.push(`✅ ${cnpjMappings.length} mapeamento(s) CNPJ carregados do Firestore`);
+    }
+  } catch (e) {
+    logs.push(`⚠️ Não foi possível carregar taxComplianceCompanies: ${e instanceof Error ? e.message : String(e)}`);
+  }
 
   logs.push(`♻️ Reprocessamento manual — logId=${logId} retryCount=${newRetryCount}`);
 
@@ -102,11 +130,9 @@ export const reprocessXML = functions.https.onCall(async (request) => {
     logs.push(`🔄 Convertendo XML (Modelo ${modelo})...`);
     const rawOperacao = logData.operacao;
     const operacao: 0 | 1 | undefined = rawOperacao === 0 ? 0 : rawOperacao === 1 ? 1 : undefined;
-    const taxCodeOverride = await getTenantTaxCodeOverride(tenantId, environment, { xmlContent, modelo, operacao });
-
     const jsonDocument = modelo === '55'
-      ? await converter.convertNFe55(xmlContent, { environment, taxCodeOverride })
-      : await converter.convertCTe57(xmlContent, { operacao, environment, taxCodeOverride });
+      ? await converter.convertNFe55(xmlContent, { clientName, clientId, environment, cnpjMappings })
+      : await converter.convertCTe57(xmlContent, { operacao, clientName, clientId, environment, cnpjMappings });
 
     logs.push(`✅ Conversão concluída`);
 

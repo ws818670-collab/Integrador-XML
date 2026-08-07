@@ -1,73 +1,72 @@
 /**
  * Cloud Function: Executar limpeza automática de dados conforme políticas de retenção
- * 
- * Agendado via Cloud Scheduler externo (Cloud Console):
+ *
+ * Gatilho: `onSchedule` (Cloud Functions v2) — o próprio Firebase cria e
+ * gerencia o job do Cloud Scheduler no deploy. Não existe URL HTTP pública
+ * para esta função: a invocação acontece por um mecanismo interno do GCP
+ * com IAM, então não há superfície de ataque nem segredo para gerenciar.
+ *
  * - Cron: 0 2 * * * (02:00 UTC diariamente)
- * - URL: https://us-central1-integrador-xml.cloudfunctions.net/cleanupExpiredData
- * - Auth: OIDC token
- * 
- * Ou usar: firebase functions:call cleanupExpiredData
+ *
+ * Para rodar manualmente (ex.: um admin quer forçar limpeza agora), use a
+ * callable `manageRetention` com `{ action: 'cleanup' }` — ela chama a
+ * mesma lógica (`LifecycleManager.executeRetentionCleanup`) e já é
+ * admin-only.
  */
 
-import * as functions from 'firebase-functions';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { LifecycleManager } from '../services/lifecycleManager';
 import { AuditLogger } from '../services/auditLogger';
 
 const lifecycleManager = new LifecycleManager();
 
-export const cleanupExpiredData = functions.https.onRequest(async (req, res) => {
-  console.log('🧹 [TRIGGERED] Iniciando limpeza de dados expirados');
-  console.log(`Timestamp: ${new Date().toISOString()}`);
+export const cleanupExpiredData = onSchedule(
+  {
+    schedule: '0 2 * * *',
+    timeZone: 'Etc/UTC',
+    region: 'us-central1',
+  },
+  async () => {
+    console.log('🧹 [TRIGGERED] Iniciando limpeza de dados expirados');
+    console.log(`Timestamp: ${new Date().toISOString()}`);
 
-  try {
-    // Executar cleanup
-    const result = await lifecycleManager.executeRetentionCleanup();
+    try {
+      const result = await lifecycleManager.executeRetentionCleanup();
 
-    // Log de auditoria
-    await AuditLogger.log(
-      'DATA_LIFECYCLE_CLEANUP',
-      'system',
-      {
-        docsDeleted: result.docsDeleted,
-        success: result.success,
-        errorsCount: result.errors.length,
-        errors: result.errors.slice(0, 10) // Primeiros 10 erros
-      },
-      undefined, // request
-      '_system'
-    ).catch(err => console.error('Erro ao logar:', err));
+      await AuditLogger.log(
+        'DATA_LIFECYCLE_CLEANUP',
+        'system',
+        {
+          docsDeleted: result.docsDeleted,
+          success: result.success,
+          errorsCount: result.errors.length,
+          errors: result.errors.slice(0, 10) // Primeiros 10 erros
+        },
+        undefined, // request
+        '_system'
+      ).catch(err => console.error('Erro ao logar:', err));
 
-    console.log(`✅ Cleanup concluído: ${result.docsDeleted} itens deletados`);
+      console.log(`✅ Cleanup concluído: ${result.docsDeleted} itens deletados`);
 
-    if (result.errors.length > 0) {
-      console.warn(`⚠️ ${result.errors.length} erros durante cleanup:`, result.errors);
+      if (result.errors.length > 0) {
+        console.warn(`⚠️ ${result.errors.length} erros durante cleanup:`, result.errors);
+      }
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : String(error);
+      console.error('❌ Erro ao executar cleanup:', errorMsg);
+
+      await AuditLogger.log(
+        'DATA_LIFECYCLE_CLEANUP_ERROR',
+        'system',
+        {
+          error: errorMsg
+        },
+        undefined, // request
+        '_system'
+      ).catch(err => console.error('Erro ao logar:', err));
+
+      // Relança para que o Cloud Scheduler/Functions registre a execução como falha
+      throw error;
     }
-
-    res.status(200).json({
-      success: result.success,
-      deleted: result.docsDeleted,
-      errors: result.errors.slice(0, 10),
-      timestamp: new Date().toISOString()
-    });
-  } catch (error) {
-    const errorMsg = error instanceof Error ? error.message : String(error);
-    console.error('❌ Erro ao executar cleanup:', errorMsg);
-
-    // Log de erro
-    await AuditLogger.log(
-      'DATA_LIFECYCLE_CLEANUP_ERROR',
-      'system',
-      {
-        error: errorMsg
-      },
-      undefined, // request
-      '_system'
-    ).catch(err => console.error('Erro ao logar:', err));
-
-    res.status(500).json({
-      success: false,
-      error: errorMsg,
-      timestamp: new Date().toISOString()
-    });
   }
-});
+);

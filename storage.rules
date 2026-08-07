@@ -25,17 +25,24 @@ service firebase.storage {
       );
     }
 
+    // Helper: valida tamanho (<=15MB, folga sobre o limite de 10MB do XMLValidator)
+    // e tipo de conteúdo aceitável para os uploads do fluxo de integração.
+    function isValidIntegrationUpload() {
+      return request.resource.size < 15 * 1024 * 1024 &&
+        request.resource.contentType.matches('(application|text)/(xml|json).*');
+    }
+
     // Tenant-scoped paths: /{tenantId}/nfe-55/...
     match /{tenantId}/nfe-55/{fileName=**} {
       allow read: if isTenantMember(tenantId);
-      allow write: if isTenantMember(tenantId);
+      allow write: if isTenantMember(tenantId) && isValidIntegrationUpload();
       allow delete: if isAdmin();
     }
 
     // Tenant-scoped paths: /{tenantId}/nfe-57/...
     match /{tenantId}/nfe-57/{fileName=**} {
       allow read: if isTenantMember(tenantId);
-      allow write: if isTenantMember(tenantId);
+      allow write: if isTenantMember(tenantId) && isValidIntegrationUpload();
       allow delete: if isAdmin();
     }
 

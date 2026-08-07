@@ -2,12 +2,19 @@
 
 import { parseStringPromise } from 'xml2js';
 import { applyEleraMapping } from './eleraMapping';
+import { converterCfop } from '../utils/cfopConverter';
 
 type Environment = 'sandbox' | 'production';
 
 interface TaxCodeOverride {
   codigoEmpresa?: string;
   codigoContribuinte?: string;
+}
+
+export interface CnpjTaxMapping {
+  cnpj: string;
+  sandbox: { codigoEmpresa: string; codigoContribuinte: string };
+  production: { codigoEmpresa: string; codigoContribuinte: string };
 }
 
 export interface AvalaraDocumento {
@@ -257,15 +264,19 @@ export class XMLToJsonConverter {
       clientId?: string;
       environment?: Environment;
       taxCodeOverride?: TaxCodeOverride;
+      cnpjMappings?: CnpjTaxMapping[];
     } = {}
   ): Promise<AvalaraDocumento> {
-    const parsed = await parseStringPromise(xmlContent, { 
+    const parsed = await parseStringPromise(xmlContent, {
       explicitArray: false,
-      mergeAttrs: true 
+      mergeAttrs: true
     });
-    
-    let documento = this.buildAvalaraDocumentFromNFe(parsed);
-    
+
+    let documento = this.buildAvalaraDocumentFromNFe(parsed, {
+      cnpjMappings: options.cnpjMappings,
+      environment: options.environment,
+    });
+
     // Aplicar mapeamento Elera se for o cliente
     documento = applyEleraMapping(documento, options.clientName, options.clientId);
 
@@ -283,6 +294,7 @@ export class XMLToJsonConverter {
       clientId?: string;
       environment?: Environment;
       taxCodeOverride?: TaxCodeOverride;
+      cnpjMappings?: CnpjTaxMapping[];
     } = {}
   ): Promise<Record<string, unknown>> {
     const parsed = await parseStringPromise(xmlContent, {
@@ -290,10 +302,12 @@ export class XMLToJsonConverter {
       mergeAttrs: true
     });
 
-    let documento = this.buildAvalaraDocumentFromCTe(parsed, { 
+    let documento = this.buildAvalaraDocumentFromCTe(parsed, {
       operacao: options.operacao,
       clientName: options.clientName,
-      clientId: options.clientId
+      clientId: options.clientId,
+      cnpjMappings: options.cnpjMappings,
+      environment: options.environment,
     });
 
     documento = this.applyTaxCodeOverride(documento, options.taxCodeOverride);
@@ -335,9 +349,49 @@ export class XMLToJsonConverter {
   }
 
   /**
+   * Resolve codigoEmpresa/codigoEstabelecimento a partir de uma lista de CNPJs candidatos,
+   * priorizando o mapeamento configurado no Firestore (taxComplianceCompanies) e caindo
+   * para o mapeamento do Excel (Elera) quando não houver configuração explícita.
+   */
+  private resolveCodigoEmpresa(
+    candidatos: (string | undefined)[],
+    cnpjMappings: CnpjTaxMapping[] | undefined,
+    environment: Environment = 'sandbox'
+  ): { codigoEmpresa: string; codigoEstabelecimento: string } | null {
+    const lookupFirestore = (cnpj: string): { codigoEmpresa: string; codigoEstabelecimento: string } | null => {
+      if (!cnpjMappings || cnpjMappings.length === 0) return null;
+      const clean = cnpj.replace(/\D/g, '');
+      const found = cnpjMappings.find(m => m.cnpj.replace(/\D/g, '') === clean);
+      if (!found) return null;
+      const codes = found[environment];
+      if (!codes?.codigoEmpresa && !codes?.codigoContribuinte) return null;
+      return { codigoEmpresa: codes.codigoEmpresa || '', codigoEstabelecimento: codes.codigoContribuinte || '' };
+    };
+
+    for (const cnpj of candidatos.filter((c): c is string => Boolean(c))) {
+      const fromFirestore = lookupFirestore(cnpj);
+      if (fromFirestore) {
+        console.log(`✅ Mapeamento Firestore (${cnpj}): empresa=${fromFirestore.codigoEmpresa}, estab=${fromFirestore.codigoEstabelecimento}`);
+        return fromFirestore;
+      }
+
+      const { getEleraCNPJMapping } = require('./eleraMapping');
+      const fromExcel = getEleraCNPJMapping(cnpj);
+      if (fromExcel) {
+        console.log(`✅ Mapeamento Excel (${cnpj}): empresa=${fromExcel.codigoEmpresa}, estab=${fromExcel.codigoEstabelecimento}`);
+        return { codigoEmpresa: fromExcel.codigoEmpresa, codigoEstabelecimento: fromExcel.codigoEstabelecimento };
+      }
+    }
+    return null;
+  }
+
+  /**
    * Constrói o documento Avalara a partir do XML parseado da NFe
    */
-  private buildAvalaraDocumentFromNFe(parsed: any): AvalaraDocumento {
+  private buildAvalaraDocumentFromNFe(
+    parsed: any,
+    options: { cnpjMappings?: CnpjTaxMapping[]; environment?: Environment } = {}
+  ): AvalaraDocumento {
     const nfe = parsed.nfeProc?.NFe || parsed.NFe;
     const infNFe = nfe?.infNFe;
     const protNFe = parsed.nfeProc?.protNFe?.infProt;
@@ -381,7 +435,17 @@ export class XMLToJsonConverter {
 
     // Código do parceiro: prioriza CNPJ/CPF; se não houver, usa exatamente o idEstrangeiro do XML.
     const codigoParceiro = cnpjParceiro || idEstrangeiro || '';
-    
+
+    // **MAPEAMENTO DE CNPJ → codigoEmpresa/codigoEstabelecimento**
+    // Prioridade: mapeamento configurado (Firestore/Excel); fallback: CNPJ direto.
+    const codigoEmpresaResolvido = this.resolveCodigoEmpresa(
+      [cnpjEmpresa, cnpjParceiro],
+      options.cnpjMappings,
+      options.environment || 'sandbox'
+    );
+    const codigoEmpresa = codigoEmpresaResolvido?.codigoEmpresa || cnpjEmpresa || cnpjParceiro || '';
+    const codigoContribuinte = codigoEmpresaResolvido?.codigoEstabelecimento || cnpjEmpresa || cnpjParceiro || '';
+
     // Período de escrituração (AAAA-MM da data de emissão)
     const dhEmi = this.extractValue(ide, 'dhEmi') || this.extractValue(ide, 'dEmi');
     const periodoEscrituracao = this.generatePeriodoEscrituracao(dhEmi);
@@ -415,8 +479,8 @@ export class XMLToJsonConverter {
 
     // Construir documento - EXATAMENTE conforme template do usuário
     const documento: AvalaraDocumento = {
-      codigoEmpresa: cnpjEmpresa || cnpjParceiro || '',
-      codigoContribuinte: cnpjEmpresa || cnpjParceiro || '',
+      codigoEmpresa,
+      codigoContribuinte,
       // Parceiro = Destinatário (bloco dest) - Estrutura FLAT
       parceiro,
       
@@ -554,7 +618,13 @@ export class XMLToJsonConverter {
    */
   private buildAvalaraDocumentFromCTe(
     parsed: any,
-    options: { operacao?: 0 | 1; clientName?: string; clientId?: string }
+    options: {
+      operacao?: 0 | 1;
+      clientName?: string;
+      clientId?: string;
+      cnpjMappings?: CnpjTaxMapping[];
+      environment?: Environment;
+    }
   ): Record<string, unknown> {
     const cte = parsed.cteProc?.CTe || parsed.CTe;
     const infCte = cte?.infCte;
@@ -592,6 +662,9 @@ export class XMLToJsonConverter {
     const cnpjEmitente = this.extractValue(emit, 'CNPJ');
     const cnpjRemetente = this.extractValue(rem, 'CNPJ');
     const cnpjDestinatario = this.extractValue(dest, 'CNPJ');
+    // toma4 = tomador "Outros" (não é emit/rem/dest), bloco com CNPJ explícito dentro de ide
+    const toma4 = ide.toma4 || {};
+    const cnpjTomador = this.extractValue(toma4, 'CNPJ');
     let dataEmissao = this.extractValue(ide, 'dhEmi') || this.extractValue(ide, 'dEmi');
     let periodoEscrituracao = this.generatePeriodoEscrituracao(dataEmissao);
     
@@ -605,70 +678,41 @@ export class XMLToJsonConverter {
     const valorTPrest = this.extractValue(vPrest, 'vTPrest') || '0';
     const cfopFromXml = this.extractValue(ide, 'CFOP');
     const cfopBase = eleraMapping?.cfop ? String(eleraMapping.cfop) : cfopFromXml;
-    const operacao = cfopBase ? this.determineOperacaoFromCfop(cfopBase) : (options.operacao === 0 ? 0 : 1);
+    // Seleção explícita do usuário tem prioridade; CFOP é fallback quando não informado
+    const operacao: 0 | 1 = options.operacao !== undefined
+      ? options.operacao
+      : (cfopBase ? this.determineOperacaoFromCfop(cfopBase) : 1);
     
     // **MAPEAMENTO DE CNPJ → codigoEmpresa/codigoEstabelecimento**
-    let codigoEmpresa: string;
-    let codigoEstabelecimento: string;
-    
-    // Determinar qual CNPJ usar baseado na operação com fallback
+    // Para entrada: CNPJ do remetente é o parametrizado em taxComplianceCompanies
+    // Para saída:  tomador (toma4) primeiro, depois emitente
     let cnpjParaMapeamento: string;
     if (operacao === 0) {
-      cnpjParaMapeamento = cnpjRemetente || cnpjDestinatario || '';
-      console.log(`📥 CTe Entrada - CNPJ: rem=${cnpjRemetente}, dest=${cnpjDestinatario}, usando=${cnpjParaMapeamento}`);
+      cnpjParaMapeamento = cnpjRemetente || '';
+      console.log(`📥 CTe Entrada - CNPJ remetente: ${cnpjRemetente}`);
     } else {
-      cnpjParaMapeamento = cnpjEmitente;
-      console.log(`📤 CTe Saída - CNPJ emitente: ${cnpjParaMapeamento}`);
+      cnpjParaMapeamento = cnpjTomador || cnpjEmitente;
+      console.log(`📤 CTe Saída - CNPJ tomador: ${cnpjTomador}, emitente: ${cnpjEmitente}`);
     }
-    
-    // Tentar mapear CNPJ se for cliente Elera
-    if (options.clientName || options.clientId) {
-      const { isEleraClient, getEleraCNPJMapping } = require('./eleraMapping');
-      if (isEleraClient(options.clientName, options.clientId)) {
-        // Estratégia de fallback: tentar REM primeiro, depois DEST
-        let cnpjMapping: any = null;
-        let cnpjEncontrado = '';
-        
-        // 1. Tentar com CNPJ do remetente (se operação é entrada)
-        if (operacao === 0 && cnpjRemetente) {
-          console.log(`🔍 ENTRADA: Tentando mapeamento para remetente ${cnpjRemetente}`);
-          cnpjMapping = getEleraCNPJMapping(cnpjRemetente);
-          if (cnpjMapping) {
-            cnpjEncontrado = cnpjRemetente;
-          }
-        }
-        
-        // 2. Se não encontrou e tem destinatário diferente, tentar destinatário
-        if (!cnpjMapping && cnpjDestinatario && cnpjDestinatario !== cnpjRemetente) {
-          console.log(`🔍 ENTRADA: Remetente não encontrado, tentando destinatário ${cnpjDestinatario}`);
-          cnpjMapping = getEleraCNPJMapping(cnpjDestinatario);
-          if (cnpjMapping) {
-            cnpjEncontrado = cnpjDestinatario;
-          }
-        }
-        
-        // 3. Aplicar mapeamento ou deixar vazio
-        if (cnpjMapping) {
-          codigoEmpresa = cnpjMapping.codigoEmpresa;
-          codigoEstabelecimento = cnpjMapping.codigoEstabelecimento;
-          console.log(`✅ Mapeamento CNPJ encontrado (${cnpjEncontrado}): empresa=${codigoEmpresa}, estab=${codigoEstabelecimento}`);
-        } else {
-          // Fallback: deixar em branco se não encontrou na planilha (nem REM, nem DEST)
-          codigoEmpresa = '';
-          codigoEstabelecimento = '';
-          console.log(`⚠️ Nenhum mapeamento encontrado para REM (${cnpjRemetente}) nem DEST (${cnpjDestinatario}), deixando campos VAZIOS`);
-        }
-      } else {
-        // Não é Elera
-        codigoEmpresa = cnpjParaMapeamento;
-        codigoEstabelecimento = cnpjParaMapeamento;
-      }
+
+    // Entrada → somente remetente; Saída → tomador (toma4) primeiro, depois emitente/remetente/destinatário
+    const candidatos = operacao === 0
+      ? [cnpjRemetente]
+      : [cnpjTomador, cnpjEmitente, cnpjRemetente, cnpjDestinatario];
+
+    const resolved = this.resolveCodigoEmpresa(candidatos, options.cnpjMappings, options.environment || 'sandbox');
+
+    let codigoEmpresa: string;
+    let codigoEstabelecimento: string;
+    if (resolved) {
+      codigoEmpresa = resolved.codigoEmpresa;
+      codigoEstabelecimento = resolved.codigoEstabelecimento;
     } else {
-      // Sem cliente especificado
       codigoEmpresa = cnpjParaMapeamento;
       codigoEstabelecimento = cnpjParaMapeamento;
+      console.log(`⚠️ Nenhum mapeamento para REM (${cnpjRemetente}) / DEST (${cnpjDestinatario}) / EMIT (${cnpjEmitente}) — usando CNPJ direto`);
     }
-    
+
     const cfop = this.normalizeCTeCfop(cfopBase, operacao);
     const natOp = this.extractValue(ide, 'natOp') || 'Prestacao de servico de transporte';
     const vBCOutraUF = this.extractValue(icms, 'vBCOutraUF') || '0';
@@ -840,11 +884,14 @@ export class XMLToJsonConverter {
 
   private normalizeCTeCfop(cfop: string, operacao: 0 | 1): string {
     if (operacao !== 0) return cfop;
-
     const normalized = cfop.trim();
-    if (normalized === '6932') return '2932';
-    if (normalized === '5932') return '1932';
-
+    // Tabela explícita tem prioridade
+    const fromTable = converterCfop(normalized);
+    if (fromTable) return fromTable;
+    // Padrão geral: 5xxx→1xxx, 6xxx→2xxx, 7xxx→3xxx
+    if (/^5\d{3}$/.test(normalized)) return '1' + normalized.slice(1);
+    if (/^6\d{3}$/.test(normalized)) return '2' + normalized.slice(1);
+    if (/^7\d{3}$/.test(normalized)) return '3' + normalized.slice(1);
     return normalized;
   }
 
@@ -931,9 +978,9 @@ export class XMLToJsonConverter {
     const icmsKey = Object.keys(icmsGroup).find(k => k.startsWith('ICMS')) || '';
     const icms = icmsKey ? icmsGroup[icmsKey] : {};
     
-    // IPI pode estar em IPITrib
+    // IPI: pega o primeiro valor que seja objeto dentro do grupo (IPITrib, IPINT ou qualquer variante futura)
     const ipiGroup = imposto.IPI || {};
-    const ipiKey = Object.keys(ipiGroup).find(k => k.includes('Trib')) || '';
+    const ipiKey = Object.keys(ipiGroup).find(k => ipiGroup[k] !== null && typeof ipiGroup[k] === 'object') || '';
     const ipi = ipiKey ? ipiGroup[ipiKey] : {};
     
     // PIS pode estar em PISAliq, PISQtde, etc

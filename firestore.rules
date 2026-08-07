@@ -82,9 +82,11 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // CLIENTS: Todos autenticados leem (para dropdown), apenas admin escreve
+    // CLIENTS: Estrutura legada pré-multi-tenant (substituída por /tenants).
+    // Leitura restrita a membros do respectivo tenant — nunca "qualquer autenticado",
+    // que vazaria nome/CNPJ de todos os clientes entre tenants.
     match /clients/{clientId} {
-      allow read: if isAuthenticated(); // Necessário para UI (dropdown de clientes)
+      allow read: if isTenantMember(clientId);
       allow create, update, delete: if isAdmin();
     }
 
@@ -110,18 +112,16 @@ service cloud.firestore {
         allow delete: if isAdmin(); // Apenas admin deleta
       }
 
-      // INTEGRATION_LOGS: Membros leem seus logs, escrevem novos, admin deleta
+      // INTEGRATION_LOGS: Membros leem seus logs; escrita é exclusiva do backend
+      // (Admin SDK ignora estas rules) para impedir que um usuário forje ou
+      // adultere o histórico de integração fiscal. Apenas leitura e delete (admin)
+      // passam pelo cliente.
       match /integration_logs/{logId} {
         allow read: if isTenantMember(tenantId) && (
-          isAdmin() || 
-          !exists(/databases/$(database)/documents/tenants/$(tenantId)/integration_logs/$(logId)) ||
+          isAdmin() ||
           resource.data.userId == request.auth.uid
         );
-        allow create: if isTenantMember(tenantId); // Cloud Functions criam logs
-        allow update: if isTenantMember(tenantId) && (
-          isAdmin() || 
-          resource.data.userId == request.auth.uid
-        );
+        allow create, update: if false; // Somente Cloud Functions (Admin SDK) criam/atualizam logs
         allow delete: if isAdmin();
       }
 
@@ -131,10 +131,11 @@ service cloud.firestore {
         allow create, update, delete: if isAdmin();
       }
 
-      // INTEGRATION_RESPONSES: Membros do tenant podem ler/escrever (Cloud Functions)
+      // INTEGRATION_RESPONSES: Membros do tenant leem; escrita é exclusiva do
+      // backend (Admin SDK) — a resposta da Avalara não pode ser forjável pelo cliente.
       match /integration_responses/{responseId} {
         allow read: if isTenantMember(tenantId);
-        allow create, update: if isTenantMember(tenantId);
+        allow create, update: if false; // Somente Cloud Functions (Admin SDK)
         allow delete: if isAdmin();
       }
     }

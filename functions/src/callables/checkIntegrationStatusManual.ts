@@ -3,6 +3,7 @@ import * as admin from 'firebase-admin';
 import axios from 'axios';
 import { getAvalaraToken } from '../services/avalaraTokenManager';
 import { requireTenantAccess, tenantCollection } from '../services/tenantAccess';
+import { enforceRateLimit } from '../services/rateLimiter';
 
 function normalizeStatus(value: unknown): string {
   return String(value || '').toUpperCase();
@@ -48,6 +49,7 @@ export const checkIntegrationStatusManual = functions.https.onCall(async (reques
   }
 
   await requireTenantAccess(data.tenantId, request.auth);
+  await enforceRateLimit({ action: 'checkIntegrationStatusManual', uid: request.auth.uid, maxCalls: 30, windowSeconds: 300 });
 
   const logRef = tenantCollection(data.tenantId, 'integration_logs').doc(data.logId);
   const logSnap = await logRef.get();

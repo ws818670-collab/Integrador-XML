@@ -21,6 +21,7 @@ export async function getAvalaraToken(
     .collection('tenants').doc(tenantId)
     .collection('auth_cache').doc(environment);
 
+  // Leitura rápida sem transação — caminho quente (token válido)
   const cached = await cacheRef.get();
   if (cached.exists) {
     const { accessToken, expiresAt } = cached.data() as {
@@ -32,37 +33,51 @@ export async function getAvalaraToken(
     }
   }
 
-  // Cache miss ou expirado — autentica
-  const credentials = await getCompleteCredentials(tenantId, environment);
-  if (!credentials?.clientId || !credentials?.clientSecret) {
-    throw new Error(`Credenciais não encontradas para ${tenantId}/${environment}`);
-  }
+  // Cache miss ou expirado — usa transação para evitar race condition (thundering herd)
+  // Somente uma invocação autentica; as demais leem o token recém-salvo.
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(cacheRef);
+    if (snap.exists) {
+      const { accessToken, expiresAt } = snap.data() as {
+        accessToken: string;
+        expiresAt: admin.firestore.Timestamp;
+      };
+      if (expiresAt.toMillis() - Date.now() > BUFFER_MS) {
+        return accessToken; // outra invocação já renovou
+      }
+    }
 
-  const authUrl = environment === 'sandbox' ? SANDBOX_AUTH_URL : PROD_AUTH_URL;
-  const response = await axios.post(
-    authUrl,
-    new URLSearchParams({
-      grant_type: 'client_credentials',
-      client_id: credentials.clientId,
-      client_secret: credentials.clientSecret,
-    }),
-    { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
-  );
+    const credentials = await getCompleteCredentials(tenantId, environment);
+    if (!credentials?.clientId || !credentials?.clientSecret) {
+      throw new Error(`Credenciais não encontradas para ${tenantId}/${environment}`);
+    }
 
-  const accessToken: string = response.data.access_token;
-  if (!accessToken) {
-    throw new Error(`Avalara retornou access_token inválido para ${tenantId}/${environment}`);
-  }
-  const expiresIn: number = response.data.expires_in || 86400;
+    const authUrl = environment === 'sandbox' ? SANDBOX_AUTH_URL : PROD_AUTH_URL;
+    const response = await axios.post(
+      authUrl,
+      new URLSearchParams({
+        grant_type: 'client_credentials',
+        client_id: credentials.clientId,
+        client_secret: credentials.clientSecret,
+      }),
+      { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
+    );
 
-  await cacheRef.set({
-    accessToken,
-    expiresAt: admin.firestore.Timestamp.fromMillis(Date.now() + expiresIn * 1000),
-    refreshedAt: admin.firestore.Timestamp.now(),
+    const accessToken: string = response.data.access_token;
+    if (!accessToken) {
+      throw new Error(`Avalara retornou access_token inválido para ${tenantId}/${environment}`);
+    }
+    const expiresIn: number = response.data.expires_in || 86400;
+
+    tx.set(cacheRef, {
+      accessToken,
+      expiresAt: admin.firestore.Timestamp.fromMillis(Date.now() + expiresIn * 1000),
+      refreshedAt: admin.firestore.Timestamp.now(),
+    });
+
+    console.log(`🔑 Token Avalara renovado para ${tenantId}/${environment} (válido por ${expiresIn}s)`);
+    return accessToken;
   });
-
-  console.log(`🔑 Token Avalara renovado para ${tenantId}/${environment} (válido por ${expiresIn}s)`);
-  return accessToken;
 }
 
 /**

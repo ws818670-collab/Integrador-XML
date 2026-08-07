@@ -19,6 +19,7 @@ import { XMLValidator } from '../services/xmlValidator';
 import { IdempotencyManager } from '../services/idempotencyManager';
 import { StorageService } from '../services/storageService';
 import { RetentionService } from '../services/retentionService';
+import { enforceRateLimit } from '../services/rateLimiter';
 
 const storageService = new StorageService();
 
@@ -49,6 +50,7 @@ export const uploadXML = functions.https.onCall(async (request) => {
   }
 
   await requireTenantAccess(tenantId, request.auth);
+  await enforceRateLimit({ action: 'uploadXML', uid: request.auth.uid, maxCalls: 60, windowSeconds: 300 });
 
   // 1. Validação rápida (tamanho/formato) — rejeita SEM criar log
   const quick = XMLValidator.validateQuick(xmlContent, 10);

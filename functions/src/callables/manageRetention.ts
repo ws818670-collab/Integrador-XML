@@ -8,27 +8,20 @@
 import * as functions from 'firebase-functions';
 import { LifecycleManager } from '../services/lifecycleManager';
 import { AuditLogger } from '../services/auditLogger';
+import { requireAdmin } from '../services/tenantAccess';
 
 const lifecycleManager = new LifecycleManager();
 
 export const manageRetention = functions.https.onCall(async (request) => {
   try {
-    if (!request.auth) {
-      throw new functions.https.HttpsError('unauthenticated', 'Usuário não autenticado');
-    }
-
-    // Verificar se é admin
-    const isAdmin = request.auth.token.role === 'admin';
-    if (!isAdmin) {
-      throw new functions.https.HttpsError('permission-denied', 'Apenas admins podem gerenciar retenção');
-    }
+    const callerUid = await requireAdmin(request.auth);
 
     const { action, tenantId, logId } = request.data;
 
     // Audit log
     await AuditLogger.log(
       'RETENTION_MANAGEMENT',
-      request.auth.uid,
+      callerUid,
       { operation: action },
       request,
       tenantId || '_system'
@@ -37,7 +30,7 @@ export const manageRetention = functions.https.onCall(async (request) => {
     // Executar ação solicitada
     switch (action) {
       case 'cleanup': {
-        console.log(`👤 Admin ${request.auth.uid} executando cleanup manualmente`);
+        console.log(`👤 Admin ${callerUid} executando cleanup manualmente`);
         const result = await lifecycleManager.executeRetentionCleanup();
         return {
           success: result.success,

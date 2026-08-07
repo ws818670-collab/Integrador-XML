@@ -67,10 +67,11 @@ export function LogDetail() {
 
       if (!selectedLog) return;
 
-      if (!selectedLog.jsonData && selectedLog.jsonFileName) {
+      const jsonPath = selectedLog.jsonFileName || (selectedLog as any).jsonStoragePath;
+      if (!selectedLog.jsonData && jsonPath) {
         setLoadingJsonFromStorage(true);
         try {
-          const content = await getStorageFileContent(selectedLog.jsonFileName);
+          const content = await getStorageFileContent(jsonPath);
           setJsonFromStorage(content);
         } catch (error) {
           console.error('[LogDetail] Erro ao carregar JSON do Storage:', error);

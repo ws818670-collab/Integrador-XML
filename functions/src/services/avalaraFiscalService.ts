@@ -196,8 +196,9 @@ export class AvalaraFiscalService {
 
       const data = response.data as any;
       const httpStatusCode = Number(data?.httpStatusCode || response.status || 200);
+      // 204 = ainda processando; 200 com body = confirmado; 4xx = rejeitado
       const rawStatus: string = data?.status || data?.integrationStatus
-        || (httpStatusCode >= 400 ? 'rejected' : 'pending');
+        || (httpStatusCode >= 400 ? 'rejected' : httpStatusCode === 204 ? 'pending' : 'confirmed');
       const normalizedStatus = rawStatus.toLowerCase();
 
       let errorMessage: string | undefined;

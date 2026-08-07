@@ -13,7 +13,6 @@ import {
   updateDoc,
   collection,
   getDocs,
-  addDoc,
   Timestamp,
   deleteDoc,
 } from 'firebase/firestore';
@@ -618,12 +617,12 @@ async function logGroupAudit(
   details: { before?: unknown; after?: unknown; [key: string]: unknown }
 ): Promise<void> {
   try {
-    await addDoc(collection(firestore, 'audit_logs'), {
-      action,
-      timestamp: Timestamp.now(),
-      userId: auth.currentUser?.uid ?? 'unknown',
-      details,
-    });
+    // A escrita direta em /audit_logs é bloqueada pelas Firestore Rules (é uma
+    // coleção somente-backend) — por isso a auditoria passa por uma Cloud
+    // Function (Admin SDK), que é a única forma de efetivamente registrar
+    // estas ações administrativas de grupos/vínculos.
+    const call = httpsCallable(functions, 'logAdminEvent');
+    await call({ action, details });
   } catch {
     // Não falhar a operação se a auditoria falhar
   }
@@ -1011,5 +1010,42 @@ export async function updateTenant(input: {
     const errorMessage = error instanceof Error ? error.message : String(error);
     console.error('[authService] ❌ Erro ao atualizar tenant:', errorMessage);
     throw new Error(`Falha ao atualizar tenant: ${errorMessage}`);
+  }
+}
+
+export async function deleteUserById(
+  uid: string
+): Promise<{ success: boolean; deletedEmail: string }> {
+  try {
+    await ensureSignedIn();
+    const call = httpsCallable<{ uid: string }, { success: boolean; deletedEmail: string }>(
+      functions,
+      'deleteUser'
+    );
+    const result = await call({ uid });
+    return result.data;
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error('[authService] ❌ Erro ao excluir usuário:', errorMessage);
+    throw new Error(`Falha ao excluir usuário: ${errorMessage}`);
+  }
+}
+
+export async function deleteTenantById(
+  tenantId: string
+): Promise<{ success: boolean; tenantName: string; storageFilesDeleted: number }> {
+  try {
+    await ensureSignedIn();
+    const call = httpsCallable<
+      { tenantId: string },
+      { success: boolean; tenantName: string; storageFilesDeleted: number }
+    >(functions, 'deleteTenant');
+    const result = await call({ tenantId });
+    clearCache('clients_all');
+    return result.data;
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error('[authService] ❌ Erro ao excluir tenant:', errorMessage);
+    throw new Error(`Falha ao excluir tenant: ${errorMessage}`);
   }
 }

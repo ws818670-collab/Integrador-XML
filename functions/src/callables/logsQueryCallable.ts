@@ -8,7 +8,7 @@
 import * as functions from 'firebase-functions';
 import { LogQueryService, LogQueryOptions } from '../services/logQueryService';
 import { LogNormalizerService } from '../services/logNormalizerService';
-import { requireTenantAccess } from '../services/tenantAccess';
+import { requireTenantAccess, requireAdmin } from '../services/tenantAccess';
 
 const logQueryService = new LogQueryService();
 const logNormalizer = new LogNormalizerService();
@@ -120,15 +120,7 @@ export const getLogStats = functions.https.onCall(async (request) => {
  */
 export const checkLogsIntegrity = functions.https.onCall(async (request) => {
   try {
-    if (!request.auth) {
-      throw new functions.https.HttpsError('unauthenticated', 'Usuário não autenticado');
-    }
-
-    // Verificar se é admin
-    const isAdmin = request.auth?.token?.role === 'admin';
-    if (!isAdmin) {
-      throw new functions.https.HttpsError('permission-denied', 'Apenas admins podem verificar integridade');
-    }
+    await requireAdmin(request.auth);
 
     const { tenantId } = request.data;
     if (!tenantId) {
@@ -166,15 +158,7 @@ export const checkLogsIntegrity = functions.https.onCall(async (request) => {
  */
 export const migrateOldLogs = functions.https.onCall(async (request) => {
   try {
-    if (!request.auth) {
-      throw new functions.https.HttpsError('unauthenticated', 'Usuário não autenticado');
-    }
-
-    // Verificar se é admin
-    const isAdmin = request.auth?.token?.role === 'admin';
-    if (!isAdmin) {
-      throw new functions.https.HttpsError('permission-denied', 'Apenas admins podem migrar logs');
-    }
+    await requireAdmin(request.auth);
 
     const { tenantId } = request.data;
     if (!tenantId) {

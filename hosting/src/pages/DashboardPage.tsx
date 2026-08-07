@@ -4,8 +4,10 @@ import { useAuth, useCredentials } from '../context';
 import {
   fetchConsumptionStats,
   buildMonthKeys,
+  buildMonthKeysRange,
   type ConsumptionStatItem,
   type PeriodOption,
+  type PresetPeriod,
 } from '../services/consumptionService';
 
 const SKELETON_STYLE: React.CSSProperties = {
@@ -19,7 +21,19 @@ const PERIOD_OPTIONS: { value: PeriodOption; label: string }[] = [
   { value: '3m', label: 'Últimos 3 meses' },
   { value: '6m', label: 'Últimos 6 meses' },
   { value: '12m', label: 'Último ano' },
+  { value: 'custom', label: 'Período personalizado' },
 ];
+
+function todayStr(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function monthsAgoFirstDay(n: number): string {
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() - n);
+  return d.toISOString().slice(0, 10);
+}
 
 export function DashboardPage() {
   const navigate = useNavigate();
@@ -27,6 +41,8 @@ export function DashboardPage() {
   const { environment } = useCredentials();
 
   const [period, setPeriod] = useState<PeriodOption>('3m');
+  const [customFrom, setCustomFrom] = useState(() => monthsAgoFirstDay(2));
+  const [customTo, setCustomTo] = useState(() => todayStr());
   const [stats, setStats] = useState<ConsumptionStatItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -36,13 +52,27 @@ export function DashboardPage() {
   const [tablePageSize, setTablePageSize] = useState(10);
   const [refreshTick, setRefreshTick] = useState(0);
 
+  const customRangeValid = period !== 'custom' || (customFrom && customTo && customFrom <= customTo);
+  const customRangeMonths = period === 'custom' && customRangeValid
+    ? buildMonthKeysRange(customFrom, customTo)
+    : [];
+  const customRangeTooLong = customRangeMonths.length === 12 && period === 'custom' && customRangeValid &&
+    (() => {
+      const [fy, fm] = customFrom.split('-').map(Number);
+      const [ty, tm] = customTo.split('-').map(Number);
+      return (ty - fy) * 12 + (tm - fm) >= 12;
+    })();
+
   useEffect(() => {
+    if (period === 'custom' && !customRangeValid) return;
     let cancelled = false;
     const load = async () => {
       try {
         setLoading(true);
         setError(null);
-        const months = buildMonthKeys(period);
+        const months = period === 'custom'
+          ? buildMonthKeysRange(customFrom, customTo)
+          : buildMonthKeys(period as PresetPeriod);
         const data = await fetchConsumptionStats(months);
         if (!cancelled) {
           setStats(data);
@@ -58,9 +88,11 @@ export function DashboardPage() {
     };
     load();
     return () => { cancelled = true; };
-  }, [period, refreshTick]);
+  }, [period, customFrom, customTo, refreshTick]);
 
-  const periodLabel = PERIOD_OPTIONS.find((o) => o.value === period)?.label ?? '';
+  const periodLabel = period === 'custom'
+    ? (customRangeValid ? `${customFrom} a ${customTo}` : 'personalizado')
+    : (PERIOD_OPTIONS.find((o) => o.value === period)?.label ?? '');
 
   const totals = useMemo(() => {
     return stats.reduce(
@@ -128,11 +160,51 @@ export function DashboardPage() {
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
         </select>
+
+        {period === 'custom' && (
+          <>
+            <label htmlFor="custom-from" className="dashboard-toolbar-label">De:</label>
+            <input
+              id="custom-from"
+              type="date"
+              className="dashboard-client-select"
+              value={customFrom}
+              max={customTo || todayStr()}
+              onChange={(e) => setCustomFrom(e.target.value)}
+            />
+            <label htmlFor="custom-to" className="dashboard-toolbar-label">Até:</label>
+            <input
+              id="custom-to"
+              type="date"
+              className="dashboard-client-select"
+              value={customTo}
+              min={customFrom}
+              max={todayStr()}
+              onChange={(e) => setCustomTo(e.target.value)}
+            />
+            {!customRangeValid && (
+              <span style={{ fontSize: '12px', color: '#dc2626' }}>
+                "De" deve ser anterior ou igual a "Até"
+              </span>
+            )}
+            {customRangeTooLong && (
+              <span style={{ fontSize: '12px', color: '#92400e' }}>
+                Intervalo limitado a 12 meses
+              </span>
+            )}
+            {customRangeValid && !customRangeTooLong && (
+              <span style={{ fontSize: '12px', color: '#64748b' }}>
+                Dados agregados por mês
+              </span>
+            )}
+          </>
+        )}
+
         <button
           type="button"
           className="dashboard-refresh-btn"
           onClick={() => setRefreshTick((t) => t + 1)}
-          disabled={loading}
+          disabled={loading || (period === 'custom' && !customRangeValid)}
         >
           {loading ? 'Carregando...' : 'Atualizar'}
         </button>

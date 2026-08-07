@@ -42,30 +42,36 @@ export function UploadPage() {
     setIsProcessing(true);
     setFileErrors({});
 
-    let successCount = 0;
+    const BATCH_SIZE = 10;
+    let done = 0;
     const rejectedFiles: string[] = [];
+    const files = validFiles.slice();
 
     try {
-      for (let i = 0; i < validFiles.length; i++) {
+      for (let i = 0; i < files.length; i += BATCH_SIZE) {
         if (cancelledRef.current) break;
 
-        const file = validFiles[i];
-        setProgressText(`Processando ${i + 1} de ${validFiles.length}…`);
+        const batch = files.slice(i, i + BATCH_SIZE);
+        setProgressText(`Processando ${Math.min(i + BATCH_SIZE, files.length)} de ${files.length}…`);
 
-        try {
-          await uploadAndProcessXML({
-            file,
-            modelo: selectedModelo,
-            tenantId: selectedClientId,
-            environment,
-            operacao: selectedModelo === '57' && cteOperacao !== null ? cteOperacao : undefined,
-          });
-          successCount++;
-        } catch (err: any) {
-          const msg = err?.message || 'Erro desconhecido';
-          rejectedFiles.push(file.name);
-          setFileErrors(prev => ({ ...prev, [file.name]: msg }));
-        }
+        await Promise.all(
+          batch.map(async (file) => {
+            try {
+              await uploadAndProcessXML({
+                file,
+                modelo: selectedModelo,
+                tenantId: selectedClientId,
+                environment,
+                operacao: selectedModelo === '57' && cteOperacao !== null ? cteOperacao : undefined,
+              });
+              done++;
+            } catch (err: any) {
+              const msg = err?.message || 'Erro desconhecido';
+              rejectedFiles.push(file.name);
+              setFileErrors(prev => ({ ...prev, [file.name]: msg }));
+            }
+          })
+        );
       }
 
       if (rejectedFiles.length > 0) {

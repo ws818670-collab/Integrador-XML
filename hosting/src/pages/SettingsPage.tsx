@@ -5,8 +5,6 @@ import { httpsCallable } from 'firebase/functions';
 import { functions, firestore } from '../firebase-config';
 import { CredentialsForm } from '../components/CredentialsForm';
 import { SkeletonLoader } from '../components/SkeletonLoader';
-import { FiscalRulesSettings } from '../components/FiscalRulesSettings';
-import { TaxCodeSettings } from '../components/TaxCodeSettings';
 import { RetentionSettings } from '../components/RetentionSettings';
 import { collection, getDocs, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { createNewTenant, sendCurrentUserPasswordResetEmail, updateUserProfile as updateAuthUserProfile, saveCredentialsSecurely, deleteCredentialsSecurely } from '../services/authService';
@@ -19,7 +17,7 @@ import '../styles/settings-page.css';
  * Inclui: Credenciais Avalara, Create Tenant, Usuários, Clientes e Vincular Usuários
  */
 export function SettingsPage() {
-    type SettingsTab = 'credentials' | 'profile' | 'new-client' | 'clients-table' | 'users' | 'link-users' | 'fiscal-rules' | 'tax-codes' | 'retention';
+    type SettingsTab = 'credentials' | 'profile' | 'clients-table' | 'users' | 'retention';
 
     const navigate = useNavigate();
     const location = useLocation();
@@ -86,6 +84,9 @@ export function SettingsPage() {
   const [selectedClientIds, setSelectedClientIds] = useState<string[]>([]);
   const [isLinkingUser, setIsLinkingUser] = useState(false);
   const [linkMessage, setLinkMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // Painel inline de novo cliente (dentro da tab clients-table)
+  const [showNewClientForm, setShowNewClientForm] = useState(false);
 
   // State para gerenciar tenants/clientes
   const [tenants, setTenants] = useState<any[]>([]);
@@ -450,24 +451,6 @@ export function SettingsPage() {
     return filteredUsers.slice(start, start + USERS_PAGE_SIZE);
   }, [filteredUsers, userPage]);
 
-  const settingsTabs = useMemo(
-    () => [
-      { id: 'credentials' as const, label: 'Credenciais', icon: '🔑' },
-      { id: 'profile' as const, label: 'Perfil', icon: '👤' },
-      ...(userProfile?.role === 'admin'
-        ? [
-            { id: 'new-client' as const, label: 'Novo Cliente', icon: '🏢' },
-            { id: 'clients-table' as const, label: `Tabela Clientes (${tenants.length})`, icon: '📋' },
-            { id: 'users' as const, label: `Usuários (${users.length})`, icon: '👥' },
-            { id: 'link-users' as const, label: 'Vincular Usuários', icon: '🔗' },
-            { id: 'fiscal-rules' as const, label: 'Regras Fiscais', icon: '📜' },
-            { id: 'tax-codes' as const, label: 'Tax Codes', icon: '🏷️' },
-            { id: 'retention' as const, label: 'Retenção', icon: '🗑️' },
-          ]
-        : []),
-    ],
-    [tenants.length, userProfile?.role, users.length]
-  );
 
   const defaultFormData = useMemo(
     () => ({
@@ -492,18 +475,9 @@ export function SettingsPage() {
   }, [defaultFormData, editingTenantId, formData, profileName, selectedClientIds.length, selectedUserId, userProfile?.name]);
 
   const activeFeedback = useMemo(() => {
-    if (activeTab === 'profile') {
-      return profileMessage;
-    }
-
-    if (activeTab === 'new-client') {
-      return tenantMessage || taxCodesImportMessage;
-    }
-
-    if (activeTab === 'link-users') {
-      return linkMessage;
-    }
-
+    if (activeTab === 'profile') return profileMessage;
+    if (activeTab === 'clients-table') return tenantMessage || taxCodesImportMessage;
+    if (activeTab === 'users') return linkMessage;
     return null;
   }, [activeTab, linkMessage, profileMessage, taxCodesImportMessage, tenantMessage]);
 
@@ -523,7 +497,7 @@ export function SettingsPage() {
 
   const getTabFromSearch = (search: string): SettingsTab | null => {
     const tab = new URLSearchParams(search).get('tab');
-    const allowedTabs: SettingsTab[] = ['credentials', 'profile', 'new-client', 'clients-table', 'users', 'link-users', 'fiscal-rules', 'tax-codes', 'retention'];
+    const allowedTabs: SettingsTab[] = ['credentials', 'profile', 'clients-table', 'users', 'retention'];
     return tab && allowedTabs.includes(tab as SettingsTab) ? (tab as SettingsTab) : null;
   };
 
@@ -1016,8 +990,8 @@ export function SettingsPage() {
   };
 
   // Handle vincular usuário aos clientes
-  const handleLinkUser = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleLinkUser = async (e?: React.FormEvent) => {
+    e?.preventDefault();
 
     if (!selectedUserId) {
       setLinkMessage({
@@ -1181,28 +1155,7 @@ export function SettingsPage() {
         </article>
       </div>
 
-      {/* TABS/ABAS - PILLS DESIGN */}
-      <div className="reveal-section reveal-delay-3 settings-tabs" style={{
-        display: 'flex',
-        gap: '12px',
-        marginBottom: '32px',
-        overflowX: 'auto',
-        paddingBottom: '8px',
-        scrollBehavior: 'smooth',
-      }}>
-        {settingsTabs.map((tab) => (
-          <button
-            key={tab.id}
-            className={`settings-tab-pill ${activeTab === tab.id ? 'is-active' : ''}`}
-            onClick={() => requestTabChange(tab.id)}
-          >
-            <span>{tab.icon}</span>
-            <span>{tab.label}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* CONTEÚDO DAS ABAS */}
+      {/* CONTEÚDO */}
       <div className="reveal-section reveal-delay-3 settings-content-surface" style={{
         backgroundColor: 'white',
         border: '1px solid rgba(59, 130, 246, 0.1)',
@@ -1387,203 +1340,96 @@ export function SettingsPage() {
           </div>
         )}
 
-        {/* TAB 2: CRIAR NOVO CLIENTE / TABELA DE CLIENTES */}
-        {(activeTab === 'new-client' || activeTab === 'clients-table') && userProfile?.role === 'admin' && (
+        {/* CLIENTES — tabela + criação inline */}
+        {activeTab === 'clients-table' && userProfile?.role === 'admin' && (
           <div>
-            {activeTab === 'new-client' && (
-              <>
-            <h2 style={{ marginBottom: '20px', fontSize: '18px', fontWeight: '600', color: '#1f2937' }}>
-              🏢 Novo Cliente
-            </h2>
-
-            <form onSubmit={handleCreateTenant} style={{ maxWidth: '600px' }}>
-              <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', marginBottom: '4px', fontWeight: 500 }}>
-                  Nome da Empresa (obrigatório)*
-                </label>
-                <input
-                  type="text"
-                  placeholder="Ex: Acme Inc."
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  required
-                  style={{
-                    width: '100%',
-                    padding: '10px',
-                    border: '1px solid #ccc',
-                    borderRadius: '4px',
-                    boxSizing: 'border-box',
-                  }}
-                />
-              </div>
-
-              <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', marginBottom: '4px', fontWeight: 500 }}>
-                  CNPJ(s) (opcional)
-                </label>
-                <input
-                  type="text"
-                  placeholder="Ex: 12.345.678/0001-90, 98.765.432/0001-10"
-                  value={formData.cnpj}
-                  onChange={(e) => setFormData({ ...formData, cnpj: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '10px',
-                    border: '1px solid #ccc',
-                    borderRadius: '4px',
-                    boxSizing: 'border-box',
-                  }}
-                />
-                <small style={{ color: '#6b7280', display: 'block', marginTop: '6px' }}>
-                  Informe varios CNPJs separados por virgula para habilitar relacionamento 1 cliente : N empresas.
-                </small>
-              </div>
-
-              <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, color: '#1f2937' }}>
-                  📋 Modelos Habilitados (obrigatório)*
-                </label>
-                <div style={{ display: 'flex', gap: '20px' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={formData.enabledModels.includes('55')}
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          setFormData({
-                            ...formData,
-                            enabledModels: [...formData.enabledModels, '55'].sort(),
-                          });
-                        } else {
-                          setFormData({
-                            ...formData,
-                            enabledModels: formData.enabledModels.filter(m => m !== '55'),
-                          });
-                        }
-                      }}
-                      style={{ width: '18px', height: '18px', cursor: 'pointer' }}
-                    />
-                    <span style={{ fontSize: '14px', color: '#374151' }}>
-                      <strong>NFe 55</strong> (Nota Fiscal de Produto)
-                    </span>
-                  </label>
-
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={formData.enabledModels.includes('57')}
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          setFormData({
-                            ...formData,
-                            enabledModels: [...formData.enabledModels, '57'].sort(),
-                          });
-                        } else {
-                          setFormData({
-                            ...formData,
-                            enabledModels: formData.enabledModels.filter(m => m !== '57'),
-                          });
-                        }
-                      }}
-                      style={{ width: '18px', height: '18px', cursor: 'pointer' }}
-                    />
-                    <span style={{ fontSize: '14px', color: '#374151' }}>
-                      <strong>CTe 57</strong> (Conhecimento de Transporte)
-                    </span>
-                  </label>
-                </div>
-                <small style={{ color: '#6b7280', display: 'block', marginTop: '8px' }}>
-                  Selecione pelo menos um modelo para o cliente utilizar
-                </small>
-              </div>
-
-              <div style={{ display: 'flex', gap: '10px' }}>
-                <button
-                  type="submit"
-                  disabled={isCreatingTenant || !formData.name || formData.enabledModels.length === 0}
-                  style={{
-                    padding: '10px 20px',
-                    background: isCreatingTenant || formData.enabledModels.length === 0 ? '#ccc' : '#4CAF50',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '6px',
-                    cursor: isCreatingTenant || formData.enabledModels.length === 0 ? 'not-allowed' : 'pointer',
-                    opacity: isCreatingTenant || formData.enabledModels.length === 0 ? 0.6 : 1,
-                  }}
-                >
-                  {isCreatingTenant ? '⏳ Criando...' : '✅ Criar Cliente'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => requestTabChange('clients-table')}
-                  style={{
-                    padding: '10px 20px',
-                    background: '#eff6ff',
-                    color: '#1d4ed8',
-                    border: '1px solid #bfdbfe',
-                    borderRadius: '6px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  📋 Abrir Tabela de Clientes
-                </button>
-              </div>
-            </form>
-
-            <div style={{ marginTop: '20px', padding: '16px', border: '1px solid #e5e7eb', borderRadius: '10px', backgroundColor: '#fafafa' }}>
-              <div style={{ marginBottom: '8px', fontWeight: 600, color: '#1f2937' }}>
-                📥 Importar parametrização via Excel (SBX e PRD)
-              </div>
-              <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '10px' }}>
-                Colunas esperadas: tenantId (ou nome/cnpj), codigoEmpresaSBX, codigoContribuinteSBX, codigoEmpresaPRD, codigoContribuintePRD.
-              </div>
-              <div style={{ marginBottom: '10px' }}>
-                <a
-                  href="/templates/modelo-parametrizacao-tax-compliance.xlsx"
-                  download
-                  style={{
-                    display: 'inline-block',
-                    padding: '8px 12px',
-                    borderRadius: '6px',
-                    border: '1px solid #bfdbfe',
-                    backgroundColor: '#eff6ff',
-                    color: '#1d4ed8',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    textDecoration: 'none',
-                  }}
-                >
-                  ⬇️ Baixar modelo pronto (.xlsx)
-                </a>
-              </div>
-              <input
-                type="file"
-                accept=".xlsx,.xls"
-                disabled={isImportingTaxCodes}
-                onChange={(e) => {
-                  const file = e.target.files?.[0] || null;
-                  handleTaxCodesExcelUpload(file);
-                  e.currentTarget.value = '';
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#1f2937' }}>
+                🏢 Clientes
+              </h2>
+              <button
+                type="button"
+                onClick={() => { setShowNewClientForm((v) => !v); setTenantMessage(null); setFormData(defaultFormData); }}
+                style={{
+                  padding: '9px 16px',
+                  background: showNewClientForm ? '#e5e7eb' : '#4CAF50',
+                  color: showNewClientForm ? '#374151' : 'white',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                  fontSize: '13px',
                 }}
-              />
+              >
+                {showNewClientForm ? '✕ Cancelar' : '+ Novo Cliente'}
+              </button>
             </div>
-              </>
-            )}
 
-            {activeTab === 'clients-table' && (
-              <div>
-                <h2 style={{ marginBottom: '8px', fontSize: '18px', fontWeight: '600', color: '#1f2937' }}>
-                  📋 Tabela de Clientes
-                </h2>
-                <div style={{ marginBottom: '20px', fontSize: '13px', color: '#64748b' }}>
-                  Tela dedicada para visualizar e editar o mapeamento fiscal por cliente em formato de tabela.
+            {/* FORM INLINE NOVO CLIENTE */}
+            {showNewClientForm && (
+              <div style={{ marginBottom: '24px', padding: '20px', border: '1px solid #d1fae5', borderRadius: '12px', background: '#f0fdf4' }}>
+                <h3 style={{ marginTop: 0, marginBottom: '16px', fontSize: '15px', fontWeight: 600, color: '#166534' }}>Novo Cliente</h3>
+                <form onSubmit={async (e) => { await handleCreateTenant(e); if (!tenantMessage?.type || tenantMessage.type === 'success') setShowNewClientForm(false); }} style={{ maxWidth: '560px' }}>
+                  <div style={{ marginBottom: '12px' }}>
+                    <label style={{ display: 'block', marginBottom: '4px', fontWeight: 500, fontSize: '13px' }}>Nome da Empresa *</label>
+                    <input
+                      type="text"
+                      placeholder="Ex: Acme Inc."
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      required
+                      style={{ width: '100%', padding: '9px 10px', border: '1px solid #a7f3d0', borderRadius: '6px', boxSizing: 'border-box', fontSize: '13px' }}
+                    />
+                  </div>
+                  <div style={{ marginBottom: '12px' }}>
+                    <label style={{ display: 'block', marginBottom: '4px', fontWeight: 500, fontSize: '13px' }}>CNPJ(s) (opcional)</label>
+                    <input
+                      type="text"
+                      placeholder="Ex: 12.345.678/0001-90, 98.765.432/0001-10"
+                      value={formData.cnpj}
+                      onChange={(e) => setFormData({ ...formData, cnpj: e.target.value })}
+                      style={{ width: '100%', padding: '9px 10px', border: '1px solid #a7f3d0', borderRadius: '6px', boxSizing: 'border-box', fontSize: '13px' }}
+                    />
+                    <small style={{ color: '#6b7280', fontSize: '12px' }}>Separe múltiplos CNPJs por vírgula.</small>
+                  </div>
+                  <div style={{ marginBottom: '16px' }}>
+                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, fontSize: '13px', color: '#1f2937' }}>Modelos Habilitados *</label>
+                    <div style={{ display: 'flex', gap: '20px' }}>
+                      {(['55', '57'] as const).map((m) => (
+                        <label key={m} style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '13px' }}>
+                          <input
+                            type="checkbox"
+                            checked={formData.enabledModels.includes(m)}
+                            onChange={(e) => setFormData({ ...formData, enabledModels: e.target.checked ? [...formData.enabledModels, m].sort() : formData.enabledModels.filter(x => x !== m) })}
+                            style={{ width: '16px', height: '16px', cursor: 'pointer' }}
+                          />
+                          <strong>{m === '55' ? 'NFe 55' : 'CTe 57'}</strong>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                    <button
+                      type="submit"
+                      disabled={isCreatingTenant || !formData.name || formData.enabledModels.length === 0}
+                      style={{ padding: '9px 18px', background: isCreatingTenant || formData.enabledModels.length === 0 ? '#ccc' : '#4CAF50', color: 'white', border: 'none', borderRadius: '6px', cursor: isCreatingTenant || formData.enabledModels.length === 0 ? 'not-allowed' : 'pointer', fontWeight: 600, fontSize: '13px' }}
+                    >
+                      {isCreatingTenant ? '⏳ Criando...' : '✅ Criar Cliente'}
+                    </button>
+                  </div>
+                </form>
+                <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #a7f3d0' }}>
+                  <div style={{ marginBottom: '6px', fontWeight: 600, fontSize: '13px', color: '#166534' }}>📥 Importar via Excel</div>
+                  <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '8px' }}>Colunas: tenantId, codigoEmpresaSBX, codigoContribuinteSBX, codigoEmpresaPRD, codigoContribuintePRD</div>
+                  <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                    <a href="/templates/modelo-parametrizacao-tax-compliance.xlsx" download style={{ padding: '7px 10px', borderRadius: '5px', border: '1px solid #a7f3d0', background: '#dcfce7', color: '#166534', fontSize: '12px', fontWeight: 600, textDecoration: 'none' }}>⬇️ Baixar modelo</a>
+                    <input type="file" accept=".xlsx,.xls" disabled={isImportingTaxCodes} onChange={(e) => { handleTaxCodesExcelUpload(e.target.files?.[0] || null); e.currentTarget.value = ''; }} />
+                  </div>
                 </div>
               </div>
             )}
 
-            {/* LISTAGEM DE CLIENTES CADASTRADOS */}
-            {activeTab === 'clients-table' && (
-            <>
+            {/* TABELA DE CLIENTES */}
             <div style={{ marginTop: '28px' }}>
               <div
                 style={{
@@ -1913,7 +1759,7 @@ export function SettingsPage() {
                 </div>
               </div>
             </div>
-            <div style={{ marginTop: '40px', paddingTop: '32px', borderTop: '2px solid #e5e7eb', display: 'none' }}>
+            {false && <div style={{ display: 'none' }}>
               <h3 style={{ marginBottom: '20px', fontSize: '16px', fontWeight: '600', color: '#1f2937' }}>
                 🛠️ Editor Detalhado de Cliente
               </h3>
@@ -2790,16 +2636,14 @@ export function SettingsPage() {
                   Nenhum cliente encontrado para os filtros atuais.
                 </div>
               )}
-            </div>
-            </>
-            )}
+            </div>}
           </div>
         )}
 
-        {/* TAB 3: USUÁRIOS */}
+        {/* USUÁRIOS — lista + vincular inline por usuário */}
         {activeTab === 'users' && userProfile?.role === 'admin' && (
           <div>
-            <h2 style={{ marginBottom: '20px', fontSize: '18px', fontWeight: '600', color: '#1f2937' }}>
+            <h2 style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600', color: '#1f2937' }}>
               👥 Usuários
             </h2>
 
@@ -2809,18 +2653,12 @@ export function SettingsPage() {
                 type="text"
                 placeholder="Buscar por nome, email ou ID"
                 value={userSearch}
-                onChange={(e) => {
-                  setUserSearch(e.target.value);
-                  setUserPage(1);
-                }}
+                onChange={(e) => { setUserSearch(e.target.value); setUserPage(1); }}
               />
               <select
                 className="settings-filter-select"
                 value={userRoleFilter}
-                onChange={(e) => {
-                  setUserRoleFilter(e.target.value as 'all' | 'admin' | 'user');
-                  setUserPage(1);
-                }}
+                onChange={(e) => { setUserRoleFilter(e.target.value as 'all' | 'admin' | 'user'); setUserPage(1); }}
               >
                 <option value="all">Todos os perfis</option>
                 <option value="admin">Somente admin</option>
@@ -2839,43 +2677,137 @@ export function SettingsPage() {
                       <th>Email</th>
                       <th>Role</th>
                       <th>Tenants</th>
+                      <th>Ações</th>
                     </tr>
                   </thead>
                   <tbody>
                     {paginatedUsers.map((user) => (
-                      <tr key={user.id}>
-                        <td>{user.name || '—'}</td>
-                        <td>{user.email || '—'}</td>
-                        <td>
-                          <span className={`settings-role-badge ${(user.role || 'user') === 'admin' ? 'admin' : 'user'}`}>
-                            {user.role || 'user'}
-                          </span>
-                        </td>
-                        <td>{getUserTenantCount(user)}</td>
-                      </tr>
+                      <React.Fragment key={user.id}>
+                        <tr>
+                          <td>{user.name || '—'}</td>
+                          <td>{user.email || '—'}</td>
+                          <td>
+                            <span className={`settings-role-badge ${(user.role || 'user') === 'admin' ? 'admin' : 'user'}`}>
+                              {user.role || 'user'}
+                            </span>
+                          </td>
+                          <td>{getUserTenantCount(user)}</td>
+                          <td>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (selectedUserId === user.id) {
+                                  setSelectedUserId('');
+                                  setSelectedClientIds([]);
+                                } else {
+                                  setSelectedUserId(user.id);
+                                  setSelectedClientIds(
+                                    Array.from(new Set([
+                                      ...(user.clientIds || []),
+                                      ...(user.tenantIds || []),
+                                      ...(user.tenants || []),
+                                    ].filter(Boolean)))
+                                  );
+                                }
+                              }}
+                              style={{
+                                padding: '5px 10px',
+                                background: selectedUserId === user.id ? '#e5e7eb' : '#eff6ff',
+                                color: selectedUserId === user.id ? '#374151' : '#1d4ed8',
+                                border: '1px solid',
+                                borderColor: selectedUserId === user.id ? '#d1d5db' : '#bfdbfe',
+                                borderRadius: '6px',
+                                cursor: 'pointer',
+                                fontSize: '12px',
+                                fontWeight: 600,
+                              }}
+                            >
+                              {selectedUserId === user.id ? '✕ Fechar' : '🔗 Vincular'}
+                            </button>
+                          </td>
+                        </tr>
+
+                        {/* PAINEL INLINE DE VINCULAÇÃO */}
+                        {selectedUserId === user.id && (
+                          <tr>
+                            <td colSpan={5} style={{ padding: '16px', background: '#eff6ff', borderBottom: '2px solid #bfdbfe' }}>
+                              <div style={{ maxWidth: '700px' }}>
+                                <div style={{ marginBottom: '12px', fontWeight: 600, fontSize: '13px', color: '#1e40af' }}>
+                                  🏢 Clientes vinculados a <strong>{user.name || user.email}</strong>
+                                </div>
+                                {isLoadingClients || isLoadingTenants ? (
+                                  <SkeletonLoader type="list" count={2} />
+                                ) : allClientsAndTenants.length > 0 ? (
+                                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '8px', marginBottom: '14px' }}>
+                                    {allClientsAndTenants.map((client) => (
+                                      <label
+                                        key={`${client.source}-${client.id}`}
+                                        style={{
+                                          display: 'flex',
+                                          alignItems: 'flex-start',
+                                          gap: '8px',
+                                          padding: '10px',
+                                          border: '1px solid',
+                                          borderColor: selectedClientIds.includes(client.id) ? '#3b82f6' : '#dbeafe',
+                                          borderRadius: '8px',
+                                          background: selectedClientIds.includes(client.id) ? '#dbeafe' : 'white',
+                                          cursor: 'pointer',
+                                        }}
+                                      >
+                                        <input
+                                          type="checkbox"
+                                          checked={selectedClientIds.includes(client.id)}
+                                          onChange={(e) => setSelectedClientIds(
+                                            e.target.checked
+                                              ? [...selectedClientIds, client.id]
+                                              : selectedClientIds.filter((id) => id !== client.id)
+                                          )}
+                                          style={{ width: '15px', height: '15px', cursor: 'pointer', marginTop: '2px' }}
+                                        />
+                                        <div>
+                                          <div style={{ fontWeight: 500, fontSize: '12px', color: '#1f2937' }}>{client.name}</div>
+                                          {client.email && <div style={{ fontSize: '11px', color: '#6b7280' }}>{client.email}</div>}
+                                        </div>
+                                      </label>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <div style={{ color: '#999', fontSize: '13px', marginBottom: '12px' }}>Nenhum cliente cadastrado.</div>
+                                )}
+                                <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                                  <button
+                                    type="button"
+                                    disabled={isLinkingUser}
+                                    onClick={() => handleLinkUser()}
+                                    style={{
+                                      padding: '8px 16px',
+                                      background: isLinkingUser ? '#ccc' : '#3F48CC',
+                                      color: 'white',
+                                      border: 'none',
+                                      borderRadius: '6px',
+                                      cursor: isLinkingUser ? 'not-allowed' : 'pointer',
+                                      fontWeight: 600,
+                                      fontSize: '13px',
+                                    }}
+                                  >
+                                    {isLinkingUser ? '⏳ Salvando...' : '✅ Salvar Vinculação'}
+                                  </button>
+                                  <span style={{ fontSize: '12px', color: '#64748b' }}>{selectedClientIds.length} tenant(s) selecionado(s)</span>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
                     ))}
                   </tbody>
                 </table>
 
                 <div className="settings-pagination">
-                  <span>
-                    Página {userPage} de {userTotalPages} ({filteredUsers.length} usuário(s))
-                  </span>
+                  <span>Página {userPage} de {userTotalPages} ({filteredUsers.length} usuário(s))</span>
                   <div className="settings-pagination-actions">
-                    <button
-                      type="button"
-                      onClick={() => setUserPage((prev) => Math.max(1, prev - 1))}
-                      disabled={userPage === 1}
-                    >
-                      Anterior
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setUserPage((prev) => Math.min(userTotalPages, prev + 1))}
-                      disabled={userPage === userTotalPages}
-                    >
-                      Próxima
-                    </button>
+                    <button type="button" onClick={() => setUserPage((prev) => Math.max(1, prev - 1))} disabled={userPage === 1}>Anterior</button>
+                    <button type="button" onClick={() => setUserPage((prev) => Math.min(userTotalPages, prev + 1))} disabled={userPage === userTotalPages}>Próxima</button>
                   </div>
                 </div>
               </div>
@@ -2886,190 +2818,6 @@ export function SettingsPage() {
             )}
           </div>
         )}
-
-        {/* TAB 4: VINCULAR USUÁRIOS */}
-        {activeTab === 'link-users' && userProfile?.role === 'admin' && (
-          <div>
-            <h2 style={{ marginBottom: '20px', fontSize: '18px', fontWeight: '600', color: '#1f2937' }}>
-              🔗 Vincular Usuários aos Clientes/Tenants
-            </h2>
-
-            <form onSubmit={handleLinkUser} style={{ maxWidth: '800px' }}>
-              <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, fontSize: '14px' }}>
-                  👥 Selecione um Usuário
-                </label>
-                <select
-                  value={selectedUserId}
-                  onChange={(e) => setSelectedUserId(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '10px',
-                    border: '1px solid #ccc',
-                    borderRadius: '4px',
-                    fontSize: '13px',
-                    boxSizing: 'border-box',
-                    fontFamily: 'system-ui',
-                    backgroundColor: '#f9fafb',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <option value="">— Escolha um usuário —</option>
-                  {isLoadingUsers ? (
-                    <option disabled>Carregando...</option>
-                  ) : (
-                    users.map((user) => (
-                      <option key={user.id} value={user.id}>
-                        {user.name || user.email} ({user.role})
-                      </option>
-                    ))
-                  )}
-                </select>
-              </div>
-
-              {selectedUserId && (
-                <div style={{ marginBottom: '20px' }}>
-                  <label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, fontSize: '14px' }}>
-                    🏢 Selecione os Tenants/Clientes
-                  </label>
-
-                  {isLoadingClients || isLoadingTenants ? (
-                    <SkeletonLoader type="list" count={3} />
-                  ) : allClientsAndTenants.length > 0 ? (
-                    <div
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
-                        gap: '12px',
-                      }}
-                    >
-                      {allClientsAndTenants.map((client) => (
-                        <label
-                          key={`${client.source}-${client.id}`}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'flex-start',
-                            padding: '12px',
-                            border: '1px solid #ddd',
-                            borderRadius: '6px',
-                            backgroundColor: selectedClientIds.includes(client.id) ? '#eff6ff' : 'white',
-                            cursor: 'pointer',
-                            transition: 'all 0.2s',
-                          }}
-                          onMouseOver={(e) => {
-                            e.currentTarget.style.backgroundColor = '#f0f9ff';
-                            e.currentTarget.style.borderColor = '#3F48CC';
-                          }}
-                          onMouseOut={(e) => {
-                            e.currentTarget.style.backgroundColor = selectedClientIds.includes(client.id)
-                              ? '#eff6ff'
-                              : 'white';
-                            e.currentTarget.style.borderColor = '#ddd';
-                          }}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={selectedClientIds.includes(client.id)}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setSelectedClientIds([...selectedClientIds, client.id]);
-                              } else {
-                                setSelectedClientIds(
-                                  selectedClientIds.filter((id) => id !== client.id)
-                                );
-                              }
-                            }}
-                            style={{
-                              marginRight: '12px',
-                              marginTop: '2px',
-                              cursor: 'pointer',
-                              width: '18px',
-                              height: '18px',
-                            }}
-                          />
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 500, fontSize: '13px', color: '#1f2937' }}>
-                              {client.name}
-                            </div>
-                            <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '4px' }}>
-                              {client.email}
-                            </div>
-                            <div style={{ fontSize: '11px', color: '#9ca3af', marginTop: '2px' }}>
-                              Tenant: {client.tenantId}
-                            </div>
-                          </div>
-                        </label>
-                      ))}
-                    </div>
-                  ) : (
-                    <div style={{ textAlign: 'center', padding: '20px', color: '#999' }}>
-                      Nenhum cliente/tenant cadastrado
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {selectedUserId && (
-                <div
-                  style={{
-                    display: 'flex',
-                    gap: '12px',
-                    padding: '16px',
-                    backgroundColor: '#f3f4f6',
-                    borderRadius: '6px',
-                    marginTop: '20px',
-                  }}
-                >
-                  <button
-                    type="submit"
-                    disabled={isLinkingUser}
-                    style={{
-                      padding: '10px 20px',
-                      background: isLinkingUser ? '#ccc' : '#3F48CC',
-                      color: 'white',
-                      border: 'none',
-                      borderRadius: '6px',
-                      cursor: isLinkingUser ? 'not-allowed' : 'pointer',
-                      fontSize: '14px',
-                      fontWeight: '600',
-                      opacity: isLinkingUser ? 0.6 : 1,
-                    }}
-                  >
-                    {isLinkingUser ? '⏳ Vinculando...' : '✅ Salvar Vinculação'}
-                  </button>
-
-                  <div style={{ display: 'flex', alignItems: 'center', color: '#666', fontSize: '13px' }}>
-                    {selectedClientIds.length} tenant(s) selecionado(s)
-                  </div>
-                </div>
-              )}
-            </form>
-
-            <div
-              style={{
-                marginTop: '24px',
-                padding: '16px',
-                backgroundColor: '#fef3c7',
-                border: '1px solid #fcd34d',
-                borderRadius: '8px',
-                fontSize: '13px',
-                color: '#92400e',
-                lineHeight: '1.6',
-              }}
-            >
-              <strong>💡 Dica:</strong> Selecione um usuário e escolha quais clientes/tenants ele pode acessar.
-              Você pode atribuir um usuário a múltiplos tenants. Um usuário só pode acessar os tenants que estão vinculados aqui.
-            </div>
-          </div>
-        )}
-        {activeTab === 'fiscal-rules' && userProfile?.role === 'admin' && (
-          <FiscalRulesSettings tenantId={selectedClientId || ''} />
-        )}
-
-        {activeTab === 'tax-codes' && userProfile?.role === 'admin' && (
-          <TaxCodeSettings tenantId={selectedClientId || ''} />
-        )}
-
         {activeTab === 'retention' && userProfile?.role === 'admin' && (
           <RetentionSettings tenantId={selectedClientId || ''} />
         )}

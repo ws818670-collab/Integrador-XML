@@ -5,7 +5,7 @@ import { SkeletonLoader } from '../components/SkeletonLoader';
 import {
   createNewTenant, updateTenant, listAllClients,
   createUser, listAllUsers, linkClientToUser, unlinkClientFromUser,
-  getUserProfile, listAllGroups,
+  getUserProfile, listAllGroups, deleteTenantById, deleteUserById,
 } from '../services/authService';
 import type { Client, UserProfile } from '../types/auth';
 import { GroupsManagement } from '../components/GroupsManagement';
@@ -65,6 +65,15 @@ export function AdminPage() {
   const [editingTenant, setEditingTenant] = useState<Client | null>(null);
   const [editForm, setEditForm] = useState({ name: '', cnpj: '', description: '' });
   const [isUpdating, setIsUpdating] = useState(false);
+
+  // Delete tenant state
+  const [deletingTenant, setDeletingTenant] = useState<Client | null>(null);
+  const [deleteConfirmName, setDeleteConfirmName] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // Delete user state
+  const [deletingUser, setDeletingUser] = useState<UserProfile | null>(null);
+  const [isDeletingUser, setIsDeletingUser] = useState(false);
 
   // Users state
   const [users, setUsers] = useState<UserProfile[]>([]);
@@ -201,6 +210,40 @@ export function AdminPage() {
       showToast(`Erro ao atualizar tenant: ${msg}`, 'error');
     } finally {
       setIsUpdating(false);
+    }
+  };
+
+  const handleDeleteTenant = async () => {
+    if (!deletingTenant) return;
+    if (deleteConfirmName.trim() !== deletingTenant.name) return;
+    setIsDeleting(true);
+    try {
+      const result = await deleteTenantById(deletingTenant.id);
+      showToast(`Tenant "${result.tenantName}" excluído com sucesso`, 'success');
+      setTenants(prev => prev.filter(t => t.id !== deletingTenant.id));
+      setDeletingTenant(null);
+      setDeleteConfirmName('');
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Erro desconhecido';
+      showToast(`Erro ao excluir tenant: ${msg}`, 'error');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleDeleteUser = async () => {
+    if (!deletingUser) return;
+    setIsDeletingUser(true);
+    try {
+      const result = await deleteUserById(deletingUser.uid);
+      showToast(`Usuário "${result.deletedEmail}" excluído com sucesso`, 'success');
+      setUsers(prev => prev.filter(u => u.uid !== deletingUser.uid));
+      setDeletingUser(null);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Erro desconhecido';
+      showToast(`Erro ao excluir usuário: ${msg}`, 'error');
+    } finally {
+      setIsDeletingUser(false);
     }
   };
 
@@ -440,25 +483,109 @@ export function AdminPage() {
                       </div>
                     )}
                   </div>
-                  <button
-                    onClick={() => handleStartEdit(tenant)}
-                    style={{
-                      padding: '6px 14px',
-                      background: 'transparent',
-                      color: 'var(--color-primary)',
-                      border: '1px solid var(--color-primary)',
-                      borderRadius: '6px',
-                      cursor: 'pointer',
-                      fontSize: '13px',
-                      flexShrink: 0,
-                    }}
-                  >
-                    Editar
-                  </button>
+                  <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+                    <button
+                      onClick={() => handleStartEdit(tenant)}
+                      style={{
+                        padding: '6px 14px',
+                        background: 'transparent',
+                        color: 'var(--color-primary)',
+                        border: '1px solid var(--color-primary)',
+                        borderRadius: '6px',
+                        cursor: 'pointer',
+                        fontSize: '13px',
+                      }}
+                    >
+                      Editar
+                    </button>
+                    <button
+                      onClick={() => { setDeletingTenant(tenant); setDeleteConfirmName(''); }}
+                      style={{
+                        padding: '6px 14px',
+                        background: 'transparent',
+                        color: 'var(--color-status-rejected)',
+                        border: '1px solid var(--color-status-rejected)',
+                        borderRadius: '6px',
+                        cursor: 'pointer',
+                        fontSize: '13px',
+                      }}
+                    >
+                      Excluir
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Modal de confirmação de exclusão */}
+      {deletingTenant && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 1000,
+          background: 'rgba(0,0,0,0.5)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>
+          <div style={{
+            background: 'var(--color-background-raised)',
+            border: '1px solid var(--color-border)',
+            borderRadius: '10px',
+            padding: '28px',
+            maxWidth: '440px',
+            width: '90%',
+            boxShadow: '0 8px 32px rgba(0,0,0,0.24)',
+          }}>
+            <h3 style={{ margin: '0 0 8px 0', color: 'var(--color-status-rejected)', fontSize: '16px' }}>
+              Excluir tenant permanentemente
+            </h3>
+            <p style={{ margin: '0 0 6px 0', fontSize: '13px', color: 'var(--color-foreground)' }}>
+              Isso vai apagar <strong>todos os dados</strong> de <strong>{deletingTenant.name}</strong>:
+            </p>
+            <ul style={{ margin: '0 0 16px 0', fontSize: '13px', color: 'var(--color-foreground-muted)', paddingLeft: '20px' }}>
+              <li>Logs de integração</li>
+              <li>Estados de integração</li>
+              <li>Estatísticas de consumo</li>
+              <li>Credenciais e regras fiscais</li>
+              <li>Arquivos XML no Storage</li>
+            </ul>
+            <p style={{ margin: '0 0 10px 0', fontSize: '13px', color: 'var(--color-foreground)' }}>
+              Digite o nome do tenant para confirmar:
+              <br />
+              <strong>{deletingTenant.name}</strong>
+            </p>
+            <input
+              type="text"
+              value={deleteConfirmName}
+              onChange={(e) => setDeleteConfirmName(e.target.value)}
+              placeholder={deletingTenant.name}
+              style={{ ...inputStyle, marginBottom: '16px' }}
+              autoFocus
+            />
+            <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                onClick={() => { setDeletingTenant(null); setDeleteConfirmName(''); }}
+                disabled={isDeleting}
+                style={cancelBtn}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteTenant}
+                disabled={isDeleting || deleteConfirmName.trim() !== deletingTenant.name}
+                style={{
+                  ...primaryBtn(isDeleting || deleteConfirmName.trim() !== deletingTenant.name),
+                  background: isDeleting || deleteConfirmName.trim() !== deletingTenant.name
+                    ? 'var(--color-border)'
+                    : 'var(--color-status-rejected)',
+                }}
+              >
+                {isDeleting ? 'Excluindo...' : 'Excluir permanentemente'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
@@ -583,21 +710,36 @@ export function AdminPage() {
                     )}
                   </div>
                 </div>
-                <button
-                  onClick={() => setExpandedUserId(expandedUserId === user.uid ? null : user.uid)}
-                  style={{
-                    padding: '6px 14px',
-                    background: 'transparent',
-                    color: 'var(--color-primary)',
-                    border: '1px solid var(--color-primary)',
-                    borderRadius: '6px',
-                    cursor: 'pointer',
-                    fontSize: '13px',
-                    flexShrink: 0,
-                  }}
-                >
-                  {expandedUserId === user.uid ? 'Fechar' : 'Acessos'}
-                </button>
+                <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+                  <button
+                    onClick={() => setExpandedUserId(expandedUserId === user.uid ? null : user.uid)}
+                    style={{
+                      padding: '6px 14px',
+                      background: 'transparent',
+                      color: 'var(--color-primary)',
+                      border: '1px solid var(--color-primary)',
+                      borderRadius: '6px',
+                      cursor: 'pointer',
+                      fontSize: '13px',
+                    }}
+                  >
+                    {expandedUserId === user.uid ? 'Fechar' : 'Acessos'}
+                  </button>
+                  <button
+                    onClick={() => setDeletingUser(user)}
+                    style={{
+                      padding: '6px 14px',
+                      background: 'transparent',
+                      color: 'var(--color-status-rejected)',
+                      border: '1px solid var(--color-status-rejected)',
+                      borderRadius: '6px',
+                      cursor: 'pointer',
+                      fontSize: '13px',
+                    }}
+                  >
+                    Excluir
+                  </button>
+                </div>
               </div>
 
               {expandedUserId === user.uid && (
@@ -655,6 +797,58 @@ export function AdminPage() {
           }}
         />
       </div>
+
+      {/* Modal de confirmação de exclusão de usuário */}
+      {deletingUser && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 1000,
+          background: 'rgba(0,0,0,0.5)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>
+          <div style={{
+            background: 'var(--color-background-raised)',
+            border: '1px solid var(--color-border)',
+            borderRadius: '10px',
+            padding: '28px',
+            maxWidth: '400px',
+            width: '90%',
+            boxShadow: '0 8px 32px rgba(0,0,0,0.24)',
+          }}>
+            <h3 style={{ margin: '0 0 8px 0', color: 'var(--color-status-rejected)', fontSize: '16px' }}>
+              Excluir usuário
+            </h3>
+            <p style={{ margin: '0 0 6px 0', fontSize: '13px' }}>
+              Tem certeza que deseja excluir <strong>{deletingUser.name}</strong>?
+            </p>
+            <p style={{ margin: '0 0 20px 0', fontSize: '12px', color: 'var(--color-foreground-muted)' }}>
+              {deletingUser.email}
+              <br />
+              A conta de acesso será removida permanentemente e o usuário não poderá mais fazer login.
+            </p>
+            <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                onClick={() => setDeletingUser(null)}
+                disabled={isDeletingUser}
+                style={cancelBtn}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteUser}
+                disabled={isDeletingUser}
+                style={{
+                  ...primaryBtn(isDeletingUser),
+                  background: isDeletingUser ? 'var(--color-border)' : 'var(--color-status-rejected)',
+                }}
+              >
+                {isDeletingUser ? 'Excluindo...' : 'Excluir usuário'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 
